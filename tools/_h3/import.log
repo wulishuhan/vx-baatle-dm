@@ -1,0 +1,71 @@
+== import forge_atk
+  srcFrames=56 kept=55 step=1 fps=24.0 bg=[0, 244, 0] tol=27 ch=0.836 peak=34 beats=[[1, 9], [29, 34]] size=1078KB
+== import forge_heavy
+  srcFrames=56 kept=23 step=2 fps=12.0 bg=[0, 244, 0] tol=26 ch=0.832 peak=24 beats=[[11, 12], [16, 18]] size=404KB
+== import forge_idle
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 245, 0] tol=26 ch=0.832 peak=18 beats=[[4, 6], [8, 9]] size=589KB
+== import forge_run
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 243, 0] tol=27 ch=0.832 peak=2 beats=[[0, 3], [4, 6], [8, 10], [11, 14], [14, 18], [18, 22], [22, 26], [26, 27]] size=581KB
+== import forge_skill
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 245, 0] tol=26 ch=0.834 peak=22 beats=[[10, 12], [22, 26]] size=503KB
+== import rengai_atk
+  srcFrames=56 kept=56 step=1 fps=24.0 bg=[0, 245, 0] tol=27 ch=0.832 peak=14 beats=[[12, 14]] size=790KB
+== import rengai_heavy
+  srcFrames=56 kept=24 step=2 fps=12.0 bg=[0, 245, 0] tol=26 ch=0.840 peak=30 beats=[[4, 6], [13, 16]] size=341KB
+== import rengai_hurt
+  srcFrames=39 kept=39 step=1 fps=24.0 bg=[0, 247, 0] tol=27 ch=0.832 peak=6 beats=[[4, 9]] size=567KB
+== import rengai_idle
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 245, 0] tol=27 ch=0.832 peak=22 beats=[[1, 27]] size=442KB
+== import rengai_run
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 244, 0] tol=26 ch=0.844 peak=48 beats=[[2, 7], [8, 21], [22, 27]] size=383KB
+== import rengai_skill
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 245, 0] tol=26 ch=0.832 peak=26 beats=[[11, 13], [22, 24]] size=407KB
+== import rin_atk
+  srcFrames=56 kept=56 step=1 fps=24.0 bg=[0, 247, 0] tol=28 ch=0.834 peak=24 beats=[[14, 16], [17, 19]] size=1080KB
+== import rin_heavy
+  srcFrames=56 kept=20 step=2 fps=12.0 bg=[0, 245, 0] tol=26 ch=0.832 peak=20 beats=[[1, 3], [8, 10]] size=317KB
+== import rin_hurt
+  srcFrames=39 kept=39 step=1 fps=24.0 bg=[0, 247, 0] tol=28 ch=0.832 peak=6 beats=[[4, 10], [16, 22]] size=667KB
+== import rin_idle
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 247, 0] tol=28 ch=0.840 peak=18 beats=[[0, 27]] size=577KB
+== import rin_run
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 244, 0] tol=26 ch=0.834 peak=2 beats=[[2, 7], [8, 14], [14, 18], [18, 24], [24, 27]] size=421KB
+== import rin_skill
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 245, 0] tol=26 ch=0.832 peak=10 beats=[[3, 6], [18, 22]] size=443KB
+== import shade_atk
+  srcFrames=56 kept=56 step=1 fps=24.0 bg=[0, 247, 0] tol=28 ch=0.832 peak=17 beats=[[10, 12], [15, 19], [44, 48]] size=893KB
+== import shade_heavy
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 245, 0] tol=27 ch=0.844 peak=14 beats=[[2, 4], [6, 8], [20, 21]] size=456KB
+== import shade_hurt
+  srcFrames=56 kept=56 step=1 fps=24.0 bg=[0, 245, 0] tol=26 ch=0.836 peak=17 beats=[[14, 18]] size=1009KB
+== import shade_idle
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 245, 0] tol=27 ch=0.836 peak=26 beats=[[0, 3], [4, 10], [12, 18], [18, 24], [24, 27]] size=556KB
+== import shade_run
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 244, 0] tol=27 ch=0.848 peak=2 beats=[[0, 27]] size=482KB
+== import shade_skill
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 244, 0] tol=27 ch=0.832 peak=14 beats=[[21, 22]] size=499KB
+== import yalan_atk
+  srcFrames=56 kept=56 step=1 fps=24.0 bg=[0, 245, 0] tol=27 ch=0.840 peak=12 beats=[[4, 14], [43, 48]] size=1139KB
+== import yalan_heavy
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 248, 0] tol=28 ch=0.840 peak=28 beats=[[12, 14], [14, 16]] size=693KB
+== import yalan_hurt
+  srcFrames=39 kept=39 step=1 fps=24.0 bg=[0, 247, 0] tol=28 ch=0.832 peak=6 beats=[[3, 10]] size=728KB
+== import yalan_idle
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 247, 0] tol=28 ch=0.832 peak=34 beats=[[0, 27]] size=563KB
+== import yalan_run
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 244, 0] tol=26 ch=0.832 peak=2 beats=[[0, 4], [4, 7], [8, 12], [12, 13], [14, 20], [20, 24], [24, 26]] size=450KB
+== import yalan_skill
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 245, 0] tol=27 ch=0.834 peak=28 beats=[[2, 5], [12, 16], [16, 19]] size=526KB
+== import zero_atk
+  srcFrames=56 kept=56 step=1 fps=24.0 bg=[0, 245, 0] tol=27 ch=0.830 peak=42 beats=[[6, 13], [37, 43]] size=927KB
+== import zero_heavy
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 245, 0] tol=26 ch=0.832 peak=27 beats=[[12, 15]] size=448KB
+== import zero_hurt
+  srcFrames=39 kept=39 step=1 fps=24.0 bg=[0, 245, 0] tol=28 ch=0.836 peak=7 beats=[[2, 10]] size=729KB
+== import zero_idle
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 245, 0] tol=27 ch=0.832 peak=22 beats=[[2, 6], [8, 14], [16, 27]] size=489KB
+== import zero_run
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 245, 0] tol=26 ch=0.840 peak=4 beats=[[0, 3], [4, 27]] size=508KB
+== import zero_skill
+  srcFrames=56 kept=28 step=2 fps=12.0 bg=[0, 244, 0] tol=26 ch=0.836 peak=10 beats=[[2, 6], [16, 22]] size=428KB
+meta written: D:\code\game\vx\vx-battle-dm\tools\_h3\sheets\anim_meta.js entries: 103

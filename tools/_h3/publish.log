@@ -1,0 +1,84 @@
+forge_atk.webp         fixed  2/56 frames  1078.3KB -> 1109.1KB
+rin_atk.webp           fixed  5/56 frames  1080.4KB -> 1124.4KB
+yalan_heavy.webp       fixed  2/32 frames   693.4KB ->  728.8KB
+zero_heavy.webp        fixed  1/32 frames   448.1KB ->  465.7KB
+zero_hurt.webp         fixed  1/40 frames   728.9KB ->  747.1KB
+total frames=1336 flagged=11 files_fixed=5
+abyss_guard best 3 25 diff=0.0824 fullLoopDiff=0.0829
+abyss_idle best 1 27 diff=0.0188 fullLoopDiff=0.0198
+abyss_run best 6 24 diff=0.0179 fullLoopDiff=0.0841
+forge_guard best 0 20 diff=0.1433 fullLoopDiff=0.1446
+forge_idle best 1 26 diff=0.0691 fullLoopDiff=0.0711
+forge_run best 6 21 diff=0.0237 fullLoopDiff=0.1546
+molten_guard best 6 22 diff=0.0165 fullLoopDiff=0.0616
+molten_idle best 2 26 diff=0.0150 fullLoopDiff=0.0324
+molten_run best 5 24 diff=0.0221 fullLoopDiff=0.1136
+moon_guard best 6 20 diff=0.0605 fullLoopDiff=0.1468
+moon_idle best 1 26 diff=0.0136 fullLoopDiff=0.0223
+moon_run best 2 23 diff=0.0248 fullLoopDiff=0.1413
+puppet_guard best 6 20 diff=0.0327 fullLoopDiff=0.0824
+puppet_idle best 6 22 diff=0.0099 fullLoopDiff=0.0193
+puppet_run best 6 24 diff=0.0214 fullLoopDiff=0.0834
+rengai_guard best 4 14 diff=0.0551 fullLoopDiff=0.0560
+rengai_idle best 4 22 diff=0.0213 fullLoopDiff=0.0373
+rengai_run best 6 27 diff=0.0249 fullLoopDiff=0.1242
+rengai_win best 6 24 diff=0.0757 fullLoopDiff=0.0842
+rin_guard best 4 17 diff=0.1110 fullLoopDiff=0.1172
+rin_idle best 6 20 diff=0.0244 fullLoopDiff=0.0331
+rin_run best 6 26 diff=0.0328 fullLoopDiff=0.1501
+rin_win best 0 26 diff=0.0193 fullLoopDiff=0.0193
+shade_guard best 6 20 diff=0.0340 fullLoopDiff=0.0724
+shade_idle best 2 27 diff=0.0227 fullLoopDiff=0.0322
+shade_run best 5 23 diff=0.0407 fullLoopDiff=0.1276
+wisp_guard best 5 27 diff=0.0360 fullLoopDiff=0.0932
+wisp_idle best 4 20 diff=0.0169 fullLoopDiff=0.0495
+wisp_run best 5 26 diff=0.0368 fullLoopDiff=0.1058
+yalan_guard best 4 14 diff=0.0888 fullLoopDiff=0.0952
+yalan_idle best 5 22 diff=0.0200 fullLoopDiff=0.0603
+yalan_run best 5 21 diff=0.0311 fullLoopDiff=0.1256
+yalan_win best 1 25 diff=0.0762 fullLoopDiff=0.0801
+zero_guard best 3 14 diff=0.1118 fullLoopDiff=0.1153
+zero_idle best 6 20 diff=0.0191 fullLoopDiff=0.0229
+zero_run best 4 25 diff=0.0433 fullLoopDiff=0.1404
+zero_win best 6 21 diff=0.0785 fullLoopDiff=0.1352
+loop js written 37
+  abyss_atk        n=56 peaks=[18, 51]           default=[10, 16, 21, 30]
+  abyss_heavy      n=22 peaks=[9]                default=[1, 7, 12, 21]
+  abyss_skill      n=28 peaks=[10, 24]           default=[2, 8, 13, 22]
+  forge_atk        n=55 peaks=[34]               default=[26, 32, 37, 46]
+  forge_heavy      n=23 peaks=[12, 18]           default=[2, 8, 13, 22]
+  forge_skill      n=28 peaks=[11, 24]           default=[3, 9, 14, 23]
+  molten_atk       n=55 peaks=[15, 25, 34]       default=[7, 13, 18, 27]
+  molten_heavy     n=25 peaks=[10]               default=[2, 8, 13, 22]
+  molten_skill     n=28 peaks=[5, 17]            default=[7, 13, 18, 27]
+  moon_atk         n=39 peaks=[8]                default=[0, 6, 11, 20]
+  moon_heavy       n=28 peaks=[11]               default=[3, 9, 14, 23]
+  moon_skill       n=28 peaks=[7, 24]            default=[0, 6, 11, 20]
+  puppet_atk       n=56 peaks=[22, 35]           default=[14, 20, 25, 34]
+  puppet_heavy     n=28 peaks=[9]                default=[1, 7, 12, 21]
+  puppet_skill     n=28 peaks=[11]               default=[3, 9, 14, 23]
+  rengai_atk       n=56 peaks=[14]               default=[6, 12, 17, 26]
+  rengai_heavy     n=24 peaks=[15]               default=[3, 9, 14, 23]
+  rengai_skill     n=28 peaks=[13, 23]           default=[5, 11, 16, 25]
+  rin_atk          n=56 peaks=[18, 46]           default=[0, 11, 17, 24]
+  rin_heavy        n=20 peaks=[4, 10]            default=[0, 6, 11, 19]
+  rin_skill        n=28 peaks=[5, 20]            default=[7, 13, 18, 27]
+  shade_atk        n=56 peaks=[17, 46]           default=[9, 15, 20, 29]
+  shade_heavy      n=28 peaks=[7, 21]            default=[0, 6, 11, 20]
+  shade_skill      n=28 peaks=[7, 22]            default=[0, 6, 11, 20]
+  wisp_atk         n=56 peaks=[15, 22]           default=[7, 13, 18, 27]
+  wisp_heavy       n=26 peaks=[9, 21]            default=[1, 7, 12, 21]
+  wisp_skill       n=28 peaks=[12]               default=[4, 10, 15, 24]
+  yalan_atk        n=56 peaks=[13, 45]           default=[5, 11, 16, 25]
+  yalan_heavy      n=28 peaks=[14]               default=[6, 12, 17, 26]
+  yalan_skill      n=28 peaks=[4, 14, 24]        default=[6, 12, 17, 26]
+  zero_atk         n=56 peaks=[10, 41]           default=[2, 8, 13, 22]
+  zero_heavy       n=28 peaks=[14]               default=[6, 12, 17, 26]
+  zero_skill       n=28 peaks=[5, 22]            default=[0, 6, 11, 20]
+range check: 3 out-of-spec windows [('rin_atk', 'light1', [0, 11, 17, 24]), ('rin_atk', 'light3', [26, 30, 39, 49]), ('rin_atk', 'default', [0, 11, 17, 24])]
+generated 33 clips; 208 variants; 7956 bytes
+   rin_atk {'light1': [0, 11, 17, 24], 'light2': [16, 21, 26, 32], 'light3': [26, 30, 39, 49], 'airLight1': [10, 16, 21, 30], 'airLight2': [35, 41, 46, 55], 'airLight3': [35, 41, 46, 55], 'launcher': [10, 16, 21, 30], 'sweep': [10, 16, 21, 30], 'throw': [35, 41, 46, 55], 'default': [0, 11, 17, 24]}
+   rin_heavy {'heavy': [0, 6, 11, 19], 'airHeavy': [0, 6, 11, 19], 'dive': [0, 6, 11, 19], 'dashAttack': [0, 6, 11, 19], 'default': [0, 6, 11, 19]}
+   forge_atk {'light1': [20, 26, 31, 40], 'light2': [26, 32, 37, 46], 'light3': [32, 38, 43, 52], 'airLight1': [20, 26, 31, 40], 'airLight2': [26, 32, 37, 46], 'airLight3': [32, 38, 43, 52], 'launcher': [26, 32, 37, 46], 'sweep': [20, 26, 31, 40], 'throw': [26, 32, 37, 46], 'default': [26, 32, 37, 46]}
+   abyss_skill {'abyss_1': [2, 8, 13, 22], 'abyss_2': [7, 13, 18, 27], 'launcher': [2, 8, 13, 22], 'default': [2, 8, 13, 22]}
+Published 36

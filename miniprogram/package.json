@@ -1,0 +1,9 @@
+{
+  "name": "rift-zero-miniprogram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "界痕·零式 微信小程序",
+  "dependencies": {
+    "@tencent-ai/workbuddy-analytics": "^0.1.4"
+  }
+}

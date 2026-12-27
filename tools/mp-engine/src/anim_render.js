@@ -1,0 +1,382 @@
+/* ============================================================
+   H3 动作精灵渲染层
+   用本地 MiniMax-H3 生成的透明序列帧图集驱动战斗角色动作；
+   某动作缺图时返回 false，由 chibi_render 回退到静态立绘姿态变换。
+   ============================================================ */
+window.RZ = window.RZ || {};
+
+(function (RZ) {
+  'use strict';
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const images = {};
+  let started = false;
+
+  // 给图集 URL 带上版本号，素材更新后浏览器不会继续用旧缓存
+  function cacheUrl(u) {
+    return RZ.ANIM_REV ? u + '?v=' + RZ.ANIM_REV : u;
+  }
+
+  // 小程序端：包内绝对路径且不带 ?v= 查询串；Web 端维持缓存版本号
+  function imgSrc(u) {
+    if (RZ.MP) return (window.RZ && window.RZ.__abs) ? window.RZ.__abs(u) : u;
+    return cacheUrl(u);
+  }
+
+  function makeImg(src) {
+    const img = new Image();
+    try { img.decoding = 'async'; } catch (e) {}
+    // 加载失败（如小程序分包尚未就绪）时打标记，之后 preload 会重建重试
+    try { img.onerror = function () { img._mpErr = true; }; } catch (e) {}
+    img.src = src;
+    return img;
+  }
+
+  /* 预加载动作图集（缺图时该动作自动回退旧渲染）
+     - 不传参数：全量加载（Web 端模块加载时调用一次）
+     - 传角色 id 数组（如 ['rin']）：懒加载这些 id 前缀（id + '_'）的图集，
+       并释放范围外的图集；传 [] 时释放全部；再次传入时只补加载缺失的 */
+  function preload(ids) {
+    const meta = RZ.ANIM_META || {};
+    const keys = Object.keys(meta);
+    if (ids !== undefined && ids !== null) {
+      const want = (Array.isArray(ids) ? ids : [ids]).map(String);
+      keys.forEach(key => {
+        const keep = want.some(id => id && key.indexOf(id + '_') === 0);
+        if (!keep) {
+          if (images[key]) delete images[key];
+          return;
+        }
+        if (images[key] && images[key]._mpErr) delete images[key];
+        if (!images[key]) images[key] = makeImg(imgSrc(meta[key].src));
+      });
+      return;
+    }
+    if (started) return;
+    started = true;
+    keys.forEach(key => {
+      if (!images[key]) images[key] = makeImg(imgSrc(meta[key].src));
+    });
+  }
+
+  function clip(id, act) {
+    const meta = RZ.ANIM_META || {};
+    const key = id + '_' + act;
+    const m = meta[key];
+    if (!m) return null;
+    let img = images[key];
+    if (!img) {
+      // 小程序端只由 preload 在分包就绪后创建，避免在分包未加载时误建失败图片
+      if (RZ.MP) return null;
+      img = makeImg(imgSrc(m.src));
+      images[key] = img;
+    }
+    if (img._mpErr || !img.complete || !img.naturalWidth) return null;
+    return { m, img, key };
+  }
+
+  /* -------- 读取帧区间 [s,e]（含首尾） -------- */
+  function rangeOf(c, variant) {
+    const trims = RZ.ANIM_TRIM || {};
+    const t = trims[c.key] || trims[c.m.id + '_' + c.m.act];
+    const last = c.m.count - 1;
+    if (t) {
+      const r = (variant && t[variant]) || t.default || t.all;
+      if (r) return { s: clamp(r[0] | 0, 0, last), bs: clamp(r[1] | 0, 0, last), be: clamp(r[2] | 0, 0, last), e: clamp(r[3] | 0, 0, last) };
+    }
+    const beats = c.m.beats;
+    if (beats && beats.length) {
+      // 多段命中（如连续两刀）：轻击 1/2/3 依次取对应段
+      const mm = /light(\d)|airLight(\d)/.exec(variant || '');
+      const li = mm ? parseInt(mm[1] || mm[2], 10) - 1 : -1;
+      if (li >= 0 && beats.length > 1) {
+        if (li < beats.length - 1 || (variant || '').indexOf('3') >= 0) {
+          const b = beats[Math.min(li, beats.length - 1)];
+          const prevEnd = li > 0 ? beats[li - 1][1] : 0;
+          const s = Math.max(0, prevEnd - 2);
+          return { s, bs: Math.max(s, b[0] - 2), be: Math.min(last, b[1] + 2), e: Math.min(last, b[1] + 10) };
+        }
+      }
+      const bs = beats[0][0], be = beats[beats.length - 1][1];
+      return { s: 0, bs: clamp(bs, 0, last), be: clamp(be, 0, last), e: last };
+    }
+    return { s: 0, bs: Math.round(last * 0.34), be: Math.round(last * 0.62), e: last };
+  }
+
+  function loopOf(c) {
+    const L = (RZ.ANIM_LOOP || {})[c.key];
+    if (L && L.length === 2) return { s: L[0], e: L[1] };
+    return { s: 0, e: c.m.count - 1 };
+  }
+
+  /* -------- 计算当前应显示的帧号 -------- */
+  function frameIndex(f, c, t) {
+    const m = c.m, id = f.char.id;
+    const st = f.state;
+    const fr = f.stateFrame || 0;
+    const last = m.count - 1;
+
+    if (st === 'idle') {
+      const L = loopOf(c), len = L.e - L.s + 1;
+      const fi = L.s + Math.floor((t * (m.fps || 24) * 0.9 / 60 + (f.uid || 1) * 7.3) % len);
+      return { fi, loop: true };
+    }
+    if (st === 'run') {
+      const L = loopOf(c), len = L.e - L.s + 1;
+
+      const fi = L.s + Math.floor(((f.runPhase || 0) * (m.fps || 24) * 1.5 / 60 + (f.uid || 1) * 3.1) % len);
+      return { fi, loop: true };
+    }
+    if (st === 'jump') {
+      // 按起跳速度估算滞空时间，让起跳/滞空/落地对齐
+      if (fr <= 1 || !f._animJumpTotal) {
+        f._animJumpTotal = clamp(2 * Math.abs(f.vy || 18) / (RZ.GRAVITY || 0.78), 22, 70);
+      }
+      return { fi: Math.min(last, Math.floor(fr * m.count / f._animJumpTotal)) };
+    }
+    if (st === 'hit' || st === 'stun') {
+      // 受击：3 帧内快速后仰到受击峰值并定格，硬直期间由 poseOf 叠加颤抖
+      const peak = Math.min(Math.round(last * 0.62), Math.max(4, Math.round(last * 0.45)));
+      const top = Math.min(peak, Math.floor(fr * 2.6));
+      if (f.state === 'stun' && fr < 6) return { fi: Math.min(Math.round(last * 0.70), Math.floor(fr * 2.8)) };
+      return { fi: top };
+    }
+    if (st === 'down' || st === 'ko') {
+      return { fi: Math.min(last, Math.floor(fr * m.count / 34)) };
+    }
+    if (st === 'win') {
+      const L = loopOf(c), len = L.e - L.s + 1;
+      return { fi: L.s + Math.floor((t * (m.fps || 24) / 60 + (f.uid || 1) * 5) % len), loop: true };
+    }
+    if (st === 'guard') {
+      // 起手 8 帧进入防御姿态，之后在最佳循环区间内保持轻微呼吸
+      const L = loopOf(c), len = L.e - L.s + 1;
+      const enter = 8;
+      if (fr < enter && L.s > 0) return { fi: Math.round(L.s * (fr / enter)) };
+      return { fi: L.s + Math.floor((t * (m.fps || 12) / 60) % len), loop: true };
+    }
+    if (st === 'crouch') {
+      const L = loopOf(c);
+      return { fi: L.s };
+    }
+    if (st === 'attack' || st === 'skill' || st === 'ult') {
+      const A = f.currentAction || {};
+      const su = A.startup || 6, ac = A.active || 6, rec = A.recovery || 12;
+      const total = Math.max(1, su + ac + rec);
+      const r = rangeOf(c, A.name || '');
+      if (fr < su) {
+        // 起手：缓入蓄势，最多推进 1.8 帧/游戏帧，避免多段区间跳帧
+        const p = fr / Math.max(1, su);
+        const e = 0.35 * p + 0.65 * p * p;
+        const s0 = Math.max(r.s, r.bs - Math.ceil(su * 1.8));
+        return { fi: Math.round(s0 + (r.bs - s0) * e), phase: 'startup' };
+      }
+      if (fr < su + ac) {
+        // 有效帧：前 40% 迅速推到关键命中帧，后 60% 定格爆发帧（判定与刀光对齐）
+        const p = (fr - su) / Math.max(1, ac);
+        const e = p < 0.40 ? p / 0.40 : 1;
+        return { fi: Math.round(r.bs + (r.be - r.bs) * e), phase: 'active', impact: fr <= su + 1 };
+      }
+      if (fr < total) {
+        // 收招：缓出跟随，限制推进速率，杜绝把整张图集跳着放成频闪
+        const p = (fr - su - ac) / Math.max(1, rec);
+        const e = 1 - (1 - p) * (1 - p);
+        const span = Math.min(Math.max(0, r.e - r.be), Math.ceil(rec * 1.6));
+        return { fi: Math.round(r.be + span * e), phase: 'recovery' };
+      }
+      return { fi: r.e, phase: 'end' };
+    }
+    return null;
+  }
+
+  /* -------- 动作姿态：按状态给动作帧叠加身体倾斜 / 挤压 / 翻转（让同一图集也能区分招式） -------- */
+  function poseOf(f, t) {
+    const st = f.state;
+    const fr = f.stateFrame || 0;
+    const uid = f.uid || 1;
+    let rot = 0, sx = 1, sy = 1, ox = 0, oy = 0;
+    const breathe = Math.sin(t * 0.07 + uid * 1.3);
+
+    if (st === 'idle') {
+      sy = 1 + breathe * 0.012;
+      sx = 1 - breathe * 0.006;
+      oy = breathe * 1.0;
+    } else if (st === 'run') {
+      const spd = clamp(Math.abs(f.vx || 8.5) / 8.5, 0.6, 1.45);
+      const s = Math.sin((f.runPhase || 0) * 0.42 + uid);
+      rot = 0.075 * spd + s * 0.014;
+      oy = -Math.abs(s) * 5 * spd;
+      sy = 0.992 + Math.abs(s) * 0.024;
+      sx = 1 - Math.abs(s) * 0.012;
+    } else if (st === 'jump') {
+      const vy = f.vy || 0;
+      rot = clamp(vy / 64, -0.20, 0.24);
+      sy = vy < 0 ? 1.045 : 1.0;
+      sx = vy < 0 ? 0.975 : 1.0;
+    } else if (st === 'crouch') {
+      sy = 0.80; sx = 1.08; oy = 4; rot = 0.02;
+    } else if (st === 'guard') {
+      rot = -0.05; sx = 1.03; sy = 0.955; ox = -4;
+      if ((f.guardFlash || 0) > 0) { rot -= 0.04; ox -= 3; }
+    } else if (st === 'hit' || st === 'stun') {
+      const k = Math.min(1, fr / 14);
+      // 受击后仰 + 硬直期颤抖（长硬直时仍在发抖，读起来就是「被打懵了」）
+      const tremble = (f.stunTimer > 12 || st === 'stun') ? Math.sin(fr * 2.1 + uid) * 0.034 : Math.sin(fr * 1.7) * 0.05 * (1 - k);
+      rot = -0.25 * (1 - k * 0.55) + tremble;
+      sx = 1.045; sy = 0.955;
+      ox = -5 * (1 - k);
+      if (f.onGround) oy = 1;
+    } else if (st === 'down' || st === 'ko') {
+      const k = Math.min(1, fr / 9);
+      rot = -1.32 * k; ox = -24 * k; oy = 5 * k;
+    } else if (st === 'win') {
+      oy = -Math.abs(Math.sin(t * 0.085 + uid)) * 9;
+      rot = 0.014 * Math.sin(t * 0.06);
+    } else if (st === 'attack' || st === 'skill' || st === 'ult') {
+      const A = f.currentAction || {};
+      const su = A.startup || 6, ac = A.active || 6, rec = A.recovery || 12;
+      let sw = 0;
+      if (fr < su) sw = -0.5 * (fr / Math.max(1, su));            // 起手蓄势（后仰）
+      else if (fr < su + ac) sw = 1;                              // 有效帧前压
+      else sw = Math.max(0, 1 - (fr - su - ac) / Math.max(1, rec)); // 收招回位
+      rot = sw * 0.125; ox = sw * 10; oy = -Math.abs(sw) * 3;
+      sy = 1 + sw * 0.035; sx = 1 - sw * 0.02;
+      const kind = A.kind || '';
+      const nm = A.name || '';
+      if (kind === 'uppercut' || nm === 'launcher') {
+        // 上挑 / 升龙：重心上提、身体后仰
+        rot -= Math.max(0, sw) * 0.20; oy -= Math.max(0, sw) * 8; sy += Math.max(0, sw) * 0.04;
+      } else if (nm === 'sweep' || kind === 'shockwave') {
+        // 扫腿 / 震地：下沉、横向展开
+        sy *= 0.85; sx *= 1.07; oy += 7 * Math.max(0, sw); rot += Math.max(0, sw) * 0.10;
+      } else if (nm === 'dive' || kind === 'slam') {
+        // 下劈：空中前倾俯冲
+        rot += Math.max(0, sw) * 0.50; oy += 6 * Math.max(0, sw);
+      } else if (nm === 'dashAttack' || kind === 'dash_slash' || kind === 'charge_punch' || kind === 'shield_charge') {
+        // 突进类：大幅前倾并横向拉伸
+        rot += Math.max(0, sw) * 0.13; sx *= 1 + 0.055 * Math.max(0, sw); ox += Math.max(0, sw) * 5;
+      } else if (nm === 'throw') {
+        // 投技：探身抓取
+        rot += Math.max(0, sw) * 0.08; ox += Math.max(0, sw) * 8;
+      } else if (kind === 'thunder_pillar' || kind === 'ult_yalan') {
+        // 落雷 / 结界：举臂后仰，强调施法
+        rot -= Math.max(0, sw) * 0.10; oy -= Math.max(0, sw) * 5;
+      } else if (kind === 'projectile') {
+        rot -= Math.max(0, sw) * 0.05; ox += Math.max(0, sw) * 3;
+      } else if (kind === 'backstep_bomb') {
+        rot -= Math.max(0, sw) * 0.30; ox -= Math.max(0, sw) * 14;
+      }
+      if (st === 'ult') {
+        const p = 1 + Math.sin(t * 0.42) * 0.018;
+        sx *= 1.04 * p; sy *= 1.04 * p;
+      }
+    }
+
+    // 瞬步（冲刺）期间的强烈前倾 / 拉伸
+    if ((f.dashTimer || 0) > 0 && (st === 'run' || st === 'idle' || st === 'jump')) {
+      rot += 0.24; sx *= 1.07; sy *= 0.96; ox += 6;
+    }
+    // 落地缓冲：落地瞬间下压再回弹
+    if ((f.landSquash || 0) > 0) {
+      const k = Math.min(1, f.landSquash / 8);
+      sy *= 1 - 0.11 * k;
+      sx *= 1 + 0.085 * k;
+      oy += 5 * k;
+    }
+    // 击飞旋转（绕身体中心翻腾）
+    const spin = (f.spinT > 0 && !f.onGround) ? (f.spinAngle || 0) : 0;
+    return { rot, sx, sy, ox, oy, spin };
+  }
+
+  /* -------- 选曲：当前状态对应哪条动作 -------- */
+  function selectClip(f) {
+    const id = f.char && f.char.id;
+    if (!id) return null;
+    const st = f.state;
+    if (st === 'idle') return clip(id, 'idle');
+    if (st === 'run') return clip(id, 'run');
+    if (st === 'jump') return clip(id, 'jump');
+    if (st === 'hit' || st === 'stun') return clip(id, 'hurt');
+    if (st === 'down' || st === 'ko') return clip(id, 'down');
+    if (st === 'win') return clip(id, 'win');
+    if (st === 'guard') return clip(id, 'guard');
+    if (st === 'crouch') return clip(id, 'guard') || null;
+    if (st === 'attack') {
+      const A = f.currentAction || {};
+      const nm = A.name || '';
+      if (nm === 'launcher') return clip(id, 'launcher') || clip(id, 'heavy') || clip(id, 'atk');
+      // 重击系动作共用 heavy 图集；上挑 / 下扫 / 下劈 / 投技 / 冲刺攻击也走重击帧，再用姿态变换区分
+      if (nm === 'heavy' || nm === 'airHeavy' || nm === 'dashAttack' || nm === 'dive' ||
+          nm === 'throw' || nm === 'sweep') return clip(id, 'heavy') || clip(id, 'atk');
+      return clip(id, 'atk');
+    }
+    if (st === 'skill' || st === 'ult') {
+      const A = f.currentAction || {};
+      const kind = A.kind || '';
+      // 升龙 / 冲拳类技能借用重击帧（抬身、冲拳），其余用技能帧
+      if (kind === 'uppercut' || kind === 'charge_punch') return clip(id, 'heavy') || clip(id, 'skill') || clip(id, 'atk');
+      return clip(id, 'skill') || clip(id, 'atk');
+    }
+    return null;
+  }
+
+  /* -------- 绘制：geo = { drawH, facing, alpha, ghost } -------- */
+  function tryDraw(ctx, f, t, opt, geo) {
+    const c = selectClip(f);
+    if (!c) return false;
+    const r = frameIndex(f, c, t);
+    if (!r) return false;
+    const m = c.m;
+    const fi = clamp(r.fi | 0, 0, m.count - 1);
+    const sx = (fi % m.cols) * m.fw;
+    const sy = Math.floor(fi / m.cols) * m.fh;
+    const ch = m.ch || 0.82;
+    const frameH = geo.drawH / ch;
+    const frameW = frameH * (m.fw / m.fh);
+    const axBase = (m.ax != null ? m.ax : 0.5) * frameW;
+    const ay = (m.ay != null ? m.ay : 0.957) * frameH;
+    const ghost = !!opt.ghost;
+    const flash = !!opt.flash;
+    const alpha = geo.alpha;
+    const pose = poseOf(f, t);
+    const facing = geo.facing;
+    const fr = f.stateFrame || 0;
+
+    const smears = !ghost && !flash && (r.phase === 'active' || (r.phase === 'startup' && fr > 0));
+    const blit = (dx, sxMul, mul, additive) => {
+      ctx.save();
+      ctx.translate(f.x + facing * pose.ox + facing * dx, f.y + pose.oy);
+      ctx.scale(facing * pose.sx * sxMul, pose.sy);
+      if (pose.spin) {
+        ctx.translate(0, -geo.drawH * 0.46);
+        ctx.rotate(pose.spin);
+        ctx.translate(0, geo.drawH * 0.46);
+      }
+      ctx.rotate(pose.rot);
+      ctx.globalAlpha *= mul;
+      if (additive) ctx.globalCompositeOperation = 'lighter';
+      if (ghost) {
+        try { ctx.filter = 'brightness(0) saturate(100%)'; } catch (e) {}
+      } else if (flash) {
+        try { ctx.filter = 'brightness(0) invert(1)'; } catch (e) {}
+      }
+      ctx.drawImage(c.img, sx, sy, m.fw, m.fh, -axBase, -ay, frameW, frameH);
+      ctx.restore();
+    };
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    // 有效帧动态残影：沿出招方向横向拉伸的两层半透明叠影，补足 Q 版图集缺失的速度线
+    if (smears) {
+      blit(-9, 1.12, 0.24, false);
+      blit(-19, 1.24, 0.12, false);
+    }
+    blit(0, 1, 1, false);
+    // 击出瞬间一次加法高光，让命中帧更「亮」
+    if (!ghost && !flash && r.impact) blit(0, 1.03, 0.22, true);
+    ctx.restore();
+    return true;
+  }
+
+  RZ.Anim = { preload, tryDraw, clip, poseOf, _pose: poseOf, _select: selectClip, _frame: frameIndex, _images: images };
+
+})(window.RZ);

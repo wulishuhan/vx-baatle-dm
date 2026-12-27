@@ -1,0 +1,436 @@
+<view class="mp-root {{preview ? 'preview-page' : ''}}">
+  <canvas type="2d" id="game" class="game-canvas" width="{{cvW}}" height="{{cvH}}" bindtouchstart="onCanvasTouchStart" bindtouchmove="onCanvasTouchMove" bindtouchend="onCanvasTouchEnd" bindtouchcancel="onCanvasTouchCancel"></canvas>
+
+  <view class="frame" style="left:{{frameL}}px;top:{{frameT}}px;width:{{frameW}}px;height:{{frameH}}px;font-size:{{em}}px">
+
+    <!-- ======================= 标题 ======================= -->
+    <view wx:if="{{scene === 'title'}}" class="screen screen-title">
+      <view class="title-top">
+        <view class="brand-line">
+          <view class="brand-dot"></view>
+          <text class="brand-txt">RIFT ZERO</text>
+          <text class="brand-sep">//</text>
+          <text class="brand-txt">ARCADE EDITION</text>
+          <text class="brand-sep">//</text>
+          <text class="brand-txt">原创 2D 格斗闯关</text>
+        </view>
+        <text class="sys-tag">SYSTEM <text class="sys-on">ONLINE</text> · 0x00</text>
+      </view>
+
+      <view class="title-body">
+        <view class="kicker-row">
+          <view class="kicker-line"></view>
+          <text class="kicker-txt">灵脉崩坏 · 三界交界裂开</text>
+          <view class="kicker-line right"></view>
+        </view>
+
+        <view class="title-logo">
+          <text class="title-name">界痕</text>
+          <text class="title-dot">·</text>
+          <text class="title-name">零式</text>
+        </view>
+
+        <view class="title-en-row">
+          <view class="en-line"></view>
+          <text class="title-en">RIFT ZERO</text>
+          <view class="en-line right"></view>
+        </view>
+
+        <view class="title-sub">
+          <text class="title-sub-line">成为刻印者，独自突破五重裂界，于界痕之巅封印「渊」。</text>
+          <text class="title-sub-line">高速连段、元素奥义、五关闯关——一切从这一击开始。</text>
+        </view>
+
+        <view class="title-menu">
+          <view class="tbtn tbtn-primary" bindtap="onStart" hover-class="pressed" hover-stay-time="100">
+            <text class="tbtn-idx">01</text>
+            <text class="tbtn-label">单人闯关</text>
+            <text class="tbtn-arrow">▸</text>
+          </view>
+          <view class="tbtn" bindtap="onHelp" hover-class="pressed" hover-stay-time="100">
+            <text class="tbtn-idx">02</text>
+            <text class="tbtn-label">操作说明</text>
+            <text class="tbtn-arrow">▸</text>
+          </view>
+          <view class="tbtn" bindtap="onMute" hover-class="pressed" hover-stay-time="100">
+            <text class="tbtn-idx">03</text>
+            <text class="tbtn-label">{{muted ? '音效：关' : '音效：开'}}</text>
+            <text class="tbtn-arrow">▸</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="title-foot">
+        <view class="stat-chip">
+          <text class="chip-label">最高分</text>
+          <text class="chip-val">{{title.best}}</text>
+        </view>
+        <view class="stat-chip">
+          <text class="chip-label">通关次数</text>
+          <text class="chip-val">{{title.clears}}</text>
+        </view>
+        <view class="stat-chip">
+          <text class="chip-label">最佳刻印者</text>
+          <text class="chip-val">{{title.bestChar}}</text>
+        </view>
+        <text class="title-hint">{{preview ? 'H5 预览 · 键鼠可玩：A/D 移动 · J 轻击 · K 重击 · ↑↓+攻击 方向技 · H 援护 · T 换人 · 1/2/3 技能 · O 爆气 · I 奥义 · Esc 暂停' : '点击按钮开始 · 建议横屏游玩'}}</text>
+      </view>
+    </view>
+
+    <!-- ======================= 选人 ======================= -->
+    <view wx:if="{{scene === 'select'}}" class="screen screen-select">
+      <view class="select-head">
+        <view class="head-title">
+          <text class="head-num">01</text>
+          <text class="head-cn">选择刻印者</text>
+          <text class="head-en">SELECT YOUR MARK</text>
+        </view>
+        <view class="assist-pick">
+          <text class="assist-cap">援护·换人</text>
+          <view class="assist-chip {{item.active ? 'active' : ''}} {{item.disabled ? 'disabled' : ''}}" wx:for="{{sel.assists}}" wx:key="id" data-idx="{{item.idx}}" bindtap="onPickAssist" style="--el:{{item.color}}">
+            <image class="assist-face" src="{{item.portrait}}" mode="aspectFit"
+              data-key="sel.assists[{{item.idx}}].portrait" data-src="{{item.portrait}}" data-fb="{{item.portraitFallback}}" binderror="onPortraitError"></image>
+            <text class="assist-name">{{item.name}}</text>
+          </view>
+        </view>
+        <view class="btn-back" bindtap="onSelectBack" hover-class="pressed" hover-stay-time="100">
+          <text class="btn-back-txt">◀ 返回标题</text>
+        </view>
+      </view>
+
+      <view class="roster">
+        <view class="roster-card {{index === sel.charIdx ? 'selected' : ''}}" wx:for="{{roster}}" wx:key="id" style="--el:{{item.color}}" data-idx="{{index}}" bindtap="onPickChar" hover-class="pressed" hover-stay-time="80">
+          <image class="card-face" src="{{item.portrait}}" mode="aspectFit"
+            data-key="roster[{{index}}].portrait" data-src="{{item.portrait}}" data-fb="{{item.portraitFallback}}" binderror="onPortraitError"></image>
+          <view class="card-shade"></view>
+          <text class="card-badge" wx:if="{{index === sel.charIdx}}">SELECTED</text>
+          <view class="card-info">
+            <text class="card-name">{{item.name}}</text>
+            <text class="card-role">{{item.role}} · {{item.element}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="detail-card" style="--el:{{sel.color}};--el-dark:{{sel.dark}}">
+        <view class="detail-art">
+          <image class="detail-portrait" src="{{sel.portrait}}" mode="aspectFit"
+            data-key="sel.portrait" data-src="{{sel.portrait}}" data-fb="{{sel.portraitFallback}}" binderror="onPortraitError"></image>
+          <text class="detail-el">{{sel.element}}</text>
+        </view>
+
+        <view class="detail-info">
+          <view class="detail-name-row">
+            <view class="detail-name-col">
+              <text class="detail-name">{{sel.name}}</text>
+              <text class="detail-en">{{sel.en}}</text>
+            </view>
+            <text class="detail-quote">{{sel.quote}}</text>
+          </view>
+          <view class="detail-tag">
+            <text class="detail-tag-txt">{{sel.tag}}</text>
+          </view>
+          <text class="detail-bio">{{sel.bio}}</text>
+          <view class="detail-passive" wx:if="{{sel.passiveName}}">
+            <text class="passive-tag">被动</text>
+            <text class="passive-name">{{sel.passiveName}}</text>
+            <text class="passive-desc">{{sel.passiveDesc}}</text>
+          </view>
+
+          <view class="sec-label sec-label-info">
+            <view class="sec-bar"></view>
+            <text class="sec-txt">能力参数</text>
+            <text class="sec-en">PARAMETERS</text>
+          </view>
+          <view class="stat-grid">
+            <view class="stat-row" wx:for="{{sel.stats}}" wx:key="label">
+              <text class="stat-name">{{item.label}}</text>
+              <view class="stat-track"><view class="stat-fill" style="width:{{item.pct}}%"></view></view>
+              <text class="stat-val">{{item.val}}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="detail-skills">
+          <view class="sec-label">
+            <view class="sec-bar"></view>
+            <text class="sec-txt">刻印术式</text>
+            <text class="sec-en">ARTS / ULTIMATE</text>
+          </view>
+          <view class="skill-list">
+            <view class="skill-item {{item.ult ? 'ult' : ''}}" wx:for="{{sel.skills}}" wx:key="key">
+              <text class="skill-key">{{item.key}}</text>
+              <text class="skill-icon">{{item.icon}}</text>
+              <view class="skill-body">
+                <view class="skill-head">
+                  <text class="skill-name">{{item.name}}</text>
+                  <text class="skill-meta">{{item.meta}}</text>
+                </view>
+                <text class="skill-desc">{{item.desc}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="select-foot">
+        <view class="diff-block">
+          <view class="diff-cap">
+            <text class="diff-cap-cn">难度选择</text>
+            <text class="diff-cap-en">DIFFICULTY</text>
+            <text class="diff-desc">{{sel.diffDesc}}</text>
+          </view>
+          <view class="diff-row">
+            <view class="diff-btn {{index === sel.diffIdx ? 'active' : ''}}" wx:for="{{diffs}}" wx:key="name" data-idx="{{index}}" bindtap="onPickDiff" hover-class="pressed" hover-stay-time="80">
+              <text class="diff-name">{{item.name}}</text>
+              <text class="diff-mult">{{item.mult}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="foot-right">
+          <view class="btn-trial" bindtap="onTrial" hover-class="pressed" hover-stay-time="100">
+            <text class="trial-txt">连段试炼</text>
+          </view>
+          <view class="btn-go" bindtap="onGo" hover-class="pressed" hover-stay-time="100">
+            <text class="go-txt">开始闯关</text>
+            <text class="go-arrow">▸</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ======================= 操作说明 ======================= -->
+    <view wx:if="{{scene === 'help'}}" class="screen screen-veil">
+      <view class="center-wrap">
+        <view class="panel help-panel">
+          <view class="panel-head">
+            <text class="panel-kicker">FIELD MANUAL / 01</text>
+            <view class="panel-title-row">
+              <text class="panel-title">操作说明</text>
+              <text class="panel-title-en">CONTROLS</text>
+            </view>
+          </view>
+
+          <view class="help-cols">
+            <view class="help-col">
+              <view class="help-h help-h-first">
+                <view class="help-h-bar"></view>
+                <text class="help-h-txt">移动与防御</text>
+              </view>
+              <text class="help-p">左半屏按住滑动：<text class="hl">虚拟摇杆</text>，左右移动、上推选招、点「跳跃」起跳、下滑下蹲（缩小受击范围），可斜向；快速<text class="hl">双击同一方向</text>触发瞬步。</text>
+              <text class="help-p">右下<text class="hl">「防御」键</text>：命中前瞬间按下触发<text class="hl">完美防御</text>（不扣血、回气并震退敌人）；防御有<text class="hl">防御槽</text>，格挡消耗，磨空即<text class="hl">破防</text>长硬直。</text>
+              <text class="help-p"><text class="hl">「瞬步」键</text>：带短暂无敌的冲刺；空中瞬步次数因角色而异（选人面板可看）。</text>
+              <text class="help-p">右侧<text class="hl">「援护」键</text>：呼叫队友入场支援，冷却约 13 秒。</text>
+              <text class="help-p">右侧<text class="hl">「↓ + 援护」换人</text>：3 人小队（主战 + 援护搭档 + 候补）各自持有体力、气槽共享；与下一位存活队友<text class="hl">轮换登场</text>并带无敌与入场冲击（冷却 5 秒）。主战倒下<text class="hl">自动换人</text>，全员倒下才失败。</text>
+
+              <view class="help-h">
+                <view class="help-h-bar"></view>
+                <text class="help-h-txt">攻击与连段</text>
+              </view>
+              <text class="help-p"><text class="hl">「攻击」</text>三段连段（按住可自动连打），第三段挑飞；<text class="hl">「重击」</text>破防并强力击飞。</text>
+              <text class="help-p">角色<text class="hl">自动面向最近敌人</text>（后撤不转身）；冲刺 / 空中攻击派生冲刺攻击与空中连段；远距离按住朝向 + 攻击<text class="hl">前冲突进</text>，贴身同输入为<text class="hl">投技</text>（无视防御与霸体）。</text>
+              <text class="help-p">摇杆<text class="hl">上推 + 攻击 = 上挑</text>（挑飞，命中后按住上可取消收招接空中连段）；<text class="hl">下拉 + 攻击</text> 地面为下段扫倒、空中为下劈落地冲击并砸落<text class="hl">弹地</text>。</text>
+              <text class="help-p">命中后可接普攻、方向派生、技能或奥义；打向版边触发<text class="hl">撞墙反弹</text>；空中连段累计<text class="hl">浮空追击</text>（越追落得越快）；被击飞时按跳跃可<text class="hl">空中受身</text>；打断对手起手触发<text class="hl">破招</text>（伤害与硬直提升），收招末段提前按下一招可直接衔接。</text>
+            </view>
+
+            <view class="help-col">
+              <view class="help-h help-h-first">
+                <view class="help-h-bar"></view>
+                <text class="help-h-txt">技能与气槽</text>
+              </view>
+              <text class="help-p"><text class="hl">「技 / ↑ + 技 / ↓ + 技」</text>对应三个专属技能，消耗气槽并有冷却。</text>
+              <text class="help-p"><text class="hl">「奥义」</text>气槽 100 时释放，演出期间无敌；<text class="hl">「爆气」</text>气过半（50）可发动 <text class="hl">卍解形态</text>：10 秒强化并带灵翼法阵气焰与残影，<text class="hl">技能同步强化</text>（范围更大、弹数/落雷 +1），与奥义二选一取舍。</text>
+              <text class="help-p"><text class="hl">「援护」</text>键呼叫队友入场支援（约 13 秒冷却，8 名刻印者援护技各不相同）；在选人页顶部可更换援护角色。</text>
+              <text class="help-p"><text class="hl">专属被动</text>：8 名刻印者各一项（选人面板可看）——凛·空中增伤回气 / 炎牙·减伤与霸体 / 夜澜·冷却耗气 / 零·防御槽；宿敌组：朔·残影步 / 铸神·熔炉不熄 / 绫·月华流转 / 渊·界主威压。</text>
+              <text class="help-p"><text class="hl">连段试炼</text>：选人页点「连段试炼」进木桩场，木桩不还手、气槽自动回复；右侧 7 项目标完成即打勾，先练手感再闯关。</text>
+              <text class="help-p">命中、受击、防御、完美防御均可积攒气槽；连击越高，分数越高。</text>
+
+              <view class="help-h">
+                <view class="help-h-bar"></view>
+                <text class="help-h-txt">闯关规则</text>
+              </view>
+              <text class="help-p">可选 8 名刻印者：4 主役 + 宿敌 4 人（残影·朔 / 铁骸·铸神 / 月蚀·绫 / 裂界·渊）。共 5 关，每关开场有可跳过的剧情对白，2 波敌人含 3 位 Boss；Boss 半血进入二阶段（震开贴身、重置技能冷却并提速）。</text>
+              <text class="help-p">小队全员被击倒才失败，可重试本关；过关按比例恢复体力。难度越高敌人越会空中受身与格挡后防反。</text>
+              <text class="help-p">评分 S / A / B / C，最高分与本机存档绑定。</text>
+            </view>
+          </view>
+
+          <view class="panel-foot">
+            <view class="gbtn gbtn-primary" bindtap="onHelpBack" hover-class="pressed" hover-stay-time="100">
+              <text class="gbtn-txt">返回</text>
+              <text class="gbtn-arrow">▸</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ======================= 暂停 ======================= -->
+    <view wx:if="{{scene === 'pause'}}" class="screen screen-veil">
+      <view class="center-wrap">
+        <view class="panel pause-panel">
+          <text class="panel-kicker">SYSTEM HALT · 战斗中断</text>
+          <view class="pause-title-row">
+            <text class="pause-title">暂 停</text>
+            <text class="pause-title-en">PAUSED</text>
+          </view>
+          <view class="stage-line">
+            <text class="stage-chip">{{pause.stage}}</text>
+          </view>
+          <view class="pbtn-list">
+            <view class="gbtn gbtn-primary" bindtap="onResume" hover-class="pressed" hover-stay-time="100">
+              <text class="gbtn-txt">继续战斗</text>
+              <text class="gbtn-arrow">▸</text>
+            </view>
+            <view class="gbtn" bindtap="onRetryPause" hover-class="pressed" hover-stay-time="100">
+              <text class="gbtn-txt">重试本关</text>
+            </view>
+            <view class="gbtn" bindtap="onQuitSelect" hover-class="pressed" hover-stay-time="100">
+              <text class="gbtn-txt">返回选人</text>
+            </view>
+            <view class="gbtn gbtn-ghost" bindtap="onMutePause" hover-class="pressed" hover-stay-time="100">
+              <text class="gbtn-txt">{{muted ? '音效：关' : '音效：开'}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ======================= 过关结算 ======================= -->
+    <view wx:if="{{scene === 'clear'}}" class="screen screen-veil">
+      <view class="center-wrap">
+        <view class="panel clear-panel">
+          <view class="clear-head">
+            <text class="clear-kicker">STAGE CLEAR</text>
+            <text class="clear-stage">{{clear.stage}}</text>
+          </view>
+
+          <view class="clear-main">
+            <view class="rank-box rank-{{clear.rank}}">
+              <text class="rank-label">RANK</text>
+              <text class="rank-letter">{{clear.rank}}</text>
+              <text class="rank-sub">{{clear.rankSub}}</text>
+            </view>
+            <view class="clear-stats">
+              <view class="clear-row">
+                <text class="clear-k">本关得分</text>
+                <text class="clear-v clear-v-gold">{{clear.score}}</text>
+              </view>
+              <view class="clear-row">
+                <text class="clear-k">累计总分</text>
+                <text class="clear-v clear-v-gold">{{clear.total}}</text>
+              </view>
+              <view class="clear-row">
+                <text class="clear-k">最大连击</text>
+                <text class="clear-v">{{clear.combo}}</text>
+              </view>
+              <view class="clear-row">
+                <text class="clear-k">通关用时</text>
+                <text class="clear-v">{{clear.time}}</text>
+              </view>
+              <view class="clear-row">
+                <text class="clear-k">剩余体力</text>
+                <text class="clear-v">{{clear.hp}}</text>
+              </view>
+              <view class="clear-row">
+                <text class="clear-k">击破 / 受伤</text>
+                <text class="clear-v">{{clear.detail}}</text>
+              </view>
+            </view>
+          </view>
+
+          <view class="clear-story">
+            <text class="clear-story-txt">{{clear.story}}</text>
+          </view>
+
+          <view class="clear-foot">
+            <view class="heal-note">
+              <text class="heal-txt">{{clear.heal}}</text>
+            </view>
+            <view class="gbtn gbtn-primary" bindtap="onNext" hover-class="pressed" hover-stay-time="100">
+              <text class="gbtn-txt">进入下一关</text>
+              <text class="gbtn-arrow">▸</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ======================= 战败 ======================= -->
+    <view wx:if="{{scene === 'defeat'}}" class="screen screen-veil">
+      <view class="center-wrap">
+        <view class="panel defeat-panel">
+          <text class="defeat-kicker">MARK SHATTERED · 刻印溃散</text>
+          <text class="defeat-big">DEFEAT</text>
+          <view class="stage-line">
+            <text class="stage-chip">{{defeat.stage}}</text>
+          </view>
+          <text class="defeat-score">{{defeat.scoreLine}}</text>
+          <text class="defeat-sentence">刻印溃散于裂界……但界痕仍在等待下一次挑战。</text>
+          <view class="defeat-btns">
+            <view class="gbtn gbtn-primary defeat-btn-main" bindtap="onRetry" hover-class="pressed" hover-stay-time="100">
+              <text class="gbtn-txt">重试本关</text>
+              <text class="gbtn-arrow">▸</text>
+            </view>
+            <view class="gbtn defeat-btn-sub" bindtap="onQuitDefeat" hover-class="pressed" hover-stay-time="100">
+              <text class="gbtn-txt">返回选人</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ======================= 结局 ======================= -->
+    <view wx:if="{{scene === 'ending'}}" class="screen screen-veil">
+      <view class="center-wrap">
+        <view class="panel ending-panel">
+          <text class="ending-kicker">RIFT SEALED · 零式纪年 · MISSION COMPLETE</text>
+          <text class="ending-title">界痕合拢</text>
+          <view class="ending-divider">
+            <view class="ending-line"></view>
+            <text class="ending-star">✦</text>
+            <view class="ending-line right"></view>
+          </view>
+          <text class="ending-text">{{ending.text}}</text>
+
+          <view class="ending-scores">
+            <view class="ending-score-item">
+              <text class="ending-score-k">最终得分</text>
+              <text class="ending-score-v">{{ending.score}}</text>
+            </view>
+            <view class="ending-score-item">
+              <text class="ending-score-k">历史最高</text>
+              <text class="ending-score-v">{{ending.best}}</text>
+            </view>
+            <view class="ending-score-item">
+              <text class="ending-score-k">使用刻印者</text>
+              <text class="ending-score-c">{{ending.char}}</text>
+            </view>
+          </view>
+
+          <text class="ending-meta">{{ending.meta}}</text>
+
+          <view class="ending-btns">
+            <view class="gbtn gbtn-primary ending-btn-main" bindtap="onAgain" hover-class="pressed" hover-stay-time="100">
+              <text class="gbtn-txt">再次挑战</text>
+              <text class="gbtn-arrow">▸</text>
+            </view>
+            <view class="gbtn ending-btn-sub" bindtap="onEndTitle" hover-class="pressed" hover-stay-time="100">
+              <text class="gbtn-txt">返回标题</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ======================= 载入遮罩 ======================= -->
+    <view wx:if="{{!ready}}" class="loading">
+      <view class="loading-mark">
+        <view class="loading-ring"></view>
+        <view class="loading-diamond"></view>
+      </view>
+      <text class="loading-text">正在载入裂界…</text>
+      <text class="loading-sub">RIFT ZERO // NOW LOADING</text>
+    </view>
+
+  </view>
+</view>

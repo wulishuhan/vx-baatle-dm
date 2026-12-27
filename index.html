@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>界痕·零式 | RIFT ZERO — 原创 2D 格斗闯关</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23070b18'/%3E%3Cpath d='M32 6 L40 28 L32 58 L24 28 Z' fill='%2357d8ff'/%3E%3Cpath d='M32 6 L40 28 L32 34 Z' fill='%23ffffff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css?v=25">
+</head>
+<body>
+<div id="app" data-scene="title">
+  <div id="stage-wrap">
+    <canvas id="game" width="1280" height="720"></canvas>
+
+    <!-- 全局装饰层（不拦截鼠标） -->
+    <div class="frame-decor" aria-hidden="true">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+      <span class="edge-l"></span><span class="edge-r"></span>
+    </div>
+
+    <!-- 全局静音按钮（战斗中自动隐藏，不遮挡 HUD） -->
+    <button class="global-mute" id="btn-mute-global" title="静音切换 [M]" aria-label="静音切换">♪</button>
+
+    <!-- 标题界面 -->
+    <div id="screen-title" class="screen active">
+      <div class="title-overlay">
+        <div class="title-topbar">
+          <div class="brand-line"><i class="brand-dot"></i> RIFT ZERO <span class="sep">//</span> ARCADE EDITION <span class="sep">//</span> 原创 2D 格斗闯关</div>
+          <div class="build-tag">SYSTEM <b>ONLINE</b> · 0x00</div>
+        </div>
+
+        <div class="title-main">
+          <div class="title-logo">
+            <div class="title-kicker"><span class="kicker-line"></span>灵脉崩坏 · 三界交界裂开<span class="kicker-line"></span></div>
+            <div class="glitch-wrap" data-text="界痕·零式">
+              <h1>界痕<span class="dot">·</span>零式</h1>
+            </div>
+            <div class="title-en"><i></i>R I F T &nbsp; Z E R O<i></i></div>
+            <p class="title-sub">成为刻印者，独自突破五重裂界，于界痕之巅封印「渊」。<br>高速连段、元素奥义、五关闯关——一切从这一击开始。</p>
+          </div>
+
+          <div class="title-menu">
+            <button class="btn primary btn-xl" id="btn-start">
+              <span class="btn-idx">01</span><span class="btn-label">单人闯关</span><kbd>ENTER</kbd>
+            </button>
+            <button class="btn btn-md" id="btn-duel"><span class="btn-idx">02</span><span class="btn-label">自由对战</span><kbd>V</kbd></button>
+            <button class="btn btn-md" id="btn-help">
+              <span class="btn-idx">03</span><span class="btn-label">操作说明</span><kbd>H</kbd>
+            </button>
+            <button class="btn btn-md" id="btn-mute">
+              <span class="btn-idx">04</span><span class="btn-label">音效：开</span><kbd>M</kbd>
+            </button>
+          </div>
+        </div>
+
+        <div class="title-footer">
+          <div class="stat-chip"><span>最高分</span><b id="title-best">0</b></div>
+          <div class="stat-chip"><span>通关次数</span><b id="title-clears">0</b></div>
+          <div class="stat-chip"><span>最佳刻印者</span><b id="title-best-char">—</b></div>
+          <div class="title-hint" id="title-hint">方向键 / 鼠标选择 · ESC 返回 · M 静音</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-duel" class="screen"></div>
+    <!-- 选人界面 -->
+    <div id="screen-select" class="screen">
+      <div class="select-head">
+        <div class="head-title">
+          <span class="head-num">01</span>
+          <h2>选择刻印者 <small>SELECT YOUR MARK</small></h2>
+        </div>
+        <div class="assist-pick" id="assist-pick">
+          <span class="assist-cap">援护 · 换人 <small>ASSIST / TAG</small></span>
+          <div class="assist-row" id="assist-row"></div>
+        </div>
+        <div class="head-right">
+          <span class="head-hint" id="head-hint">← → 角色 · T 试炼 · 双击开始</span>
+          <button class="btn tiny ghost" id="btn-select-back">← 返回 <kbd>ESC</kbd></button>
+        </div>
+      </div>
+
+      <div class="select-body">
+        <div class="roster" id="roster"></div>
+        <div class="detail" id="detail">
+          <div class="detail-art">
+            <canvas id="detail-portrait" width="240" height="488"></canvas>
+            <div class="detail-art-frame" aria-hidden="true"></div>
+            <div class="detail-art-tag" id="d-element-badge"></div>
+          </div>
+          <div class="detail-info">
+            <div class="detail-name-row">
+              <div>
+                <div class="detail-name" id="d-name"></div>
+                <div class="detail-en" id="d-en"></div>
+              </div>
+              <div class="detail-quote" id="d-quote"></div>
+            </div>
+            <div class="detail-tag" id="d-tag"></div>
+            <div class="detail-bio" id="d-bio"></div>
+            <div class="detail-passive" id="d-passive"></div>
+            <div class="section-label">能力参数 <span>PARAMETERS</span></div>
+            <div class="stat-grid" id="d-stats"></div>
+            <div class="section-label">刻印术式 <span>ARTS &amp; ULTIMATE</span></div>
+            <div class="skill-list" id="d-skills"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="select-foot">
+        <div class="diff-block">
+          <div class="diff-caption">难度选择 <span>DIFFICULTY</span></div>
+          <div class="diff-row" id="diff-row"></div>
+        </div>
+        <div class="foot-right">
+          <button class="btn btn-trial" id="btn-trial">连段试炼 <kbd>T</kbd></button>
+          <button class="btn primary btn-go" id="btn-go">开始闯关 <kbd>ENTER</kbd></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 操作说明 -->
+    <div id="screen-help" class="screen">
+      <div class="panel help-panel">
+        <div class="panel-head"><span class="panel-kicker">FIELD MANUAL / 01</span><h2>操作说明 <small>CONTROLS</small></h2></div>
+        <div class="help-grid">
+          <div>
+            <h3>移动与防御</h3>
+            <p><kbd>A</kbd><kbd>D</kbd> 左右移动 · <kbd>W</kbd> 跳跃 · <kbd>S</kbd> 下蹲（缩小受击范围）</p>
+            <p><kbd>L</kbd> 瞬步冲刺（带短暂无敌；空中瞬步次数因角色而异） · <kbd>U</kbd> / <kbd>Shift</kbd> 防御</p>
+            <p>在攻击命中前瞬间按下防御可触发 <b>完美防御</b>：不扣血、额外回气，并震退近身敌人</p>
+            <p>角色始终<b>自动面向最近的敌人</b>：朝反方向移动为后撤步，跳过对手会自动转身；防御有 <b>防御槽</b>，格挡会消耗，磨空即 <b>破防</b> 陷入长硬直</p>
+            <p><kbd>T</kbd> <b>换人 · 协战</b>：每关为 3 人小队（主战 + 援护搭档 + 候补刻印者），三人各自持有体力、气槽共享。按下换人键与下一位存活队友轮换登场，带 26 帧无敌与<b>入场冲击</b>击飞近身敌人（冷却 5 秒，出招中可换人取消）；主战倒下时自动换人，<b>全员倒下才失败</b></p>
+            <h3>攻击与连段</h3>
+            <p><kbd>J</kbd> 轻击（三段连段，第三段挑飞） · <kbd>K</kbd> 重击（破防 / 强击飞）</p>
+            <p>冲刺中按 <kbd>J</kbd>/<kbd>K</kbd> 可发动冲刺攻击；远距离按住朝向方向 + 攻击也会前冲突进</p>
+            <p><b>上挑</b> <kbd>W</kbd> + 攻击（挑飞，命中后按住 <kbd>W</kbd> 可取消收招接空中连段） · <b>下段扫</b> <kbd>S</kbd> + 攻击（地面扫倒） · <b>下劈</b> 空中 <kbd>S</kbd> + 攻击（落地冲击并把空中敌人砸落 <b>弹地</b>）</p>
+            <p><b>投技</b>：贴身按住朝向 + 重击（远距离同输入为前冲突进；贴脸不推方向也可直接抓取）——无视防御与霸体，把对手抓起来砸倒，专破龟防</p>
+            <p>命中后可在取消窗口接下一段普攻、方向派生、技能或奥义；打向场地边缘会触发 <b>撞墙反弹</b>；空中连续命中累计 <b>浮空追击</b>（越追落得越快）；被击飞滞空时按 <kbd>W</kbd> 可 <b>空中受身</b> 挣脱；打断对手出招起手触发 <b>破招</b>（伤害与硬直提升），收招末段提前按下一招可直接衔接</p>
+            <p>参考连段：<kbd>J</kbd>×2 → <kbd>W</kbd>+<kbd>J</kbd> 上挑 → 按住 <kbd>W</kbd> 跳过收招 → 空中 <kbd>J</kbd>×2 → 空中 <kbd>K</kbd> 或空中 <kbd>S</kbd>+<kbd>J</kbd> 下劈砸落 → 弹地追打</p>
+          </div>
+          <div>
+            <h3>技能与气槽</h3>
+            <p><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 对应三个专属技能，消耗气槽并有冷却</p>
+            <p><kbd>I</kbd> / <kbd>0</kbd> 奥义（气槽满 100 时释放，演出期间无敌，附带立绘切入）</p>
+            <p><kbd>O</kbd> / <kbd>B</kbd> <b>爆气 · 觉醒（卍解形态）</b>：气过半（50）发动，消耗 50 气持续 10 秒——攻击 / 移速提升并展开专属形态（灵翼法阵气焰 + 残影），<b>技能同步强化</b>：判定更大、弹数 / 落雷 +1、突进更快。攒满 100 气放奥义，还是半气卍解压制，由你取舍</p>
+            <p><kbd>H</kbd> <b>援护</b>：呼叫队友入场支援（8 名刻印者援护技各不相同，约 13 秒冷却；在选人页顶部更换援护角色）</p>
+            <p><b>专属被动</b>：8 名刻印者各有一项（选人面板可查）——凛·空中增伤回气；炎牙·减伤与出招霸体；夜澜·冷却耗气；零·防御槽；宿敌组：朔「残影步」、铸神「熔炉不熄」、绫「月华流转」、渊「界主威压」</p>
+            <p><b>连段试炼</b>：选人页点「连段试炼」进入木桩练习场，木桩不还手、气槽自动回复，右侧 7 项目标（5 / 8 连击、上挑→跳取消→空中追击、下劈、投技、爆气、奥义）完成即打勾，适合先练手感再闯关</p>
+            <p>命中、受击、防御均可积攒气槽；连击越高，分数越高</p>
+            <h3>闯关规则</h3>
+            <p>可选 8 名刻印者：4 主役 + 宿敌 4 人（残影·朔 / 铁骸·铸神 / 月蚀·绫 / 裂界·渊）。共 5 关，每关开场有可跳过的剧情对白，2 波敌人含 3 位 Boss；小队全员倒下才失败；Boss 半血进入二阶段（震开贴身、重置技能冷却并提速）。难度越高敌人越会空中受身与防反。</p>
+            <p>过关按比例恢复体力，评分 S / A / B / C，累计总分记录在本地。</p>
+          </div>
+        </div>
+        <div class="help-grid" id="help-touch" style="display:none;margin-top:10px">
+          <div>
+            <h3>触屏操作 · 左半屏移动</h3>
+            <p>按住画面<b>左半屏任意位置</b>生成浮动摇杆：左右滑动移动，上推选择方向招式，下拉蹲下（可斜向）</p>
+            <p>点右侧「跳跃」起跳或空中受身，连续两次推向同一侧可瞬步</p>
+          </div>
+          <div>
+            <h3>触屏操作 · 右侧按键</h3>
+            <p><b>技1</b> 直接点按，<b>↑ + 技</b> 释放技2，<b>↓ + 技</b> 释放技3。<b>↓ + 奥义</b> 爆气，<b>↓ + 援护</b> 换人。</p>
+            <p>摇杆上推 + 攻击 = 上挑；下拉 + 攻击 = 下段扫 / 空中下劈；推向对手 + 重击 = 前冲（贴身则为投技）</p>
+            <p>按住攻击连打，防御可格挡。上挑命中后保持上推跳起追击，满气点奥义。</p>
+          </div>
+        </div>
+        <div class="help-foot">
+          <button class="btn primary" id="btn-help-back">返回标题 <kbd>ESC</kbd></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 暂停 -->
+    <div id="screen-pause" class="screen">
+      <div class="panel pause-panel">
+        <div class="panel-head center">
+          <span class="panel-kicker">SYSTEM HALT · 战斗中断</span>
+          <h2>暂 停 <small>PAUSED</small></h2>
+        </div>
+        <div class="pause-stage" id="pause-stage">STAGE 1 · 残响街道</div>
+        <div class="pause-btns">
+          <button class="btn primary" id="btn-resume">继续战斗 <kbd>ESC</kbd></button>
+          <button class="btn" id="btn-retry-pause">重试本关 <kbd>R</kbd></button>
+          <button class="btn" id="btn-quit-pause">返回选人</button>
+          <button class="btn ghost" id="btn-mute-pause">音效：开 <kbd>M</kbd></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 过关结算 -->
+    <div id="screen-clear" class="screen">
+      <div class="panel result-panel">
+        <div class="result-head"><span class="res-kicker">STAGE CLEAR</span> <span id="r-stage"></span></div>
+        <div class="result-main">
+          <div class="rank-box" id="r-rank-box">
+            <div class="rank-label">RANK</div>
+            <div class="rank" id="r-rank">S</div>
+            <div class="rank-sub" id="r-rank-sub">完美压制</div>
+          </div>
+          <div class="result-stats">
+            <div><span>本关得分</span><b id="r-score">0</b></div>
+            <div><span>累计总分</span><b id="r-total">0</b></div>
+            <div><span>最大连击</span><b id="r-combo">0 HITS</b></div>
+            <div><span>通关用时</span><b id="r-time">0s</b></div>
+            <div><span>剩余体力</span><b id="r-hp">0%</b></div>
+            <div><span>击破敌人 / 受到伤害</span><b id="r-detail">0 / 0</b></div>
+          </div>
+        </div>
+        <p class="result-story" id="r-story"></p>
+        <div class="result-foot">
+          <span class="heal-note" id="r-heal"></span>
+          <button class="btn primary" id="btn-next">进入下一关 <kbd>ENTER</kbd></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 战败 -->
+    <div id="screen-defeat" class="screen">
+      <div class="panel defeat-panel">
+        <div class="defeat-kicker">MARK SHATTERED · 刻印溃散</div>
+        <div class="defeat-big" data-text="DEFEAT">DEFEAT</div>
+        <div class="defeat-sub" id="defeat-stage">STAGE 1 · 残响街道</div>
+        <p>刻印溃散于裂界……但界痕仍在等待下一次挑战。<br><span id="defeat-score-line">本关累计得分 0</span></p>
+        <div class="pause-btns">
+          <button class="btn primary" id="btn-retry">重试本关 <kbd>ENTER</kbd></button>
+          <button class="btn" id="btn-quit">返回选人 <kbd>ESC</kbd></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 通关结局 -->
+    <div id="screen-ending" class="screen">
+      <div class="panel ending-panel">
+        <div class="ending-kicker">RIFT SEALED · 零式纪年 · MISSION COMPLETE</div>
+        <h2>界痕合拢</h2>
+        <div class="ending-divider"><i></i><span>✦</span><i></i></div>
+        <p class="ending-text" id="ending-text"></p>
+        <div class="ending-score">
+          <div><span>最终得分</span><b id="e-score">0</b></div>
+          <div><span>历史最高</span><b id="e-best">0</b></div>
+          <div><span>使用刻印者</span><b id="e-char">—</b></div>
+        </div>
+        <div class="ending-meta" id="ending-meta"></div>
+        <div class="ending-btns">
+          <button class="btn primary" id="btn-again">再次挑战 <kbd>ENTER</kbd></button>
+          <button class="btn" id="btn-end-title">返回标题 <kbd>ESC</kbd></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js?v=25"></script>
+<script src="js/assets.js?v=25"></script>
+<script src="js/chibi_meta.js?v=25"></script>
+<script src="js/anim_meta.js?v=25"></script>
+<script src="js/anim_loop.js?v=25"></script>
+<script src="js/anim_trim.js?v=25"></script>
+<script src="js/audio.js?v=25"></script>
+<script src="js/input.js?v=25"></script>
+<script src="js/fx.js?v=25"></script>
+<script src="js/art.js?v=25"></script>
+<script src="js/chibi_render.js?v=25"></script>
+<script src="js/anim_render.js?v=25"></script>
+<script src="js/fighter.js?v=25"></script>
+<script src="js/battle.js?v=25"></script>
+<script src="js/controls.js?v=25"></script>
+<script src="js/duel.js?v=25"></script>
+<script src="js/game.js?v=25"></script>
+</body>
+</html>

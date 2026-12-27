@@ -1,0 +1,783 @@
+/* ============================================================
+   界痕·零式 小程序 — 主控（场景流程 / 存档 / 渲染 / 触摸输入）
+   负责：画布布局（1280×720 逻辑视口居中）、固定步长主循环、场景切换、
+   WXML 数据同步、把触屏事件转给虚拟按键与 RZ.Input。
+   ============================================================ */
+'use strict';
+
+const UI = require('./mp-ui.js');
+const Controls = require('./mp-controls.js');
+let PACKS = { packs: [], byChar: {} };
+try { PACKS = require('./anim_packs.js') || PACKS; } catch (e) { console.warn('[RZ] anim_packs missing'); }
+
+const W = 1280, H = 720;
+const SAVE_KEY = 'rift_zero_save_v1';
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function hash(n) { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }
+function round2(v) { return Math.round(v * 100) / 100; }
+function round3(v) { return Math.round(v * 1000) / 1000; }
+
+function createGame(page, RZ) {
+  const G = {
+    page: page,
+    RZ: RZ,
+    scene: 'title',
+    paused: false,
+    charIdx: 0,
+    assistIdx: 1,      // 援护队友（默认下一名角色，可在选人页顶部更换）
+    trialMode: false,  // 连段试炼（木桩自由练习）
+    diffIdx: 1,
+    stageIdx: 0,
+    totalScore: 0,
+    carryHpRatio: 1,
+    battle: null,
+    t: 0,
+    tick: 0,
+    pausedT: 0,
+    canvas: null,
+    ctx: null,
+    layout: null,
+    running: false,
+    raf: 0,
+    last: 0,
+    acc: 0,
+    readySent: false,
+    bootAt: 0,
+    errCount: 0,
+    save: null,
+    roster: [],
+    diffs: [],
+    unlockTried: false,
+    packsLoaded: {},     // 已加载完成的动作分包
+    packsLoading: {},    // 正在加载的分包 -> 等待回调列表
+    packsFailed: {},     // 分包名 -> 最近失败时间戳（短时间内部重复触发）
+    animSeq: 0           // 动画预载序号，防止旧分包回调覆盖新关卡
+  };
+
+  G.controls = Controls.create(RZ, {
+    onPause: function () { G.togglePause(); }
+  });
+
+  /* ---------------- 动作图集分包（packs/p_<角色>，由 utils/anim_packs.js 描述） ---------------- */
+  // 角色 id 列表 → 需要加载的分包名列表
+  G.packsFor = function (charIds) {
+    const need = {};
+    const list = charIds || [];
+    for (let i = 0; i < list.length; i++) {
+      const ps = (PACKS.byChar && PACKS.byChar[list[i]]) || [];
+      for (let j = 0; j < ps.length; j++) need[ps[j]] = true;
+    }
+    return Object.keys(need);
+  };
+
+  // 加载若干分包；无论成功/失败/不支持，完成后都会回调 done（不抛错、不阻塞）
+  G.loadPacks = function (names, done) {
+    const queue = [];
+    const seen = {};
+    for (let i = 0; i < (names || []).length; i++) {
+      const n = names[i];
+      if (!n || seen[n]) continue;
+      seen[n] = true;
+      if (G.packsLoaded[n]) continue;
+      queue.push(n);
+    }
+    let left = queue.length;
+    let finished = false;
+    function fin() {
+      if (finished) return;
+      finished = true;
+      if (typeof done === 'function') { try { done(); } catch (e) { console.error('[RZ] pack done', e); } }
+    }
+    if (!left) { fin(); return; }
+
+    function one(n) {
+      // 同一分包正在加载：挂到等待队列
+      if (G.packsLoading[n]) {
+        G.packsLoading[n].push(function () { if (--left === 0) fin(); });
+        return;
+      }
+      // 刚失败过的分包 4 秒内不重复触发，由后续操作（重试/下一关/重新选人）再试
+      if (G.packsFailed[n] && Date.now() - G.packsFailed[n] < 4000) {
+        if (--left === 0) fin();
+        return;
+      }
+      const settle = function (ok) {
+        const waiters = G.packsLoading[n] || [];
+        delete G.packsLoading[n];
+        if (ok) { G.packsLoaded[n] = true; delete G.packsFailed[n]; }
+        else { G.packsFailed[n] = Date.now(); }
+        for (let i = 0; i < waiters.length; i++) { try { waiters[i](); } catch (e) {} }
+        if (--left === 0) fin();
+      };
+      if (typeof wx === 'undefined' || !wx || typeof wx.loadSubpackage !== 'function') {
+        G.packsFailed[n] = Date.now();
+        if (--left === 0) fin();
+        return;
+      }
+      G.packsLoading[n] = [];
+      try {
+        wx.loadSubpackage({
+          name: n,
+          success: function () { settle(true); },
+          fail: function (err) {
+            if (G.errCount < 8) console.warn('[RZ] pack fail', n, err && err.errMsg || err);
+            settle(false);
+          }
+        });
+      } catch (e) { settle(false); }
+    }
+    for (let i = 0; i < queue.length; i++) one(queue[i]);
+  };
+
+  // 确保 scope 里角色的动作图集可用后再预载；分包未就绪时战斗照常进行（引擎回退静态 chibi）
+  G.preloadAnim = function (ids) {
+    const seq = ++G.animSeq;
+    const apply = function () {
+      if (seq !== G.animSeq) return; // 已切到别的关卡，丢弃过期回调
+      try { if (RZ.Anim && RZ.Anim.preload) RZ.Anim.preload(ids); } catch (e) {}
+    };
+    const pending = G.packsFor(ids).filter(function (n) { return !G.packsLoaded[n]; });
+    if (!pending.length) { apply(); return; }
+    G.loadPacks(pending, apply);
+  };
+
+  // 选人/进选人界面时顺手预取该角色需要的分包
+  G.prefetchChar = function () {
+    const c = RZ.ROSTER[G.charIdx];
+    if (!c) return;
+    const ids = [c.id];
+    const a = RZ.ROSTER[G.assistIdx];
+    if (a && a.id !== c.id) ids.push(a.id);
+    // 3 人小队：第三名候补的图集一并预取，换人时不掉帧
+    for (let i = 0; i < RZ.ROSTER.length; i++) {
+      const r = RZ.ROSTER[i];
+      if (r.id !== c.id && (!a || r.id !== a.id)) { ids.push(r.id); break; }
+    }
+    G.loadPacks(G.packsFor(ids), null);
+  };
+  // 玩家显式重试（重开/下一关/再挑战）时清掉失败缓存，允许重新拉取分包
+  G.clearPackFails = function () {
+    for (let i = 0; i < PACKS.packs.length; i++) delete G.packsFailed[PACKS.packs[i]];
+  };
+
+  /* ---------------- 存档（本机） ---------------- */
+  G.loadSave = function () {
+    try {
+      const s = wx.getStorageSync(SAVE_KEY);
+      if (s && typeof s === 'object') {
+        return Object.assign({ best: 0, clears: 0, bestChar: '' }, s, {
+          best: Number(s.best) || 0,
+          clears: Number(s.clears) || 0
+        });
+      }
+    } catch (e) {}
+    return { best: 0, clears: 0, bestChar: '' };
+  };
+  G.writeSave = function () {
+    try { wx.setStorageSync(SAVE_KEY, G.save); } catch (e) {}
+  };
+  G.save = G.loadSave();
+  G.roster = UI.buildRoster(RZ);
+  G.diffs = UI.buildDiffs(RZ);
+
+  /* ---------------- 数据同步 ---------------- */
+  G.emit = function (patch) {
+    try { G.page.setData(patch); } catch (e) { console.error('[RZ] setData', e); }
+  };
+
+  G.emitInit = function () {
+    G.emit({
+      scene: G.scene,
+      ready: false,
+      title: UI.buildTitle(G.save),
+      roster: G.roster,
+      diffs: G.diffs,
+      muted: RZ.Audio.isMuted(),
+      sel: UI.buildSel(RZ, G.charIdx, G.diffIdx, G.assistIdx)
+    });
+  };
+
+  G.show = function (name) {
+    G.scene = name;
+    const patch = { scene: name };
+    if (name === 'title') {
+      patch.title = UI.buildTitle(G.save);
+      patch.muted = RZ.Audio.isMuted();
+    } else if (name === 'select') {
+      patch.sel = UI.buildSel(RZ, G.charIdx, G.diffIdx, G.assistIdx);
+      patch.roster = G.roster;
+      patch.diffs = G.diffs;
+      patch.muted = RZ.Audio.isMuted();
+    } else if (name === 'pause') {
+      patch.pause = UI.buildPause(RZ, G.stageIdx, G.diffIdx, G.trialMode, G.charIdx);
+      patch.muted = RZ.Audio.isMuted();
+    }
+    G.emit(patch);
+  };
+
+  /* ---------------- 音频（首次手势后解锁） ---------------- */
+  G.unlock = function () {
+    try {
+      RZ.Audio.init();
+      if (!G.unlockTried) {
+        G.unlockTried = true;
+        if (G.scene === 'title' || G.scene === 'select' || G.scene === 'help') RZ.Audio.setBgm('menu');
+      }
+    } catch (e) {}
+  };
+  G.sfx = function (name) {
+    try { RZ.Audio.play(name); } catch (e) {}
+  };
+  G.menuBgm = function () {
+    try { RZ.Audio.setBgm('menu'); } catch (e) {}
+  };
+
+  /* ---------------- 布局：16:9 逻辑视口居中 ---------------- */
+  G.resize = function (cssW, cssH) {
+    const winW = Math.max(1, cssW), winH = Math.max(1, cssH);
+    const frameH = Math.min(winH, winW * 9 / 16);
+    const frameW = frameH * 16 / 9;
+    const r = 720 / frameH;                    // backing px / css px
+    let bw = Math.round(winW * r), bh = Math.round(winH * r);
+    if (bw < 1280) bw = 1280;
+    if (bh < 720) bh = 720;
+    const offX = (bw - 1280) / 2;
+    const offY = (bh - 720) / 2;
+    G.layout = {
+      winW: winW, winH: winH,
+      frameH: frameH, frameW: frameW,
+      frameL: (winW - frameW) / 2, frameT: (winH - frameH) / 2,
+      em: frameH / 100,
+      r: r, scale: 1, bw: bw, bh: bh, offX: offX, offY: offY
+    };
+    if (G.canvas) {
+      G.canvas.width = bw;
+      G.canvas.height = bh;
+      try { G.ctx = G.canvas.getContext('2d'); } catch (e) {}
+    }
+    G.emit({
+      frameL: round2(G.layout.frameL),
+      frameT: round2(G.layout.frameT),
+      frameW: round2(frameW),
+      frameH: round2(frameH),
+      em: round3(G.layout.em),
+      // 画布像素尺寸同步到模板属性：H5 预览的模板 diff 会清掉运行时写进 DOM 的 width/height 属性，
+      // 绑定到 data 后 canvas 位图尺寸才能保持；真机上与 node.width/height 一致，无副作用
+      cvW: bw,
+      cvH: bh
+    });
+  };
+
+  G.pad = function () {
+    return G.layout ? Math.min(110, Math.max(0, G.layout.offX / G.layout.scale)) : 0;
+  };
+
+  // 宽屏手机两侧多出的逻辑宽度（每侧）：战斗世界与场景背景铺满整屏，不再留黑边
+  G.vp = function () {
+    return G.layout ? Math.min(260, Math.max(0, G.layout.offX / G.layout.scale)) : 0;
+  };
+
+  G.toLogical = function (x, y) {
+    const L = G.layout;
+    const bx = x * (L.bw / L.winW);
+    const by = y * (L.bh / L.winH);
+    return { x: (bx - L.offX) / L.scale, y: (by - L.offY) / L.scale };
+  };
+
+  /* ---------------- 生命周期 ---------------- */
+  G.attach = function (canvas, cssW, cssH) {
+    G.canvas = canvas;
+    if (RZ.__mp && RZ.__mp.init) RZ.__mp.init(canvas);
+    G.resize(cssW, cssH);
+    G.emitInit();
+    try { if (RZ.Anim && RZ.Anim.preload) RZ.Anim.preload([]); } catch (e) {}
+    G.assetsReady = false;
+    try {
+      if (RZ.Assets && RZ.Assets.load) {
+        RZ.Assets.load(function () { G.assetsReady = true; G.maybeReady(); });
+      }
+    } catch (e) { console.error('[RZ] assets', e); }
+    G.bootAt = Date.now();
+    setTimeout(G.maybeReady, 560);
+    setTimeout(G.maybeReady, 1500);
+    G.last = Date.now();
+    G.acc = 0;
+    // 开局即预取当前角色所需动作分包（异步，不阻塞首屏）
+    G.prefetchChar();
+    G.running = true;
+    const loop = function () {
+      if (!G.running) return;
+      try { G.frame(); } catch (err) { G.onError(err); }
+      if (G.running && G.canvas && G.canvas.requestAnimationFrame) {
+        G.raf = G.canvas.requestAnimationFrame(loop);
+      }
+    };
+    if (canvas.requestAnimationFrame) G.raf = canvas.requestAnimationFrame(loop);
+  };
+
+  G.maybeReady = function () {
+    if (G.readySent) return;
+    if (Date.now() - G.bootAt >= 480) {
+      G.readySent = true;
+      G.emit({ ready: true });
+    }
+  };
+
+  G.onError = function (err) {
+    G.errCount++;
+    if (G.errCount <= 8) console.error('[RZ] frame error', err && (err.stack || err.message) || err);
+  };
+
+  G.onShow = function () {
+    if (G.scene === 'pause' || G.scene === 'battle') { /* 保持当前状态 */ }
+  };
+
+  G.onHide = function () {
+    // 切后台自动暂停，避免回来时被围殴
+    if (G.scene === 'battle' && G.battle && !G.paused) G.togglePause(true);
+  };
+
+  G.destroy = function () {
+    G.running = false;
+    try { if (G.canvas && G.canvas.cancelAnimationFrame) G.canvas.cancelAnimationFrame(G.raf); } catch (e) {}
+    try { RZ.Audio.stopBgm(); } catch (e) {}
+    G.controls.reset();
+  };
+
+  /* ---------------- 主循环 ---------------- */
+  G.frame = function () {
+    const now = Date.now();
+    let dt = now - G.last;
+    G.last = now;
+    if (dt < 0) dt = 16.7;
+    if (dt > 140) dt = 140;
+    G.acc += dt;
+    const stepMs = 1000 / (RZ.FPS || 60);
+    let n = 0;
+    while (G.acc >= stepMs && n < 4) { G.step(); G.acc -= stepMs; n++; }
+    if (G.acc > stepMs * 4) G.acc = 0;
+    G.t = G.tick;
+    G.render();
+  };
+
+  G.step = function () {
+    G.tick++;
+    if (G.scene === 'battle' && G.battle && !G.paused) G.battle.update();
+    RZ.Input.endFrame();
+  };
+
+  /* ---------------- 场景背景绘制（移植自 Web 版 game.js） ---------------- */
+  function coverImage(ctx, img, x, y, w, h, zoom, ox, oy) {
+    if (!img || !img.naturalWidth) return false;
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const sc = Math.max(w / iw, h / ih) * (zoom || 1);
+    const dw = iw * sc, dh = ih * sc;
+    ctx.drawImage(img, x + (w - dw) / 2 + (ox || 0), y + (h - dh) / 2 + (oy || 0), dw, dh);
+    return true;
+  }
+
+  function rgba(hex, a) {
+    return RZ.Art && RZ.Art.rgba ? RZ.Art.rgba(hex, a) : hex;
+  }
+
+  G.drawLightBands = function (ctx, t, c1, c2) {
+    const pv = G.vp(), vw = W + pv * 2;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) {
+      const x = -pv + ((t * (0.45 + i * 0.14) + i * 460) % (vw + 620)) - 360;
+      const col = i % 2 ? c1 : c2;
+      const g = ctx.createLinearGradient(x, 0, x + 240, H);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(0.5, rgba(col, 0.065));
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x, 0); ctx.lineTo(x + 110, 0); ctx.lineTo(x + 350, H); ctx.lineTo(x + 240, H);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  G.drawParticles = function (ctx, t, colors, count) {
+    const pv = G.vp(), vw = W + pv * 2;
+    ctx.save();
+    for (let i = 0; i < count; i++) {
+      const sp = 0.18 + hash(i * 3.7) * 0.55;
+      const x = -pv + ((hash(i * 5.1) * (vw + 120) + t * sp * 0.45) % (vw + 120)) - 60;
+      const y = ((hash(i * 9.3) * (H + 120) - t * sp * 0.8 + (H + 120) * 10) % (H + 120)) - 60;
+      const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.025 + i * 1.7));
+      const sz = 1.2 + hash(i * 2.3) * 2.4;
+      ctx.globalAlpha = tw * 0.72;
+      ctx.fillStyle = colors[i % colors.length];
+      if (i % 5 === 0) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(t * 0.012 + i);
+        ctx.fillRect(-sz, -sz, sz * 2, sz * 2);
+        ctx.restore();
+      } else {
+        ctx.beginPath(); ctx.arc(x, y, sz, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  };
+
+  G.drawVignette = function (ctx, leftAlpha) {
+    const pv = G.vp(), vw = W + pv * 2;
+    const g = ctx.createRadialGradient(W * 0.58, H * 0.46, H * 0.22, W * 0.55, H * 0.5, W * 0.78);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(2,4,10,0.78)');
+    ctx.fillStyle = g; ctx.fillRect(-pv, 0, vw, H);
+    const lg = ctx.createLinearGradient(0, 0, W * 0.72, 0);
+    lg.addColorStop(0, 'rgba(4,7,16,' + leftAlpha + ')');
+    lg.addColorStop(1, 'rgba(4,7,16,0)');
+    ctx.fillStyle = lg; ctx.fillRect(-pv, 0, vw, H);
+    const bg = ctx.createLinearGradient(0, H * 0.68, 0, H);
+    bg.addColorStop(0, 'rgba(4,7,16,0)');
+    bg.addColorStop(1, 'rgba(4,7,16,0.85)');
+    ctx.fillStyle = bg; ctx.fillRect(-pv, H * 0.68, vw, H * 0.32);
+  };
+
+  G.drawTitleScene = function (ctx, t) {
+    const pv = G.vp(), vw = W + pv * 2;
+    const key = RZ.Assets && RZ.Assets.get('title_key');
+    if (key) {
+      coverImage(ctx, key, -pv, 0, vw, H, 1.05, Math.sin(t * 0.006) * 12, Math.cos(t * 0.005) * 7);
+    } else {
+      RZ.Art.drawBackground(ctx, 'apex', t * 0.45, 2200, t, W, H);
+    }
+    // 动态视差几何层：旋转环 + 光带 + 粒子
+    ctx.save();
+    ctx.translate(960, 340);
+    ctx.rotate(t * 0.0025);
+    ctx.strokeStyle = rgba('#5fe2ff', 0.20);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, 215, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([12, 22]);
+    ctx.strokeStyle = rgba('#ff4d8d', 0.28);
+    ctx.beginPath(); ctx.arc(0, 0, 258, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    G.drawLightBands(ctx, t, '#5fe2ff', '#ff4d8d');
+    G.drawParticles(ctx, t, ['#5fe2ff', '#ff4d8d', '#ffd45c', '#ffffff'], 72);
+    G.drawVignette(ctx, 0.62);
+  };
+
+  G.drawSelectScene = function (ctx, t) {
+    const pv = G.vp(), vw = W + pv * 2;
+    const bg = RZ.Assets && RZ.Assets.bg('street');
+    if (bg) coverImage(ctx, bg, -pv, 0, vw, H, 1.06, Math.sin(t * 0.004) * 14, 0);
+    else RZ.Art.drawBackground(ctx, 'street', t * 0.2, 1800, t, W, H);
+    ctx.fillStyle = 'rgba(4,7,16,0.55)'; ctx.fillRect(-pv, 0, vw, H);
+    const c = RZ.ROSTER[G.charIdx] || RZ.ROSTER[0];
+    const aura = ctx.createRadialGradient(880, 260, 20, 880, 300, 520);
+    aura.addColorStop(0, rgba(c.color, 0.17));
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = aura; ctx.fillRect(0, 0, W, H);
+    G.drawLightBands(ctx, t, c.color, '#ff4d8d');
+    G.drawParticles(ctx, t, [c.color, '#5fe2ff', '#ffffff'], 42);
+    G.drawVignette(ctx, 0.24);
+  };
+
+  G.drawMenuScene = function (ctx, t) {
+    const pv = G.vp(), vw = W + pv * 2;
+    const theme = G.scene === 'defeat' ? 'apex'
+      : G.scene === 'ending' ? 'moon'
+      : G.scene === 'clear' ? 'street' : 'bell';
+    const bg = RZ.Assets && RZ.Assets.bg(theme);
+    if (bg) coverImage(ctx, bg, -pv, 0, vw, H, 1.06, Math.sin(t * 0.003) * 16, 0);
+    else RZ.Art.drawBackground(ctx, theme, t * 0.25, 1800, t, W, H);
+    ctx.fillStyle = 'rgba(3,5,12,0.64)'; ctx.fillRect(-pv, 0, vw, H);
+    const accent = G.scene === 'defeat' ? '#ff4d8d' : (G.scene === 'ending' || G.scene === 'clear') ? '#ffd45c' : '#5fe2ff';
+    const aura = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 560);
+    aura.addColorStop(0, rgba(accent, 0.14));
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = aura; ctx.fillRect(0, 0, W, H);
+    G.drawLightBands(ctx, t, accent, '#5fe2ff');
+    G.drawParticles(ctx, t, [accent, '#5fe2ff', '#ffffff'], 48);
+    G.drawVignette(ctx, 0.18);
+  };
+
+  G.render = function () {
+    const ctx = G.ctx, L = G.layout;
+    if (!ctx || !L || !G.canvas) return;
+    const cw = G.canvas.width, ch = G.canvas.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = '#02030a';
+    ctx.fillRect(0, 0, cw, ch);
+    // 逻辑坐标原点在 16:9 安全框左上角（offX = 宽屏两侧多出的逻辑宽度 pv）。
+    // 战斗世界 / 场景背景额外绘制在 x∈[-pv, 0) 与 (W, W+pv] 的负/超界逻辑区间，正好落在两侧画布上，
+    // 铺满整屏不再留黑边；HUD 与菜单仍排布在 0..W 的安全区内。
+    ctx.setTransform(L.scale, 0, 0, L.scale, L.offX, L.offY);
+    const pv = G.vp();
+    const t = G.t;
+    const s = G.scene;
+    if ((s === 'battle' || s === 'pause') && G.battle) {
+      if (G.battle.viewPadX !== pv) G.battle.viewPadX = pv;
+      G.battle.draw(ctx, s === 'pause' ? G.pausedT : t);
+      if (s === 'battle') {
+        ctx.setTransform(L.scale, 0, 0, L.scale, L.offX, L.offY);
+        G.controls.draw(ctx, G.battle, t, G.pad());
+      }
+    } else if (s === 'title') {
+      G.drawTitleScene(ctx, t);
+    } else if (s === 'select') {
+      G.drawSelectScene(ctx, t);
+    } else {
+      G.drawMenuScene(ctx, t);
+    }
+  };
+
+  /* ---------------- 流程 ---------------- */
+  G.startRun = function () {
+    G.unlock();
+    G.sfx('select');
+    G.trialMode = false;
+    G.stageIdx = 0;
+    G.totalScore = 0;
+    G.carryHpRatio = 1;
+    G.startStage(0);
+  };
+
+  // 连段试炼：木桩自由练习 + 目标清单（不计分、不设失败）
+  G.startTrial = function () {
+    G.unlock();
+    G.clearPackFails();
+    G.sfx('select');
+    G.trialMode = true;
+    G.stageIdx = 0;
+    G.totalScore = 0;
+    G.carryHpRatio = 1;
+    G.startStage(0);
+  };
+
+  G.startStage = function (idx) {
+    G.stageIdx = idx;
+    RZ.Input.clear();
+    G.controls.reset();
+    G.paused = false;
+    try { RZ.FX.clear(); } catch (e) {}
+    const stage = RZ.STAGES[idx];
+    const scope = {};
+    const mainId = RZ.ROSTER[G.charIdx].id;
+    const assistId = RZ.ROSTER[G.assistIdx] ? RZ.ROSTER[G.assistIdx].id : null;
+    scope[mainId] = 1;
+    if (assistId) scope[assistId] = 1;
+    // 3 人小队：第三名候补刻印者也要预载动作图集（换人会切到该角色）
+    for (let i = 0; i < RZ.ROSTER.length; i++) {
+      if (RZ.ROSTER[i].id !== mainId && RZ.ROSTER[i].id !== assistId) { scope[RZ.ROSTER[i].id] = 1; break; }
+    }
+    if (G.trialMode) scope.wisp = 1;   // 试炼木桩
+    else {
+      for (let w = 0; w < stage.waves.length; w++) {
+        const en = stage.waves[w].enemies || [];
+        for (let i = 0; i < en.length; i++) scope[en[i]] = 1;
+      }
+    }
+    G.preloadAnim(Object.keys(scope));
+    G.battle = new RZ.Battle(G, mainId, idx, RZ.DIFFICULTIES[G.diffIdx], G.carryHpRatio, G.totalScore, assistId, !!G.trialMode);
+    // 宽屏手机：战斗画面横向铺满全屏（两侧多渲染 G.vp() 逻辑像素），HUD 仍留在 16:9 安全区
+    G.battle.viewPadX = G.vp();
+    G.pausedT = 0;
+    G.show('battle');
+  };
+
+  G.retryStage = function () {
+    G.unlock();
+    G.sfx('select');
+    G.paused = false;
+    G.clearPackFails();
+    G.startStage(G.stageIdx);
+  };
+
+  G.nextStage = function () {
+    G.unlock();
+    G.sfx('select');
+    G.clearPackFails();
+    G.startStage(Math.min(RZ.STAGES.length - 1, G.stageIdx + 1));
+  };
+
+  G.backToSelect = function () {
+    G.unlock();
+    G.sfx('ui');
+    G.paused = false;
+    G.trialMode = false;
+    G.battle = null;
+    RZ.Input.clear();
+    G.controls.reset();
+    G.animSeq++;
+    try { if (RZ.Anim && RZ.Anim.preload) RZ.Anim.preload([]); } catch (e) {}
+    G.menuBgm();
+    G.show('select');
+  };
+
+  G.togglePause = function (silent) {
+    if (G.scene === 'battle' && G.battle) {
+      G.paused = true;
+      G.pausedT = G.t;
+      RZ.Input.clear();
+      G.controls.reset();
+      if (!silent) G.sfx('ui');
+      G.show('pause');
+    } else if (G.scene === 'pause') {
+      G.paused = false;
+      RZ.Input.clear();
+      G.controls.reset();
+      if (!silent) G.sfx('ui');
+      G.scene = 'battle';
+      G.emit({ scene: 'battle' });
+    }
+  };
+
+  G.finishEnding = function () {
+    const c = RZ.ROSTER[G.charIdx];
+    const isNewBest = G.totalScore > G.save.best;
+    G.save.clears = (Number(G.save.clears) || 0) + 1;
+    if (isNewBest) {
+      G.save.best = G.totalScore;
+      G.save.bestChar = c.name;
+    }
+    G.writeSave();
+    G.menuBgm();
+    if (G.save.best > 0) G.sfx('win');
+    G.scene = 'ending';
+    G.emit({
+      scene: 'ending',
+      ending: UI.buildEnding(RZ, G.charIdx, G.diffIdx, G.totalScore, G.save, isNewBest)
+    });
+  };
+
+  // Battle 在胜负演出结束后回调
+  G.onBattleEnd = function (win, result) {
+    if (!win) {
+      G.controls.reset();
+      RZ.Input.clear();
+      G.paused = false;
+      G.scene = 'defeat';
+      G.emit({
+        scene: 'defeat',
+        defeat: UI.buildDefeat(RZ, G.stageIdx, G.diffIdx, G.battle ? G.battle.totalScore : G.totalScore)
+      });
+      G.menuBgm();
+      return;
+    }
+    G.totalScore = G.battle.totalScore;
+    const diff = RZ.DIFFICULTIES[G.diffIdx];
+    G.carryHpRatio = Math.min(1, G.battle.player.hp / G.battle.player.maxHp + diff.heal);
+    if (G.stageIdx >= RZ.STAGES.length - 1) {
+      G.finishEnding();
+      return;
+    }
+    G.controls.reset();
+    RZ.Input.clear();
+    G.scene = 'clear';
+    G.emit({
+      scene: 'clear',
+      clear: UI.buildClear(RZ, G.stageIdx, G.diffIdx, result, G.totalScore, G.carryHpRatio, G.battle)
+    });
+    G.menuBgm();
+  };
+
+  /* ---------------- 页面按钮事件 ---------------- */
+  G.tapStart = function () {
+    G.unlock();
+    G.sfx('select');
+    G.clearPackFails();
+    G.show('select');
+    G.prefetchChar();
+  };
+  G.tapHelp = function () { G.unlock(); G.sfx('ui'); G.show('help'); };
+  G.tapHelpBack = function () { G.unlock(); G.sfx('ui'); G.show('title'); };
+  G.toggleMute = function () {
+    G.unlock();
+    try { RZ.Audio.toggleMute(); } catch (e) {}
+    G.emit({ muted: RZ.Audio.isMuted() });
+  };
+  G.tapSelectBack = function () { G.unlock(); G.sfx('ui'); G.show('title'); };
+  G.pickChar = function (idx) {
+    idx = Number(idx) | 0;
+    if (idx < 0 || idx >= RZ.ROSTER.length || idx === G.charIdx) return;
+    G.unlock();
+    G.charIdx = idx;
+    if (G.assistIdx === idx) G.assistIdx = (idx + 1) % RZ.ROSTER.length;
+    G.sfx('ui');
+    G.emit({ sel: UI.buildSel(RZ, G.charIdx, G.diffIdx, G.assistIdx) });
+    G.prefetchChar();
+  };
+  G.pickAssist = function (idx) {
+    idx = Number(idx) | 0;
+    if (idx < 0 || idx >= RZ.ROSTER.length || idx === G.charIdx || idx === G.assistIdx) return;
+    G.unlock();
+    G.assistIdx = idx;
+    G.sfx('ui');
+    G.emit({ sel: UI.buildSel(RZ, G.charIdx, G.diffIdx, G.assistIdx) });
+    G.prefetchChar();
+  };
+  G.pickDiff = function (idx) {
+    idx = Number(idx) | 0;
+    if (idx < 0 || idx >= RZ.DIFFICULTIES.length || idx === G.diffIdx) return;
+    G.unlock();
+    G.diffIdx = idx;
+    G.sfx('ui');
+    G.emit({ sel: UI.buildSel(RZ, G.charIdx, G.diffIdx, G.assistIdx) });
+  };
+  G.tapGo = function () { G.clearPackFails(); G.startRun(); };
+  G.tapTrial = function () { G.startTrial(); };
+  G.tapResume = function () { G.togglePause(); };
+  G.tapRetryPause = function () { G.retryStage(); };
+  G.tapQuit = function () { G.backToSelect(); };
+  G.tapAgain = function () {
+    G.unlock();
+    G.sfx('select');
+    G.clearPackFails();
+    G.show('select');
+    G.prefetchChar();
+  };
+  G.tapEndTitle = function () {
+    G.unlock();
+    G.sfx('ui');
+    G.show('title');
+  };
+
+  /* ---------------- 触摸（画布） ---------------- */
+  function touchXY(t) {
+    const x = (t.x != null) ? t.x : (t.clientX != null ? t.clientX : 0);
+    const y = (t.y != null) ? t.y : (t.clientY != null ? t.clientY : 0);
+    return G.toLogical(x, y);
+  }
+
+  G.touchStart = function (e) {
+    if (G.scene !== 'battle' || !G.layout) return;
+    const list = (e.changedTouches && e.changedTouches.length) ? e.changedTouches : (e.touches || []);
+    const pad = G.pad();
+    for (let i = 0; i < list.length; i++) {
+      const p = touchXY(list[i]);
+      G.controls.down(list[i].identifier, p.x, p.y, pad);
+    }
+  };
+
+  G.touchMove = function (e) {
+    if (G.scene !== 'battle' || !G.layout) return;
+    const list = (e.changedTouches && e.changedTouches.length) ? e.changedTouches : (e.touches || []);
+    const pad = G.pad();
+    for (let i = 0; i < list.length; i++) {
+      const p = touchXY(list[i]);
+      G.controls.move(list[i].identifier, p.x, p.y, pad);
+    }
+  };
+
+  G.touchEnd = function (e) {
+    const list = (e.changedTouches && e.changedTouches.length) ? e.changedTouches : (e.touches || []);
+    for (let i = 0; i < list.length; i++) G.controls.up(list[i].identifier);
+  };
+
+  return G;
+}
+
+module.exports = createGame;

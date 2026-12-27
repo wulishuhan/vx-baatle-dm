@@ -1,0 +1,94 @@
+{
+  "pages": [
+    "pages/game/game"
+  ],
+  "subPackages": [
+    {
+      "root": "packs/p_abyss",
+      "name": "p_abyss",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "packs/p_forge",
+      "name": "p_forge",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "packs/p_molten",
+      "name": "p_molten",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "packs/p_moon",
+      "name": "p_moon",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "packs/p_puppet",
+      "name": "p_puppet",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "packs/p_rengai",
+      "name": "p_rengai",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "packs/p_rin",
+      "name": "p_rin",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "packs/p_shade",
+      "name": "p_shade",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "packs/p_wisp",
+      "name": "p_wisp",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "packs/p_yalan",
+      "name": "p_yalan",
+      "pages": [
+        "stub/stub"
+      ]
+    },
+    {
+      "root": "packs/p_zero",
+      "name": "p_zero",
+      "pages": [
+        "stub/stub"
+      ]
+    }
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "navigationBarTitleText": "界痕·零式",
+    "backgroundColor": "#02030a",
+    "backgroundTextStyle": "dark",
+    "pageOrientation": "landscape"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}
