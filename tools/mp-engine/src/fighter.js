@@ -154,6 +154,14 @@ window.RZ = window.RZ || {};
     }
 
     get alive() { return this.hp > 0 && !this.dead; }
+    // 自动锁敌只决定招式方向。位移中的身体和残影朝向实际速度。
+    get visualFacing() {
+      if ((this.state === 'run' || this.state === 'jump' ||
+          (this.dashTimer > 0 && this.state === 'idle')) && Math.abs(this.vx) > .35)
+        return Math.sign(this.vx);
+      return this.facing;
+    }
+
     get canTurn() {
       return ['idle', 'run', 'crouch', 'jump', 'guard'].indexOf(this.state) >= 0;
     }
@@ -442,7 +450,7 @@ window.RZ = window.RZ || {};
     // 追击只继承本次上挑的动量，不向其他目标瞬移。
     chaseJump() {
       const t = this.currentAction.chaseTarget;
-      if (!this.doJump()) return false;
+      if (!this.doJump(true)) return false;
       if (t && t.alive && !t.onGround && Math.abs(t.x - this.x) < 240) {
         this.vy = clamp(t.vy - 1.4, -20, -12);
         this.vx = clamp(t.vx + (t.x - this.x - this.facing * 80) * .08, -7, 7);
@@ -451,10 +459,22 @@ window.RZ = window.RZ || {};
       return true;
     }
 
-    doJump() {
+    dropThrough() {
+      if (!this.onGround || this.y >= RZ.GROUND_Y) return false;
+      this.onGround=false;
+      this.y+=2; this.vy=3;
+      this.state='jump'; this.stateFrame=0;
+      this.guardHeld=0;
+      return true;
+    }
+
+    doJump(chasing=false) {
       if (!this.onGround) return false;
       const s = this.char.stats;
-      this.vy = -s.jump;
+      // 地面普通跳可登台。按角色跳力保留高低差，追击跳仍继承被挑起者的速度。
+      this.preciseLanding = !chasing;
+      const floorJump = this.battle.platforms && this.battle.platforms.length;
+      this.vy = floorJump ? -(21.1 + (s.jump - 14.4) * .54) : -s.jump;
       this.onGround = false;
       this.state = 'jump';
       this.stateFrame = 0;
@@ -469,7 +489,7 @@ window.RZ = window.RZ || {};
       this.comboStep = 0;
       sfx('jump');
       fxCall('burst', [this.x, this.y - 2, this.char.accent, 7, { speed: 2.4, lift: 1 }]);
-      fxCall('dust', [this.x, RZ.GROUND_Y, 4]);
+      fxCall('dust', [this.x, this.y, 4]);
       return true;
     }
 
@@ -976,6 +996,12 @@ window.RZ = window.RZ || {};
       const s = this.char.stats;
       const dir = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
       this.moveDir = dir;
+      if (this.onGround && this.y < RZ.GROUND_Y && this.dashTimer <= 0 &&
+          (I.down('down') || this.buffered('down',4)) && this.buffered('up',6)) {
+        this.consume('down'); this.consume('up');
+        this.dropThrough();
+        return;
+      }
 
       // 自动面向最近敌人（对标《死神vs火影》）：无论往哪走都面向对手；
       // 朝反方向移动 = 后撤步（不转身露背），跳过对手时会自动转身，攻击永远朝对手出。
@@ -1066,7 +1092,7 @@ window.RZ = window.RZ || {};
         // 轻 / 重击自动垫步：目标在身前中距离时顺势前跨一步，避免原地挥空（移动端不推摇杆也能打到人）
         if (this.onGround && this.dashTimer <= 0 && nearOk && this.facing * dxn > 0 && d > 112 && d < 285) {
           this.vx = this.facing * 4.2;
-          if (fresh) fxCall('dust', [this.x, RZ.GROUND_Y, 3]);
+          if (fresh) fxCall('dust', [this.x, this.y, 3]);
         }
         if (atk === 'heavy') return this.startHeavy();
         return this.startLight();
@@ -1113,7 +1139,7 @@ window.RZ = window.RZ || {};
           this.state = 'jump';
           const spdMax = s.speed * (aw ? (aw.speed || 1.12) : 1);
           if (dir) this.vx = clamp(this.vx + dir * 1.5, -spdMax, spdMax);
-          else this.vx *= 0.985;
+          else this.vx *= this.preciseLanding ? .84 : .985;
           if (Math.abs(this.vx) < 0.08) this.vx = 0;
         }
       }
@@ -1160,7 +1186,7 @@ window.RZ = window.RZ || {};
       const A = this.currentAction;
       if (!A) return;
       const sc = this.char.scale || 1;
-      const box = { x: this.x - 80 * sc, y: RZ.GROUND_Y - 70 * sc, w: 160 * sc, h: 76 * sc };
+      const box = { x: this.x - 80 * sc, y: this.y - 70 * sc, w: 160 * sc, h: 76 * sc };
       battle.forEachEnemy(this, t => {
         if (!this.hitDone[t.uid] && overlap(box, bodyBox(t))) {
           this.hitDone[t.uid] = true;
@@ -1168,10 +1194,10 @@ window.RZ = window.RZ || {};
         }
       });
       const col = A.color || this.char.color;
-      fxCall('impact', [this.x + this.facing * 26, RZ.GROUND_Y - 26, col, 3]);
-      fxCall('ring', [this.x, RZ.GROUND_Y - 4, col, 62, 0.22, 16]);
-      fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
-      fxCall('dust', [this.x, RZ.GROUND_Y, 8]);
+      fxCall('impact', [this.x + this.facing * 26, this.y - 26, col, 3]);
+      fxCall('ring', [this.x, this.y - 4, col, 62, 0.22, 16]);
+      fxCall('groundCrack', [this.x, this.y, col]);
+      fxCall('dust', [this.x, this.y, 8]);
       fxCall('directionalShake', [this.facing, -1, 7]);
       sfx('impact');
       this.currentAction = null;
@@ -1211,6 +1237,49 @@ window.RZ = window.RZ || {};
       const combo = this.aiCombo > 0;
 
       if (this.canTurn) this.facing = dir;
+      // 先走到最近可达的屋檐，再从边沿起跳登上高台。起跳后锁定落脚点。
+      if (this.navGoal && !this.onGround && this.state==='jump') {
+        this.vx=clamp((this.navGoal.x-this.x)*.16,-s.speed,s.speed);
+        return;
+      }
+      this.navGoal=null;
+      if (this.canAct && this.dashTimer<=0 && p.onGround && this.onGround) {
+        const goal=battle.platformAt(p.x,p.y);
+        const here=battle.platformAt(this.x,this.y);
+        const onTarget=goal && goal.y===p.y;
+        const onLedge=here && here.y===this.y;
+        if (onLedge && (!onTarget || (p.y-this.y>120 && Math.abs(dx)<180))) {
+          this.dropThrough();
+          this.vx=dir*Math.min(s.speed,dist/14);
+          return;
+        }
+        if (onTarget && goal!==here) {
+          let next=goal;
+          if (!onLedge && RZ.GROUND_Y-goal.y>290) {
+            let cost=Infinity;
+            for (const l of battle.platforms) {
+              if (RZ.GROUND_Y-l.y>290) continue;
+              const x=clamp(this.x,l.x+35,l.end-35);
+              const score=Math.abs(this.x-x)+Math.abs(p.x-x)*.55;
+              if (score<cost) {cost=score; next=l;}
+            }
+          }
+          const dest=clamp(p.x,next.x+32,next.end-32);
+          const landing=clamp(this.x,next.x+32,next.end-32);
+          const dxLand=landing-this.x;
+          if (onLedge && Math.abs(dxLand)>s.speed*32 && (dir>0?this.x>=here.end-12:this.x<=here.x+12)) {
+            this.dropThrough();
+            return;
+          }
+          if (Math.abs(dxLand)>s.speed*29) {
+            this.state='run'; this.vx=Math.sign(dxLand)*s.speed;
+          } else {
+            this.navGoal={x:clamp(dest,landing-44,landing+44)};
+            this.doJump(); this.vx=clamp(dxLand*.12,-s.speed,s.speed);
+          }
+          return;
+        }
+      }
       if (this.aiHold > 0) this.aiHold--;
       if (this.aiReact > 0) this.aiReact--;
 
@@ -1441,7 +1510,7 @@ window.RZ = window.RZ || {};
         fxCall('slash', [this.x + this.facing * 46, this.y - 68, col,
           this.facing === 1 ? (A.launch ? -0.42 : 0.12) : (A.launch ? Math.PI + 0.42 : Math.PI - 0.12),
           heavyAtk ? 72 : 52, heavyAtk ? 11 : 8]);
-        if (heavyAtk) fxCall('dust', [this.x + this.facing * 20, RZ.GROUND_Y, 5]);
+        if (heavyAtk) fxCall('dust', [this.x + this.facing * 20, this.y, 5]);
       }
 
       if (f > A.startup && f <= A.startup + A.active) {
@@ -1498,20 +1567,20 @@ window.RZ = window.RZ || {};
         fxCall('slash', [this.x + this.facing * 40, this.y - 62, col,
           this.facing === 1 ? 0 : Math.PI, 74, 13]);
         fxCall('afterimage', [this, col, 14]);
-        fxCall('dust', [this.x, RZ.GROUND_Y, 6]);
+        fxCall('dust', [this.x, this.y, 6]);
       } else if (kind === 'uppercut') {
         if (A.selfVy != null) { this.vy = A.selfVy; this.onGround = false; }
         fxCall('slash', [this.x + this.facing * 34, this.y - 78, col,
           this.facing === 1 ? -0.55 : Math.PI + 0.55, 84, 15]);
         fxCall('burst', [this.x + this.facing * 30, this.y - 40, col, 18, { speed: 4.5, lift: 2 }]);
-        fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
-        fxCall('dust', [this.x, RZ.GROUND_Y, 8]);
+        fxCall('groundCrack', [this.x, this.y, col]);
+        fxCall('dust', [this.x, this.y, 8]);
       } else if (kind === 'projectile') {
         this.spawnProjectile(A, battle);
       } else if (kind === 'shockwave') {
         fxCall('ring', [this.x, this.y - 4, col, 44, 0.22, 20]);
-        fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
-        fxCall('dust', [this.x, RZ.GROUND_Y, 10]);
+        fxCall('groundCrack', [this.x, this.y, col]);
+        fxCall('dust', [this.x, this.y, 10]);
         fxCall('directionalShake', [this.facing, -1, 7]);
         const wave = Object.assign({}, A.proj, { kind: 'shockwave' });
         this.spawnProjectile(Object.assign({}, A, { proj: wave, box: null }), battle, 1);
@@ -1603,7 +1672,7 @@ window.RZ = window.RZ || {};
         const pw = P.w * sc, ph = P.h * sc;
         battle.projectiles.push({
           x: this.x + dir * 42 * sc,
-          y: A.kind === 'shockwave' ? RZ.GROUND_Y - ph * 0.42 : this.y - 68 * sc - (gap ? 0 : index * 4),
+          y: A.kind === 'shockwave' ? this.y - ph * 0.42 : this.y - 68 * sc - (gap ? 0 : index * 4),
           vx: Math.cos(ang) * P.speed * dir,
           vy: Math.sin(ang) * P.speed,
           w: pw, h: ph,
@@ -1651,7 +1720,7 @@ window.RZ = window.RZ || {};
       } else if (A.kind === 'ult_zero') {
         battle.ultTitle = '天罚 · 断界';
         fxCall('ring', [this.x, this.y - 4, col, 160, 0.2, 28]);
-        fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
+        fxCall('groundCrack', [this.x, this.y, col]);
         fxCall('directionalShake', [this.facing, -1, 10]);
       } else if (A.kind === 'ult_rengai') {
         battle.ultTitle = '焚界 · 百裂';
@@ -1723,7 +1792,7 @@ window.RZ = window.RZ || {};
           if (last) {
             fxCall('impact', [t.x, t.y - 55, col, 5]);
             fxCall('ring', [t.x, this.y - 50, col, 148, 0.75, 28]);
-            fxCall('groundCrack', [t.x, RZ.GROUND_Y, col]);
+            fxCall('groundCrack', [t.x, t.y, col]);
             fxCall('flash', [0.85, '#ffffff']);
             fxCall('speedLines', [1.6]);
             fxCall('zoom', [0.14]);
@@ -1752,7 +1821,7 @@ window.RZ = window.RZ || {};
       } else if (A.kind === 'ult_zero') {
         if (f === 1) {
           fxCall('ring', [this.x, this.y - 4, col, 240, 0.18, 26]);
-          fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
+          fxCall('groundCrack', [this.x, this.y, col]);
           fxCall('directionalShake', [dir, -1, 12]);
         }
         const step = 16;
@@ -1792,12 +1861,12 @@ window.RZ = window.RZ || {};
           { speed: grade <= 1 ? 4.2 : grade === 2 ? 6.2 : 7.5 }]);
         fxCall('slash', [hx, hy, '#ffffff', dir === 1 ? 0.28 : Math.PI - 0.28,
           grade <= 1 ? 36 : grade === 2 ? 58 : 76, 7]);
-        if (this.y < RZ.GROUND_Y - 48) {
+        if (!this.onGround && this.y < RZ.GROUND_Y - 48) {
           const angle = this.spikeFlag ? Math.PI / 2 : A.launch ? -1.2 : -0.4;
           fxCall('slash', [hx, hy, col, dir > 0 ? angle : Math.PI - angle, grade >= 2 ? 88 : 48, 9]);
         } else if (grade >= 2 || A.launch || (A.kbY || 0) < -9) {
-          fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
-          fxCall('dust', [this.x, RZ.GROUND_Y, grade >= 4 ? 14 : 8]);
+          fxCall('groundCrack', [this.x, this.y, col]);
+          fxCall('dust', [this.x, this.y, grade >= 4 ? 14 : 8]);
         }
         const crit = grade >= 4 || A.finisher;
         const heavy = grade >= 2;
@@ -1994,6 +2063,7 @@ window.RZ = window.RZ || {};
       const repeat = this.lastImpactSource === credit && battle.time - this.lastImpactTime <= 6;
       this.lastImpactSource = credit;
       this.lastImpactTime = battle.time;
+      this.preciseLanding=false;
       this.hitGrade = grade;
       this.hitFlash = repeat ? 2 : grade >= 3 ? 6 : 4;
       this.hitSquashMax = grade >= 4 ? 11 : grade >= 3 ? 9 : grade >= 2 ? 8 : 5;
@@ -2156,17 +2226,22 @@ window.RZ = window.RZ || {};
     /* ---------- 物理 ---------- */
     physics(battle) {
       const s = this.char.stats;
+      const oldY=this.y;
       this.x += this.vx;
       this.y += this.vy;
+      // 落脚点扫过台面时吸附。上升、主动下穿或脚已在台面下方均不碰撞。
+      const ledge = battle.platformAt && battle.platformAt(this.x,oldY);
+      const floor = ledge && oldY <= ledge.y && this.vy >= 0 ? ledge.y : RZ.GROUND_Y;
       if (!this.onGround) this.vy = Math.min(RZ.MAX_FALL, this.vy + RZ.GRAVITY * (this.juggleGrav || 1));
 
-      if (this.y >= RZ.GROUND_Y) {
+      if (this.y >= floor) {
         const wasAir = !this.onGround;
         const hardFall = this.vy > 10;
-        this.y = RZ.GROUND_Y;
+        this.y = floor;
         this.vy = 0;
         this.onGround = true;
         if (wasAir) {
+          this.preciseLanding=false;
           this.airDashLeft = s.airDash || 0;
           this.airChain = 0;
           this.airTechUsed = false;
@@ -2182,7 +2257,7 @@ window.RZ = window.RZ || {};
             this.spikeFlag = false;
             this.airHitCount = Math.max(1, this.airHitCount || 0);
             this.juggleGrav = 1;
-            this.y = RZ.GROUND_Y - 1;
+            this.y = floor - 1;
             this.vy = -7.6;
             this.onGround = false;
             this.vx *= 0.55;
@@ -2190,12 +2265,12 @@ window.RZ = window.RZ || {};
             this.stateFrame = 0;
             this.stunTimer = Math.max(this.stunTimer, 30);
             battle.hitstop = Math.max(battle.hitstop, 4);
-            fxCall('ring', [this.x, RZ.GROUND_Y - 6, '#ffe9b0', 56, 0.7, 16]);
-            fxCall('ring', [this.x, RZ.GROUND_Y - 6, '#ffffff', 32, 0.95, 12]);
-            fxCall('dust', [this.x, RZ.GROUND_Y, 10]);
-            fxCall('groundCrack', [this.x, RZ.GROUND_Y, '#ffd27a']);
+            fxCall('ring', [this.x, floor - 6, '#ffe9b0', 56, 0.7, 16]);
+            fxCall('ring', [this.x, floor - 6, '#ffffff', 32, 0.95, 12]);
+            fxCall('dust', [this.x, floor, 10]);
+            fxCall('groundCrack', [this.x, floor, '#ffd27a']);
             fxCall('directionalShake', [this.facing, -1, 6]);
-            fxCall('text', [this.x, RZ.GROUND_Y - 132, '弹地', '#ffd27a', 19, 30]);
+            fxCall('text', [this.x, floor - 132, '弹地', '#ffd27a', 19, 30]);
             sfx('impact');
             vibe('light');
           } else if (hardFall && inHit) {
@@ -2203,8 +2278,8 @@ window.RZ = window.RZ || {};
             this.spikeFlag = false; this.bouncedOnce = false;
             this.airHitCount = 0; this.juggleGrav = 1;
             fxCall('burst', [this.x, this.y - 2, '#cccccc', 12, { speed: 3.4, lift: 1 }]);
-            fxCall('dust', [this.x, RZ.GROUND_Y, 9]);
-            fxCall('groundCrack', [this.x, RZ.GROUND_Y, '#aab4c8']);
+            fxCall('dust', [this.x, floor, 9]);
+            fxCall('groundCrack', [this.x, floor, '#aab4c8']);
             fxCall('directionalShake', [this.facing, -1, 5]);
             sfx('impact');
           } else {
@@ -2212,7 +2287,7 @@ window.RZ = window.RZ || {};
             this.spikeFlag = false; this.bouncedOnce = false;
             if (this.state === 'jump') {
               fxCall('burst', [this.x, this.y - 2, this.char.accent, 5, { speed: 2, lift: 0.5 }]);
-              fxCall('dust', [this.x, RZ.GROUND_Y, 4]);
+              fxCall('dust', [this.x, floor, 4]);
             }
           }
         }

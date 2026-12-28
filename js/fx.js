@@ -301,7 +301,7 @@ window.RZ = window.RZ || {};
       if (!fighter) return;
       const l = clamp(life || 12, 8, 16);
       // 浅拷贝冻结姿态，避免残影跟随本体移动
-      const snap = Object.assign({}, fighter);
+      const snap = Object.assign({}, fighter, {visualFacing: fighter.visualFacing || fighter.facing});
       FX.push({
         kind: 'afterimage', fighter: snap,
         color: color || (snap.char && snap.char.color) || '#7ce9ff',

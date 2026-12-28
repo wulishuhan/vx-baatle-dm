@@ -8,7 +8,6 @@
       const [left, right] = match.picks.map(i => RZ.ROSTER[i]);
       super(game, left.id, match.stage, RZ.DIFFICULTIES[1], 1, 0, null, false, match);
       this.state = 'fight';
-      this.stageW = 1480;
       this.player.x = 500;
       this.enemies.push(new RZ.Fighter(right, false, 980, -1, this, {
         input: match.cpu ? null : RZ.Input.second

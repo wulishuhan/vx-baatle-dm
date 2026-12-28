@@ -2125,19 +2125,21 @@ window.RZ = window.RZ || {};
 
     // 地面接触阴影 + 元素轮廓底光
     if (!ghost) {
-      const height = Math.max(0, RZ.GROUND_Y - f.y);
+      const ledge = f.battle && f.battle.platformAt && f.battle.platformAt(f.x,f.y);
+      const floor = ledge && f.y <= ledge.y ? ledge.y : RZ.GROUND_Y;
+      const height = Math.max(0, floor - f.y);
       const hRatio = clamp(1 - height / 340, 0.22, 1);
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,' + (0.42 * hRatio) + ')';
-      ctx.beginPath(); ctx.ellipse(f.x, RZ.GROUND_Y + 2, 36 * scale * hRatio, 8.5 * hRatio, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(f.x, floor + 2, 36 * scale * hRatio, 8.5 * hRatio, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = rgba(L.glow, 0.14 * hRatio);
-      ctx.beginPath(); ctx.ellipse(f.x, RZ.GROUND_Y + 1, 46 * scale * hRatio, 11 * hRatio, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(f.x, floor + 1, 46 * scale * hRatio, 11 * hRatio, 0, 0, TAU); ctx.fill();
       ctx.restore();
     }
 
     ctx.save();
     ctx.translate(f.x, f.y);
-    ctx.scale((f.facing || 1) * scale, scale);
+    ctx.scale((f.visualFacing || f.facing || 1) * scale, scale);
     if (opt.alpha != null) ctx.globalAlpha *= opt.alpha;
     if (pose.spin) {
       ctx.translate(0, -18); ctx.rotate(pose.spin); ctx.translate(0, 18);
@@ -2338,7 +2340,7 @@ window.RZ = window.RZ || {};
   function drawBgAsset(ctx, img, camX, stageW, W, H, th) {
     const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight) * 1.08;
     const dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
-    const swing = clamp(camX / Math.max(1, stageW), 0, 1);
+    const swing = clamp(.5 + camX / Math.max(1, stageW * .62), 0, 1);
     const dx = -(dw - W) * (0.18 + swing * 0.64);
     const dy = (H - dh) * 0.5;
     ctx.save();
@@ -2354,11 +2356,18 @@ window.RZ = window.RZ || {};
     ctx.restore();
   }
 
-  Art.drawBackground = function (ctx, theme, camX, stageW, t, W, H) {
+  Art.drawBackground = function (ctx, theme, camX, stageW, t, W, H, lift=0) {
     const th = THEMES[theme] || THEMES.street;
     const gy = RZ.GROUND_Y;
     const img = (RZ.Assets && RZ.Assets.bg && RZ.Assets.bg(theme)) || null;
 
+    // 远景随镜头缓移；上方用天空延展，下方渐隐至地平线。
+    ctx.save();
+    ctx.translate(0,-lift*.76);
+    if (lift>0) {
+      ctx.fillStyle=th.sky1;
+      ctx.fillRect(0,-lift,W,H+lift);
+    }
     // 天空 / 底图
     const sky = ctx.createLinearGradient(0, 0, 0, gy);
     sky.addColorStop(0, th.sky1); sky.addColorStop(0.62, th.sky2); sky.addColorStop(1, th.sky3);
@@ -2418,6 +2427,13 @@ window.RZ = window.RZ || {};
     vig.addColorStop(1, 'rgba(3,4,10,0.55)');
     ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
 
+    if (lift>0) {
+      const mist=ctx.createLinearGradient(0,gy-68,0,gy+lift*.76);
+      mist.addColorStop(0,rgba(th.ground,0));
+      mist.addColorStop(.72,th.ground);
+      ctx.fillStyle=mist;ctx.fillRect(0,gy-68,W,70+lift*.76);
+    }
+    ctx.restore();
     Art.drawGround(ctx, theme, camX, t, W, H, th);
   };
 

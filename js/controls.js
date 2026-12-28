@@ -476,7 +476,8 @@ function create(RZ, hooks) {
         drawButton(ctx, b, pad, { glow: cue, border: cue ? '#83ffec' : 'rgba(170,230,255,0.62)',
           fill: cue ? 'rgba(7,106,118,0.85)' : 'rgba(10,26,48,0.42)' });
         const attack = b.act === 'light' || b.act === 'heavy';
-        const name = tech ? '受身' : push ? '推防' : attack && st && st.v === 'aimUp' && p.onGround ? '上挑'
+        const drop = b.act==='up' && p.onGround && p.y<RZ.GROUND_Y && st && st.v==='down';
+        const name = tech ? '受身' : push ? '推防' : drop ? '下台' : attack && st && st.v === 'aimUp' && p.onGround ? '上挑'
           : attack && st && st.v === 'down' ? (p.onGround ? '下扫' : '下劈') : b.label;
         label(ctx, name, x, y + 1, r * 0.44, pressed ? '#ffffff' : 'rgba(236,247,255,0.94)', '900');
       } else if (b.kind === 'skill') {

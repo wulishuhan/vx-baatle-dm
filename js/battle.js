@@ -44,7 +44,8 @@ window.RZ = window.RZ || {};
       this.stage = RZ.STAGES[stageIndex];
       this.difficulty = diff;
       this.trial = !!trial;             // 连段试炼：单木桩自由练习 + 目标清单，不计分不设失败
-      this.stageW = 1800;
+      this.stageW = duel ? 1480 : 1800;
+      this.platforms = Battle.buildPlatforms(this.stage.theme,this.stageW);
       this.char = RZ.getCharacter(charId);
       // 援护队友：默认取下一名刻印者；不能与主战角色重复
       const ri = RZ.ROSTER.indexOf(this.char);
@@ -82,8 +83,8 @@ window.RZ = window.RZ || {};
       this.camX = 0;
       this.camCX = this.player.x;   // 镜头中心（平滑值）；camX 由中心与缩放推导，避免缩放时画面横跳
       // 镜头基准为拉远取景（<1）：默认能看到更大范围的双人战斗画面，参考《死神vs火影》
-      this.viewZoom = this.camZoom = 0.86;
-      this.camZoomTarget = 0.86;
+      this.viewZoom = this.camZoom = .72;
+      this.camZoomTarget = .72;
       this.viewPadX = 0;            // 宽屏手机：世界画面向 16:9 安全框两侧多渲染的逻辑宽度（每侧）
       this.ultZoomTarget = 1;
       this.koZoomTarget = 1;
@@ -358,7 +359,11 @@ window.RZ = window.RZ || {};
       const dir = p.facing || 1;
       const spot = clamp(p.x - dir * 120, RZ.WALL_PAD + 24, this.stageW - RZ.WALL_PAD - 24);
       const a = new RZ.Fighter(ch, false, spot, dir, this, { assist: true });
-      a.y = RZ.GROUND_Y;
+      const ledge = p.onGround && this.platformAt(p.x,p.y);
+      if (ledge && ledge.y === p.y) {
+        a.x = clamp(spot, ledge.x+12, ledge.end-12);
+        a.y = ledge.y;
+      } else a.y = RZ.GROUND_Y;
       a.onGround = true;
       a.state = 'idle';
       a.invuln = 30;
@@ -419,7 +424,10 @@ window.RZ = window.RZ || {};
       this.teamHp[this.teamIdx] = Math.max(0, p.hp);
       const inChar = this.team[next];
       this.teamIdx = next;
+      const standing = p.onGround && this.platformAt(p.x,p.y);
+      const keepHeight = standing && standing.y === p.y;
       p.setCharacter(inChar, this.teamHp[next]);
+      if (keepHeight) p.y=standing.y;
       p.x = clamp(p.x, RZ.WALL_PAD + 10, this.stageW - RZ.WALL_PAD - 10);
       p.invuln = Math.max(p.invuln, 26);
       this.tagCd = this.tagCdMax;
@@ -775,16 +783,19 @@ window.RZ = window.RZ || {};
       const distance = right - left;
       // 近身留出稳定区，中远距离平滑拉开。普通命中的反馈交给短促位移。
       const u = clamp((distance - 250) / 1040, 0, 1);
-      const base = .90 - .23 * u * u * (3 - 2 * u) + pad / 2400;
+      const base = .72 - .17 * u * u * (3 - 2 * u) + Math.min(.035,pad / 5200);
       const event = this.koFlash > 0 ? 1.13 : Math.min(1.1, this.ultZoomTarget || 1);
       const gy = RZ.GROUND_Y;
       const rise = f => Math.max(0, gy - f.y);
       const head = f => rise(f) + 112 * f.scale + 12;
       // 两人共同升空时向上跟拍。单人跳跃时仍保留地面和防守方。
       const shared = other ? Math.min(rise(p), rise(other)) : 0;
-      const lift = clamp((shared - 36) * .72, 0, 164);
+      // 单方登高时给上层留出一部分空间。双方上台才把镜头整体上移。
+      const high = other ? Math.max(rise(p),rise(other)) : rise(p);
+      const ledgeLift = clamp((high-380)*.32,0,46);
+      const lift = Math.max(ledgeLift,clamp((shared - 78) * .59, 0, 194));
       const prev = this.camLift || 0;
-      this.camLift = Math.min(prev + (lift - prev) * (lift > prev ? .19 : .105), 44 + shared * .85);
+      this.camLift = Math.min(prev + (lift - prev) * (lift > prev ? .19 : .105), 50 + shared * .85);
       const height = Math.max(head(p), other ? head(other) : 0);
       const limit = Math.min(width / (distance + 224), (gy + this.camLift - 119) / height);
       const target = this.camZoomTarget = Math.min(base * event, limit);
@@ -814,8 +825,10 @@ window.RZ = window.RZ || {};
       if (Math.abs(dx) > 22)
         this.camCX += (dx - Math.sign(dx) * 22) * clamp(.085 + Math.abs(dx) / 2400, .085, .22);
       // 横屏近战给双手留白，边界线随舞台移动。拉开距离后逐渐收回留白。
-      const edgeL = Math.min(half - leftRoom, this.stageW / 2);
-      const edgeR = Math.max(this.stageW - half + rightRoom, this.stageW / 2);
+      // 全场已入镜时也留一小段横移，让版边交手保持在内侧。
+      const drift = mobile ? 0 : Math.min(145, Math.max(0, half - this.stageW/2) * .68);
+      const edgeL = Math.min(half - leftRoom, this.stageW / 2 - drift);
+      const edgeR = Math.max(this.stageW - half + rightRoom, this.stageW / 2 + drift);
       const center = clamp(this.camCX, edgeL, edgeR);
       this.camCX = clamp(center, right + 106 - half, left - 106 + half);
       this.camX = this.camCX - half;
@@ -954,18 +967,20 @@ window.RZ = window.RZ || {};
       // ---- 背景层：以地面线为锚点缩放（拉远时背景不缩小，始终铺满不露边）；
       //      宽屏手机两侧多出的视野同样铺满 ----
       const lift = this.camLift || 0;
-      const bz = Math.max(1.04 + lift / GY, (vw + 48) / W, z);
+      const bz = Math.max(1.06, (vw + 48) / W, z);
       sh.x = clamp(sh.x, -12, 12);
       sh.y = clamp(sh.y, -8, 8);
       ctx.save();
       ctx.translate(W / 2 + sh.x * .4, GY + lift + sh.y * .4);
       ctx.scale(bz, bz);
       ctx.translate(-W / 2, -GY);
-      Art.drawBackground(ctx, theme, this.camX, this.stageW, t, W, H);
+      // 远景只跟随部分垂直位移，地面和近景仍与脚底对齐。
+      const drift = (this.camCX-this.stageW/2)*z/bz;
+      Art.drawBackground(ctx, theme, drift, this.stageW, t, W, H, lift/bz);
 
       // 背景压暗 + 底部渐深：突出角色主体
       ctx.fillStyle = 'rgba(4,7,18,0.22)';
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, -lift, W, H+lift);
       const vg = ctx.createLinearGradient(0, GY - 170, 0, H);
       vg.addColorStop(0, 'rgba(4,6,16,0)');
       vg.addColorStop(1, 'rgba(4,6,16,0.42)');
@@ -987,6 +1002,7 @@ window.RZ = window.RZ || {};
       ctx.translate(-this.camX, -GY);
 
       this.drawBounds(ctx, theme, t);
+      this.drawPlatforms(ctx,theme);
 
       // 雷柱预警与落雷
       for (const p of this.pillars) {
@@ -1122,6 +1138,148 @@ window.RZ = window.RZ || {};
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
       }
       ctx.restore();
+    }
+
+    // 单向落脚面。碰撞与美术共用世界坐标，平台不挡从下往上的攻击。
+    static buildPlatforms(theme,width) {
+      // 左右端点按场地宽度归一化。高度使用物理单位，闯关、对战的跳跃难度一致。
+      const layouts = {
+        street: [[.025,.266,262,'roof'],[.625,.975,284,'roof']],
+        bell: [[.172,.828,278,'bridge']],
+        forge: [[.03,.275,250,'steel'],[.365,.615,395,'steel'],[.705,.97,285,'steel']],
+        moon: [[.07,.325,264,'eave'],[.675,.93,264,'eave'],[.34,.66,488,'shrine']],
+        apex: [[.015,.255,273,'rock'],[.745,.985,248,'rock'],[.29,.45,478,'rock'],[.55,.71,404,'rock']]
+      };
+      return layouts[theme].map(([a,b,h,kind])=>({
+        x: Math.round(a*width), end: Math.round(b*width), y:RZ.GROUND_Y-h, kind
+      }));
+    }
+
+    static preview(theme) {
+      return Battle.buildPlatforms(theme,100).map(l=>({
+        x:l.x,w:l.end-l.x,top:Math.round(100*l.y/RZ.GROUND_Y)
+      }));
+    }
+
+    platformAt(x, feet = -Infinity) {
+      let landing = null;
+      for (const l of this.platforms) {
+        if (x >= l.x && x <= l.end && feet <= l.y && (!landing || l.y < landing.y)) landing=l;
+      }
+      return landing;
+    }
+
+    drawPlatforms(ctx,theme) {
+      const low = RZ.Perf && RZ.Perf.tier===2;
+      const poly=(color,...pts)=>{
+        ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(pts[0],pts[1]);
+        for(let i=2;i<pts.length;i+=2) ctx.lineTo(pts[i],pts[i+1]);
+        ctx.closePath();ctx.fill();
+      };
+      const bar=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+      const ink='#0a1020';
+      for(const l of this.platforms) {
+        const w=l.end-l.x, mid=w/2, kind=l.kind;
+        ctx.save();ctx.translate(l.x,l.y);
+        let light;
+        if(kind==='roof') {
+          // 街道：两侧楼顶带护栏、混凝土挑檐和发光窗格。
+          light='#7be9ff';
+          const left=l.x<this.stageW/2;
+          const edge=left?0:w-115;
+          // 屋檐向场地外延伸为立面，暗部保持在角色后方。
+          ctx.save();
+          ctx.globalAlpha=.72;
+          const wall=ctx.createLinearGradient(0,18,0,246);
+          wall.addColorStop(0,'#0b1428');wall.addColorStop(1,'#182138');
+          const wallX=left?14:w-122;
+          bar(wall,wallX,16,108, RZ.GROUND_Y-l.y-16);
+          for(let n=0;n<3;n++){
+            const y=65+n*58;
+            bar('#060e21',wallX,y-7,108,44);
+            for(let j=0;j<3;j++)bar((j+n)%4?'#203659':'#417590',wallX+8+j*33,y,23,25);
+          }
+          ctx.restore();
+          bar('#152338',edge,-73,115,6);
+          for(let u=0;u<=112;u+=28)bar('#152338',edge+u,-70,4,70);
+          bar('#6189ae',edge,-74,115,2);
+          poly(ink,0,0,w,0,w,19,w-25,19,w-38,40,38,40,25,19,0,19);
+          bar('#25405a',0,3,w,9);
+          bar('#486580',0,13,w,3);
+          for(let i=47;i<w-64;i+=32)bar(i%3?'#276280':'#8fdef6',i,23,21,7);
+          bar('#071124',edge+13,-45,87,41);
+          for(let i=0;i<3;i++)poly(light,edge+22+i*26,-16,edge+34+i*26,-34,edge+44+i*26,-34,edge+32+i*26,-16);
+        } else if(kind==='bridge') {
+          light='#ffdc8b';
+          // 回廊：悬索、木板和桥头灯，栏杆位于角色背后。
+          for(const h of [92,58]) {
+            ctx.beginPath();ctx.moveTo(0,-h);
+            ctx.quadraticCurveTo(mid,-h+83,w,-h);
+            ctx.strokeStyle='#321e27';ctx.lineWidth=6;ctx.stroke();
+            ctx.strokeStyle='#bc8052';ctx.lineWidth=2;ctx.stroke();
+          }
+          for(let x=0;x<=w;x+=w/12) {
+            const t=x/w;
+            bar('#50303a',x-5,-92+166*t*(1-t),10,94-166*t*(1-t));
+            bar('#af684a',x-5,-92+166*t*(1-t),3,94-166*t*(1-t));
+          }
+          for(const x of [0,w]) {
+            bar('#481e28',x-10,-130,20,166);bar('#b74b37',x-7,-130,6,166);
+            bar('#fa9852',x-15,-149,30,35);bar('#ffe196',x-10,-149,20,31);
+            poly(ink,x-27,-149,x,-167,x+27,-149);
+          }
+          bar('#481c27',0,0,w,30);bar('#a75238',0,6,w,9);
+          for(let x=0;x<w-20;x+=37)bar('#251326',x,3,3,14);
+          for(let x=20;x<w-15;x+=w/9)bar('#d58d4c',x,15,12,22);
+        } else if(kind==='steel') {
+          light='#ffad4e';
+          for(const x of [32,w-32]){
+            bar('#161827',x-5,-720,10,720);
+            if(!low)for(let i=0;i<420;i+=25)bar('#4d4952',x-6,-i,12,9);
+            bar('#522b22',x-13,-14,26,16);
+          }
+          bar(ink,0,0,w,36);bar('#773d24',6,6,w-12,21);
+          for(let x=12;x<w-35;x+=34)poly('#eb9337',x,27,x+16,7,x+32,7,x+16,27);
+          bar('#34303b',-3,30,w+6,7);
+          for(const x of [8,w-43]){bar('#232131',x,1,35,42);bar('#e6ba83',x+14,14,7,7);}
+        } else if(kind==='eave'||kind==='shrine') {
+          light='#dfdbff';
+          const high=kind==='shrine';
+          poly('#16132c',-18,-14,8,1,w-8,1,w+18,-14,w-12,21,w-46,24,w-65,40,65,40,46,24,12,21);
+          poly('#5f5987',-13,-9,0,0,w,0,w+13,-9,w-12,13,12,13);
+          for(let x=18;x<w-12;x+=21)bar('#aba8cf',x,3,5,12);
+          bar('#9683b0',41,22,w-82,4);
+          for(const x of [52,w-52]){
+            bar('#c6aeef',x,25,2,31);
+            poly('#c07ce7',x-9,57,x,41,x+9,57,x,72);
+          }
+          if(high) {
+            for(const x of [mid-86,mid+86]) {
+              bar('#3e2448',x-7,-124,14,124);bar('#b27685',x-7,-124,4,124);
+            }
+            bar('#593553',mid-117,-95,234,8);
+            poly('#331f42',mid-146,-143,mid-108,-132,mid+108,-132,mid+146,-143,mid+119,-115,mid-119,-115);
+            bar('#f0bc96',mid-121,-118,242,3);
+          }
+        } else {
+          light='#ff91d4';
+          poly('#17112f',0,0,w,0,w-28,32,w*.77,48,mid,91,w*.27,44,24,29);
+          poly('#55264f',0,0,w,0,w-20,17,mid,32,22,16);
+          poly('#a74c93',w*.24,22,mid,32,mid,85);
+          poly('#742659',mid,32,w*.8,16,mid,85);
+          poly('#ff86cf',mid-10,26,mid+12,28,mid,62);
+          poly('#331b43',18,9,mid-18,15,mid-8,32,w*.28,44);
+          poly('#291735',mid+3,32,w-28,18,w*.67,58);
+          for(let j=0;j<7;j++){
+            const x=w*(.1+.12*j);
+            poly(j%3?'#914981':'#c468a4',x,4,x+14,4,x+6,11+j%3*4);
+          }
+          for(let x=38;x<w-20;x+=68)poly('#853578',x,56,x+16,67,x+8,81);
+        }
+        bar(light,0,-3,w,5);
+        bar('#fff',0,-3,w,1.5);
+        ctx.restore();
+      }
     }
 
     drawBounds(ctx, theme, t) {

@@ -2977,7 +2977,7 @@ window.RZ = window.RZ || {};
       if (!fighter) return;
       const l = clamp(life || 12, 8, 16);
       // 浅拷贝冻结姿态，避免残影跟随本体移动
-      const snap = Object.assign({}, fighter);
+      const snap = Object.assign({}, fighter, {visualFacing: fighter.visualFacing || fighter.facing});
       FX.push({
         kind: 'afterimage', fighter: snap,
         color: color || (snap.char && snap.char.color) || '#7ce9ff',
@@ -5684,19 +5684,21 @@ window.RZ = window.RZ || {};
 
     // 地面接触阴影 + 元素轮廓底光
     if (!ghost) {
-      const height = Math.max(0, RZ.GROUND_Y - f.y);
+      const ledge = f.battle && f.battle.platformAt && f.battle.platformAt(f.x,f.y);
+      const floor = ledge && f.y <= ledge.y ? ledge.y : RZ.GROUND_Y;
+      const height = Math.max(0, floor - f.y);
       const hRatio = clamp(1 - height / 340, 0.22, 1);
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,' + (0.42 * hRatio) + ')';
-      ctx.beginPath(); ctx.ellipse(f.x, RZ.GROUND_Y + 2, 36 * scale * hRatio, 8.5 * hRatio, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(f.x, floor + 2, 36 * scale * hRatio, 8.5 * hRatio, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = rgba(L.glow, 0.14 * hRatio);
-      ctx.beginPath(); ctx.ellipse(f.x, RZ.GROUND_Y + 1, 46 * scale * hRatio, 11 * hRatio, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(f.x, floor + 1, 46 * scale * hRatio, 11 * hRatio, 0, 0, TAU); ctx.fill();
       ctx.restore();
     }
 
     ctx.save();
     ctx.translate(f.x, f.y);
-    ctx.scale((f.facing || 1) * scale, scale);
+    ctx.scale((f.visualFacing || f.facing || 1) * scale, scale);
     if (opt.alpha != null) ctx.globalAlpha *= opt.alpha;
     if (pose.spin) {
       ctx.translate(0, -18); ctx.rotate(pose.spin); ctx.translate(0, 18);
@@ -5897,7 +5899,7 @@ window.RZ = window.RZ || {};
   function drawBgAsset(ctx, img, camX, stageW, W, H, th) {
     const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight) * 1.08;
     const dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
-    const swing = clamp(camX / Math.max(1, stageW), 0, 1);
+    const swing = clamp(.5 + camX / Math.max(1, stageW * .62), 0, 1);
     const dx = -(dw - W) * (0.18 + swing * 0.64);
     const dy = (H - dh) * 0.5;
     ctx.save();
@@ -5913,11 +5915,18 @@ window.RZ = window.RZ || {};
     ctx.restore();
   }
 
-  Art.drawBackground = function (ctx, theme, camX, stageW, t, W, H) {
+  Art.drawBackground = function (ctx, theme, camX, stageW, t, W, H, lift=0) {
     const th = THEMES[theme] || THEMES.street;
     const gy = RZ.GROUND_Y;
     const img = (RZ.Assets && RZ.Assets.bg && RZ.Assets.bg(theme)) || null;
 
+    // 远景随镜头缓移；上方用天空延展，下方渐隐至地平线。
+    ctx.save();
+    ctx.translate(0,-lift*.76);
+    if (lift>0) {
+      ctx.fillStyle=th.sky1;
+      ctx.fillRect(0,-lift,W,H+lift);
+    }
     // 天空 / 底图
     const sky = ctx.createLinearGradient(0, 0, 0, gy);
     sky.addColorStop(0, th.sky1); sky.addColorStop(0.62, th.sky2); sky.addColorStop(1, th.sky3);
@@ -5977,6 +5986,13 @@ window.RZ = window.RZ || {};
     vig.addColorStop(1, 'rgba(3,4,10,0.55)');
     ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
 
+    if (lift>0) {
+      const mist=ctx.createLinearGradient(0,gy-68,0,gy+lift*.76);
+      mist.addColorStop(0,rgba(th.ground,0));
+      mist.addColorStop(.72,th.ground);
+      ctx.fillStyle=mist;ctx.fillRect(0,gy-68,W,70+lift*.76);
+    }
+    ctx.restore();
     Art.drawGround(ctx, theme, camX, t, W, H, th);
   };
 
@@ -6960,22 +6976,24 @@ window.RZ = window.RZ || {};
     const dh = drawH;
     const ax = meta.footX * dw;
     const ay = meta.footY * dh;
-    const facing = f.facing || 1;
+    const facing = f.visualFacing || f.facing || 1;
     const alpha = opt.alpha != null ? opt.alpha : 1;
     const ghost = !!opt.ghost;
     const flash = !!opt.flash;
 
     // -------- 地面接触阴影 --------
     if (!ghost) {
-      const hRatio = clamp(1 - (RZ.GROUND_Y - f.y) / 380, 0.22, 1);
+      const ledge = f.battle && f.battle.platformAt && f.battle.platformAt(f.x,f.y);
+      const floor = ledge ? ledge.y : RZ.GROUND_Y;
+      const hRatio = clamp(1 - (floor - f.y) / 380, 0.22, 1);
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,' + (0.44 * hRatio) + ')';
       ctx.beginPath();
-      ctx.ellipse(f.x, RZ.GROUND_Y + 3, 40 * scale / 2.15 * hRatio, 9 * hRatio, 0, 0, TAU);
+      ctx.ellipse(f.x, floor + 3, 40 * scale / 2.15 * hRatio, 9 * hRatio, 0, 0, TAU);
       ctx.fill();
       ctx.fillStyle = rgba(c.color, 0.14 * hRatio);
       ctx.beginPath();
-      ctx.ellipse(f.x, RZ.GROUND_Y + 2, 52 * scale / 2.15 * hRatio, 13 * hRatio, 0, 0, TAU);
+      ctx.ellipse(f.x, floor + 2, 52 * scale / 2.15 * hRatio, 13 * hRatio, 0, 0, TAU);
       ctx.fill();
       ctx.restore();
     }
@@ -7630,6 +7648,14 @@ window.RZ = window.RZ || {};
     }
 
     get alive() { return this.hp > 0 && !this.dead; }
+    // 自动锁敌只决定招式方向。位移中的身体和残影朝向实际速度。
+    get visualFacing() {
+      if ((this.state === 'run' || this.state === 'jump' ||
+          (this.dashTimer > 0 && this.state === 'idle')) && Math.abs(this.vx) > .35)
+        return Math.sign(this.vx);
+      return this.facing;
+    }
+
     get canTurn() {
       return ['idle', 'run', 'crouch', 'jump', 'guard'].indexOf(this.state) >= 0;
     }
@@ -7918,7 +7944,7 @@ window.RZ = window.RZ || {};
     // 追击只继承本次上挑的动量，不向其他目标瞬移。
     chaseJump() {
       const t = this.currentAction.chaseTarget;
-      if (!this.doJump()) return false;
+      if (!this.doJump(true)) return false;
       if (t && t.alive && !t.onGround && Math.abs(t.x - this.x) < 240) {
         this.vy = clamp(t.vy - 1.4, -20, -12);
         this.vx = clamp(t.vx + (t.x - this.x - this.facing * 80) * .08, -7, 7);
@@ -7927,10 +7953,22 @@ window.RZ = window.RZ || {};
       return true;
     }
 
-    doJump() {
+    dropThrough() {
+      if (!this.onGround || this.y >= RZ.GROUND_Y) return false;
+      this.onGround=false;
+      this.y+=2; this.vy=3;
+      this.state='jump'; this.stateFrame=0;
+      this.guardHeld=0;
+      return true;
+    }
+
+    doJump(chasing=false) {
       if (!this.onGround) return false;
       const s = this.char.stats;
-      this.vy = -s.jump;
+      // 地面普通跳可登台。按角色跳力保留高低差，追击跳仍继承被挑起者的速度。
+      this.preciseLanding = !chasing;
+      const floorJump = this.battle.platforms && this.battle.platforms.length;
+      this.vy = floorJump ? -(21.1 + (s.jump - 14.4) * .54) : -s.jump;
       this.onGround = false;
       this.state = 'jump';
       this.stateFrame = 0;
@@ -7945,7 +7983,7 @@ window.RZ = window.RZ || {};
       this.comboStep = 0;
       sfx('jump');
       fxCall('burst', [this.x, this.y - 2, this.char.accent, 7, { speed: 2.4, lift: 1 }]);
-      fxCall('dust', [this.x, RZ.GROUND_Y, 4]);
+      fxCall('dust', [this.x, this.y, 4]);
       return true;
     }
 
@@ -8452,6 +8490,12 @@ window.RZ = window.RZ || {};
       const s = this.char.stats;
       const dir = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
       this.moveDir = dir;
+      if (this.onGround && this.y < RZ.GROUND_Y && this.dashTimer <= 0 &&
+          (I.down('down') || this.buffered('down',4)) && this.buffered('up',6)) {
+        this.consume('down'); this.consume('up');
+        this.dropThrough();
+        return;
+      }
 
       // 自动面向最近敌人（对标《死神vs火影》）：无论往哪走都面向对手；
       // 朝反方向移动 = 后撤步（不转身露背），跳过对手时会自动转身，攻击永远朝对手出。
@@ -8542,7 +8586,7 @@ window.RZ = window.RZ || {};
         // 轻 / 重击自动垫步：目标在身前中距离时顺势前跨一步，避免原地挥空（移动端不推摇杆也能打到人）
         if (this.onGround && this.dashTimer <= 0 && nearOk && this.facing * dxn > 0 && d > 112 && d < 285) {
           this.vx = this.facing * 4.2;
-          if (fresh) fxCall('dust', [this.x, RZ.GROUND_Y, 3]);
+          if (fresh) fxCall('dust', [this.x, this.y, 3]);
         }
         if (atk === 'heavy') return this.startHeavy();
         return this.startLight();
@@ -8589,7 +8633,7 @@ window.RZ = window.RZ || {};
           this.state = 'jump';
           const spdMax = s.speed * (aw ? (aw.speed || 1.12) : 1);
           if (dir) this.vx = clamp(this.vx + dir * 1.5, -spdMax, spdMax);
-          else this.vx *= 0.985;
+          else this.vx *= this.preciseLanding ? .84 : .985;
           if (Math.abs(this.vx) < 0.08) this.vx = 0;
         }
       }
@@ -8636,7 +8680,7 @@ window.RZ = window.RZ || {};
       const A = this.currentAction;
       if (!A) return;
       const sc = this.char.scale || 1;
-      const box = { x: this.x - 80 * sc, y: RZ.GROUND_Y - 70 * sc, w: 160 * sc, h: 76 * sc };
+      const box = { x: this.x - 80 * sc, y: this.y - 70 * sc, w: 160 * sc, h: 76 * sc };
       battle.forEachEnemy(this, t => {
         if (!this.hitDone[t.uid] && overlap(box, bodyBox(t))) {
           this.hitDone[t.uid] = true;
@@ -8644,10 +8688,10 @@ window.RZ = window.RZ || {};
         }
       });
       const col = A.color || this.char.color;
-      fxCall('impact', [this.x + this.facing * 26, RZ.GROUND_Y - 26, col, 3]);
-      fxCall('ring', [this.x, RZ.GROUND_Y - 4, col, 62, 0.22, 16]);
-      fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
-      fxCall('dust', [this.x, RZ.GROUND_Y, 8]);
+      fxCall('impact', [this.x + this.facing * 26, this.y - 26, col, 3]);
+      fxCall('ring', [this.x, this.y - 4, col, 62, 0.22, 16]);
+      fxCall('groundCrack', [this.x, this.y, col]);
+      fxCall('dust', [this.x, this.y, 8]);
       fxCall('directionalShake', [this.facing, -1, 7]);
       sfx('impact');
       this.currentAction = null;
@@ -8687,6 +8731,49 @@ window.RZ = window.RZ || {};
       const combo = this.aiCombo > 0;
 
       if (this.canTurn) this.facing = dir;
+      // 先走到最近可达的屋檐，再从边沿起跳登上高台。起跳后锁定落脚点。
+      if (this.navGoal && !this.onGround && this.state==='jump') {
+        this.vx=clamp((this.navGoal.x-this.x)*.16,-s.speed,s.speed);
+        return;
+      }
+      this.navGoal=null;
+      if (this.canAct && this.dashTimer<=0 && p.onGround && this.onGround) {
+        const goal=battle.platformAt(p.x,p.y);
+        const here=battle.platformAt(this.x,this.y);
+        const onTarget=goal && goal.y===p.y;
+        const onLedge=here && here.y===this.y;
+        if (onLedge && (!onTarget || (p.y-this.y>120 && Math.abs(dx)<180))) {
+          this.dropThrough();
+          this.vx=dir*Math.min(s.speed,dist/14);
+          return;
+        }
+        if (onTarget && goal!==here) {
+          let next=goal;
+          if (!onLedge && RZ.GROUND_Y-goal.y>290) {
+            let cost=Infinity;
+            for (const l of battle.platforms) {
+              if (RZ.GROUND_Y-l.y>290) continue;
+              const x=clamp(this.x,l.x+35,l.end-35);
+              const score=Math.abs(this.x-x)+Math.abs(p.x-x)*.55;
+              if (score<cost) {cost=score; next=l;}
+            }
+          }
+          const dest=clamp(p.x,next.x+32,next.end-32);
+          const landing=clamp(this.x,next.x+32,next.end-32);
+          const dxLand=landing-this.x;
+          if (onLedge && Math.abs(dxLand)>s.speed*32 && (dir>0?this.x>=here.end-12:this.x<=here.x+12)) {
+            this.dropThrough();
+            return;
+          }
+          if (Math.abs(dxLand)>s.speed*29) {
+            this.state='run'; this.vx=Math.sign(dxLand)*s.speed;
+          } else {
+            this.navGoal={x:clamp(dest,landing-44,landing+44)};
+            this.doJump(); this.vx=clamp(dxLand*.12,-s.speed,s.speed);
+          }
+          return;
+        }
+      }
       if (this.aiHold > 0) this.aiHold--;
       if (this.aiReact > 0) this.aiReact--;
 
@@ -8917,7 +9004,7 @@ window.RZ = window.RZ || {};
         fxCall('slash', [this.x + this.facing * 46, this.y - 68, col,
           this.facing === 1 ? (A.launch ? -0.42 : 0.12) : (A.launch ? Math.PI + 0.42 : Math.PI - 0.12),
           heavyAtk ? 72 : 52, heavyAtk ? 11 : 8]);
-        if (heavyAtk) fxCall('dust', [this.x + this.facing * 20, RZ.GROUND_Y, 5]);
+        if (heavyAtk) fxCall('dust', [this.x + this.facing * 20, this.y, 5]);
       }
 
       if (f > A.startup && f <= A.startup + A.active) {
@@ -8974,20 +9061,20 @@ window.RZ = window.RZ || {};
         fxCall('slash', [this.x + this.facing * 40, this.y - 62, col,
           this.facing === 1 ? 0 : Math.PI, 74, 13]);
         fxCall('afterimage', [this, col, 14]);
-        fxCall('dust', [this.x, RZ.GROUND_Y, 6]);
+        fxCall('dust', [this.x, this.y, 6]);
       } else if (kind === 'uppercut') {
         if (A.selfVy != null) { this.vy = A.selfVy; this.onGround = false; }
         fxCall('slash', [this.x + this.facing * 34, this.y - 78, col,
           this.facing === 1 ? -0.55 : Math.PI + 0.55, 84, 15]);
         fxCall('burst', [this.x + this.facing * 30, this.y - 40, col, 18, { speed: 4.5, lift: 2 }]);
-        fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
-        fxCall('dust', [this.x, RZ.GROUND_Y, 8]);
+        fxCall('groundCrack', [this.x, this.y, col]);
+        fxCall('dust', [this.x, this.y, 8]);
       } else if (kind === 'projectile') {
         this.spawnProjectile(A, battle);
       } else if (kind === 'shockwave') {
         fxCall('ring', [this.x, this.y - 4, col, 44, 0.22, 20]);
-        fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
-        fxCall('dust', [this.x, RZ.GROUND_Y, 10]);
+        fxCall('groundCrack', [this.x, this.y, col]);
+        fxCall('dust', [this.x, this.y, 10]);
         fxCall('directionalShake', [this.facing, -1, 7]);
         const wave = Object.assign({}, A.proj, { kind: 'shockwave' });
         this.spawnProjectile(Object.assign({}, A, { proj: wave, box: null }), battle, 1);
@@ -9079,7 +9166,7 @@ window.RZ = window.RZ || {};
         const pw = P.w * sc, ph = P.h * sc;
         battle.projectiles.push({
           x: this.x + dir * 42 * sc,
-          y: A.kind === 'shockwave' ? RZ.GROUND_Y - ph * 0.42 : this.y - 68 * sc - (gap ? 0 : index * 4),
+          y: A.kind === 'shockwave' ? this.y - ph * 0.42 : this.y - 68 * sc - (gap ? 0 : index * 4),
           vx: Math.cos(ang) * P.speed * dir,
           vy: Math.sin(ang) * P.speed,
           w: pw, h: ph,
@@ -9127,7 +9214,7 @@ window.RZ = window.RZ || {};
       } else if (A.kind === 'ult_zero') {
         battle.ultTitle = '天罚 · 断界';
         fxCall('ring', [this.x, this.y - 4, col, 160, 0.2, 28]);
-        fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
+        fxCall('groundCrack', [this.x, this.y, col]);
         fxCall('directionalShake', [this.facing, -1, 10]);
       } else if (A.kind === 'ult_rengai') {
         battle.ultTitle = '焚界 · 百裂';
@@ -9199,7 +9286,7 @@ window.RZ = window.RZ || {};
           if (last) {
             fxCall('impact', [t.x, t.y - 55, col, 5]);
             fxCall('ring', [t.x, this.y - 50, col, 148, 0.75, 28]);
-            fxCall('groundCrack', [t.x, RZ.GROUND_Y, col]);
+            fxCall('groundCrack', [t.x, t.y, col]);
             fxCall('flash', [0.85, '#ffffff']);
             fxCall('speedLines', [1.6]);
             fxCall('zoom', [0.14]);
@@ -9228,7 +9315,7 @@ window.RZ = window.RZ || {};
       } else if (A.kind === 'ult_zero') {
         if (f === 1) {
           fxCall('ring', [this.x, this.y - 4, col, 240, 0.18, 26]);
-          fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
+          fxCall('groundCrack', [this.x, this.y, col]);
           fxCall('directionalShake', [dir, -1, 12]);
         }
         const step = 16;
@@ -9268,12 +9355,12 @@ window.RZ = window.RZ || {};
           { speed: grade <= 1 ? 4.2 : grade === 2 ? 6.2 : 7.5 }]);
         fxCall('slash', [hx, hy, '#ffffff', dir === 1 ? 0.28 : Math.PI - 0.28,
           grade <= 1 ? 36 : grade === 2 ? 58 : 76, 7]);
-        if (this.y < RZ.GROUND_Y - 48) {
+        if (!this.onGround && this.y < RZ.GROUND_Y - 48) {
           const angle = this.spikeFlag ? Math.PI / 2 : A.launch ? -1.2 : -0.4;
           fxCall('slash', [hx, hy, col, dir > 0 ? angle : Math.PI - angle, grade >= 2 ? 88 : 48, 9]);
         } else if (grade >= 2 || A.launch || (A.kbY || 0) < -9) {
-          fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
-          fxCall('dust', [this.x, RZ.GROUND_Y, grade >= 4 ? 14 : 8]);
+          fxCall('groundCrack', [this.x, this.y, col]);
+          fxCall('dust', [this.x, this.y, grade >= 4 ? 14 : 8]);
         }
         const crit = grade >= 4 || A.finisher;
         const heavy = grade >= 2;
@@ -9470,6 +9557,7 @@ window.RZ = window.RZ || {};
       const repeat = this.lastImpactSource === credit && battle.time - this.lastImpactTime <= 6;
       this.lastImpactSource = credit;
       this.lastImpactTime = battle.time;
+      this.preciseLanding=false;
       this.hitGrade = grade;
       this.hitFlash = repeat ? 2 : grade >= 3 ? 6 : 4;
       this.hitSquashMax = grade >= 4 ? 11 : grade >= 3 ? 9 : grade >= 2 ? 8 : 5;
@@ -9632,17 +9720,22 @@ window.RZ = window.RZ || {};
     /* ---------- 物理 ---------- */
     physics(battle) {
       const s = this.char.stats;
+      const oldY=this.y;
       this.x += this.vx;
       this.y += this.vy;
+      // 落脚点扫过台面时吸附。上升、主动下穿或脚已在台面下方均不碰撞。
+      const ledge = battle.platformAt && battle.platformAt(this.x,oldY);
+      const floor = ledge && oldY <= ledge.y && this.vy >= 0 ? ledge.y : RZ.GROUND_Y;
       if (!this.onGround) this.vy = Math.min(RZ.MAX_FALL, this.vy + RZ.GRAVITY * (this.juggleGrav || 1));
 
-      if (this.y >= RZ.GROUND_Y) {
+      if (this.y >= floor) {
         const wasAir = !this.onGround;
         const hardFall = this.vy > 10;
-        this.y = RZ.GROUND_Y;
+        this.y = floor;
         this.vy = 0;
         this.onGround = true;
         if (wasAir) {
+          this.preciseLanding=false;
           this.airDashLeft = s.airDash || 0;
           this.airChain = 0;
           this.airTechUsed = false;
@@ -9658,7 +9751,7 @@ window.RZ = window.RZ || {};
             this.spikeFlag = false;
             this.airHitCount = Math.max(1, this.airHitCount || 0);
             this.juggleGrav = 1;
-            this.y = RZ.GROUND_Y - 1;
+            this.y = floor - 1;
             this.vy = -7.6;
             this.onGround = false;
             this.vx *= 0.55;
@@ -9666,12 +9759,12 @@ window.RZ = window.RZ || {};
             this.stateFrame = 0;
             this.stunTimer = Math.max(this.stunTimer, 30);
             battle.hitstop = Math.max(battle.hitstop, 4);
-            fxCall('ring', [this.x, RZ.GROUND_Y - 6, '#ffe9b0', 56, 0.7, 16]);
-            fxCall('ring', [this.x, RZ.GROUND_Y - 6, '#ffffff', 32, 0.95, 12]);
-            fxCall('dust', [this.x, RZ.GROUND_Y, 10]);
-            fxCall('groundCrack', [this.x, RZ.GROUND_Y, '#ffd27a']);
+            fxCall('ring', [this.x, floor - 6, '#ffe9b0', 56, 0.7, 16]);
+            fxCall('ring', [this.x, floor - 6, '#ffffff', 32, 0.95, 12]);
+            fxCall('dust', [this.x, floor, 10]);
+            fxCall('groundCrack', [this.x, floor, '#ffd27a']);
             fxCall('directionalShake', [this.facing, -1, 6]);
-            fxCall('text', [this.x, RZ.GROUND_Y - 132, '弹地', '#ffd27a', 19, 30]);
+            fxCall('text', [this.x, floor - 132, '弹地', '#ffd27a', 19, 30]);
             sfx('impact');
             vibe('light');
           } else if (hardFall && inHit) {
@@ -9679,8 +9772,8 @@ window.RZ = window.RZ || {};
             this.spikeFlag = false; this.bouncedOnce = false;
             this.airHitCount = 0; this.juggleGrav = 1;
             fxCall('burst', [this.x, this.y - 2, '#cccccc', 12, { speed: 3.4, lift: 1 }]);
-            fxCall('dust', [this.x, RZ.GROUND_Y, 9]);
-            fxCall('groundCrack', [this.x, RZ.GROUND_Y, '#aab4c8']);
+            fxCall('dust', [this.x, floor, 9]);
+            fxCall('groundCrack', [this.x, floor, '#aab4c8']);
             fxCall('directionalShake', [this.facing, -1, 5]);
             sfx('impact');
           } else {
@@ -9688,7 +9781,7 @@ window.RZ = window.RZ || {};
             this.spikeFlag = false; this.bouncedOnce = false;
             if (this.state === 'jump') {
               fxCall('burst', [this.x, this.y - 2, this.char.accent, 5, { speed: 2, lift: 0.5 }]);
-              fxCall('dust', [this.x, RZ.GROUND_Y, 4]);
+              fxCall('dust', [this.x, floor, 4]);
             }
           }
         }
@@ -9784,7 +9877,8 @@ window.RZ = window.RZ || {};
       this.stage = RZ.STAGES[stageIndex];
       this.difficulty = diff;
       this.trial = !!trial;             // 连段试炼：单木桩自由练习 + 目标清单，不计分不设失败
-      this.stageW = 1800;
+      this.stageW = duel ? 1480 : 1800;
+      this.platforms = Battle.buildPlatforms(this.stage.theme,this.stageW);
       this.char = RZ.getCharacter(charId);
       // 援护队友：默认取下一名刻印者；不能与主战角色重复
       const ri = RZ.ROSTER.indexOf(this.char);
@@ -9822,8 +9916,8 @@ window.RZ = window.RZ || {};
       this.camX = 0;
       this.camCX = this.player.x;   // 镜头中心（平滑值）；camX 由中心与缩放推导，避免缩放时画面横跳
       // 镜头基准为拉远取景（<1）：默认能看到更大范围的双人战斗画面，参考《死神vs火影》
-      this.viewZoom = this.camZoom = 0.86;
-      this.camZoomTarget = 0.86;
+      this.viewZoom = this.camZoom = .72;
+      this.camZoomTarget = .72;
       this.viewPadX = 0;            // 宽屏手机：世界画面向 16:9 安全框两侧多渲染的逻辑宽度（每侧）
       this.ultZoomTarget = 1;
       this.koZoomTarget = 1;
@@ -10098,7 +10192,11 @@ window.RZ = window.RZ || {};
       const dir = p.facing || 1;
       const spot = clamp(p.x - dir * 120, RZ.WALL_PAD + 24, this.stageW - RZ.WALL_PAD - 24);
       const a = new RZ.Fighter(ch, false, spot, dir, this, { assist: true });
-      a.y = RZ.GROUND_Y;
+      const ledge = p.onGround && this.platformAt(p.x,p.y);
+      if (ledge && ledge.y === p.y) {
+        a.x = clamp(spot, ledge.x+12, ledge.end-12);
+        a.y = ledge.y;
+      } else a.y = RZ.GROUND_Y;
       a.onGround = true;
       a.state = 'idle';
       a.invuln = 30;
@@ -10159,7 +10257,10 @@ window.RZ = window.RZ || {};
       this.teamHp[this.teamIdx] = Math.max(0, p.hp);
       const inChar = this.team[next];
       this.teamIdx = next;
+      const standing = p.onGround && this.platformAt(p.x,p.y);
+      const keepHeight = standing && standing.y === p.y;
       p.setCharacter(inChar, this.teamHp[next]);
+      if (keepHeight) p.y=standing.y;
       p.x = clamp(p.x, RZ.WALL_PAD + 10, this.stageW - RZ.WALL_PAD - 10);
       p.invuln = Math.max(p.invuln, 26);
       this.tagCd = this.tagCdMax;
@@ -10515,16 +10616,19 @@ window.RZ = window.RZ || {};
       const distance = right - left;
       // 近身留出稳定区，中远距离平滑拉开。普通命中的反馈交给短促位移。
       const u = clamp((distance - 250) / 1040, 0, 1);
-      const base = .90 - .23 * u * u * (3 - 2 * u) + pad / 2400;
+      const base = .72 - .17 * u * u * (3 - 2 * u) + Math.min(.035,pad / 5200);
       const event = this.koFlash > 0 ? 1.13 : Math.min(1.1, this.ultZoomTarget || 1);
       const gy = RZ.GROUND_Y;
       const rise = f => Math.max(0, gy - f.y);
       const head = f => rise(f) + 112 * f.scale + 12;
       // 两人共同升空时向上跟拍。单人跳跃时仍保留地面和防守方。
       const shared = other ? Math.min(rise(p), rise(other)) : 0;
-      const lift = clamp((shared - 36) * .72, 0, 164);
+      // 单方登高时给上层留出一部分空间。双方上台才把镜头整体上移。
+      const high = other ? Math.max(rise(p),rise(other)) : rise(p);
+      const ledgeLift = clamp((high-380)*.32,0,46);
+      const lift = Math.max(ledgeLift,clamp((shared - 78) * .59, 0, 194));
       const prev = this.camLift || 0;
-      this.camLift = Math.min(prev + (lift - prev) * (lift > prev ? .19 : .105), 44 + shared * .85);
+      this.camLift = Math.min(prev + (lift - prev) * (lift > prev ? .19 : .105), 50 + shared * .85);
       const height = Math.max(head(p), other ? head(other) : 0);
       const limit = Math.min(width / (distance + 224), (gy + this.camLift - 119) / height);
       const target = this.camZoomTarget = Math.min(base * event, limit);
@@ -10554,8 +10658,10 @@ window.RZ = window.RZ || {};
       if (Math.abs(dx) > 22)
         this.camCX += (dx - Math.sign(dx) * 22) * clamp(.085 + Math.abs(dx) / 2400, .085, .22);
       // 横屏近战给双手留白，边界线随舞台移动。拉开距离后逐渐收回留白。
-      const edgeL = Math.min(half - leftRoom, this.stageW / 2);
-      const edgeR = Math.max(this.stageW - half + rightRoom, this.stageW / 2);
+      // 全场已入镜时也留一小段横移，让版边交手保持在内侧。
+      const drift = mobile ? 0 : Math.min(145, Math.max(0, half - this.stageW/2) * .68);
+      const edgeL = Math.min(half - leftRoom, this.stageW / 2 - drift);
+      const edgeR = Math.max(this.stageW - half + rightRoom, this.stageW / 2 + drift);
       const center = clamp(this.camCX, edgeL, edgeR);
       this.camCX = clamp(center, right + 106 - half, left - 106 + half);
       this.camX = this.camCX - half;
@@ -10694,18 +10800,20 @@ window.RZ = window.RZ || {};
       // ---- 背景层：以地面线为锚点缩放（拉远时背景不缩小，始终铺满不露边）；
       //      宽屏手机两侧多出的视野同样铺满 ----
       const lift = this.camLift || 0;
-      const bz = Math.max(1.04 + lift / GY, (vw + 48) / W, z);
+      const bz = Math.max(1.06, (vw + 48) / W, z);
       sh.x = clamp(sh.x, -12, 12);
       sh.y = clamp(sh.y, -8, 8);
       ctx.save();
       ctx.translate(W / 2 + sh.x * .4, GY + lift + sh.y * .4);
       ctx.scale(bz, bz);
       ctx.translate(-W / 2, -GY);
-      Art.drawBackground(ctx, theme, this.camX, this.stageW, t, W, H);
+      // 远景只跟随部分垂直位移，地面和近景仍与脚底对齐。
+      const drift = (this.camCX-this.stageW/2)*z/bz;
+      Art.drawBackground(ctx, theme, drift, this.stageW, t, W, H, lift/bz);
 
       // 背景压暗 + 底部渐深：突出角色主体
       ctx.fillStyle = 'rgba(4,7,18,0.22)';
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, -lift, W, H+lift);
       const vg = ctx.createLinearGradient(0, GY - 170, 0, H);
       vg.addColorStop(0, 'rgba(4,6,16,0)');
       vg.addColorStop(1, 'rgba(4,6,16,0.42)');
@@ -10727,6 +10835,7 @@ window.RZ = window.RZ || {};
       ctx.translate(-this.camX, -GY);
 
       this.drawBounds(ctx, theme, t);
+      this.drawPlatforms(ctx,theme);
 
       // 雷柱预警与落雷
       for (const p of this.pillars) {
@@ -10862,6 +10971,148 @@ window.RZ = window.RZ || {};
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
       }
       ctx.restore();
+    }
+
+    // 单向落脚面。碰撞与美术共用世界坐标，平台不挡从下往上的攻击。
+    static buildPlatforms(theme,width) {
+      // 左右端点按场地宽度归一化。高度使用物理单位，闯关、对战的跳跃难度一致。
+      const layouts = {
+        street: [[.025,.266,262,'roof'],[.625,.975,284,'roof']],
+        bell: [[.172,.828,278,'bridge']],
+        forge: [[.03,.275,250,'steel'],[.365,.615,395,'steel'],[.705,.97,285,'steel']],
+        moon: [[.07,.325,264,'eave'],[.675,.93,264,'eave'],[.34,.66,488,'shrine']],
+        apex: [[.015,.255,273,'rock'],[.745,.985,248,'rock'],[.29,.45,478,'rock'],[.55,.71,404,'rock']]
+      };
+      return layouts[theme].map(([a,b,h,kind])=>({
+        x: Math.round(a*width), end: Math.round(b*width), y:RZ.GROUND_Y-h, kind
+      }));
+    }
+
+    static preview(theme) {
+      return Battle.buildPlatforms(theme,100).map(l=>({
+        x:l.x,w:l.end-l.x,top:Math.round(100*l.y/RZ.GROUND_Y)
+      }));
+    }
+
+    platformAt(x, feet = -Infinity) {
+      let landing = null;
+      for (const l of this.platforms) {
+        if (x >= l.x && x <= l.end && feet <= l.y && (!landing || l.y < landing.y)) landing=l;
+      }
+      return landing;
+    }
+
+    drawPlatforms(ctx,theme) {
+      const low = RZ.Perf && RZ.Perf.tier===2;
+      const poly=(color,...pts)=>{
+        ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(pts[0],pts[1]);
+        for(let i=2;i<pts.length;i+=2) ctx.lineTo(pts[i],pts[i+1]);
+        ctx.closePath();ctx.fill();
+      };
+      const bar=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+      const ink='#0a1020';
+      for(const l of this.platforms) {
+        const w=l.end-l.x, mid=w/2, kind=l.kind;
+        ctx.save();ctx.translate(l.x,l.y);
+        let light;
+        if(kind==='roof') {
+          // 街道：两侧楼顶带护栏、混凝土挑檐和发光窗格。
+          light='#7be9ff';
+          const left=l.x<this.stageW/2;
+          const edge=left?0:w-115;
+          // 屋檐向场地外延伸为立面，暗部保持在角色后方。
+          ctx.save();
+          ctx.globalAlpha=.72;
+          const wall=ctx.createLinearGradient(0,18,0,246);
+          wall.addColorStop(0,'#0b1428');wall.addColorStop(1,'#182138');
+          const wallX=left?14:w-122;
+          bar(wall,wallX,16,108, RZ.GROUND_Y-l.y-16);
+          for(let n=0;n<3;n++){
+            const y=65+n*58;
+            bar('#060e21',wallX,y-7,108,44);
+            for(let j=0;j<3;j++)bar((j+n)%4?'#203659':'#417590',wallX+8+j*33,y,23,25);
+          }
+          ctx.restore();
+          bar('#152338',edge,-73,115,6);
+          for(let u=0;u<=112;u+=28)bar('#152338',edge+u,-70,4,70);
+          bar('#6189ae',edge,-74,115,2);
+          poly(ink,0,0,w,0,w,19,w-25,19,w-38,40,38,40,25,19,0,19);
+          bar('#25405a',0,3,w,9);
+          bar('#486580',0,13,w,3);
+          for(let i=47;i<w-64;i+=32)bar(i%3?'#276280':'#8fdef6',i,23,21,7);
+          bar('#071124',edge+13,-45,87,41);
+          for(let i=0;i<3;i++)poly(light,edge+22+i*26,-16,edge+34+i*26,-34,edge+44+i*26,-34,edge+32+i*26,-16);
+        } else if(kind==='bridge') {
+          light='#ffdc8b';
+          // 回廊：悬索、木板和桥头灯，栏杆位于角色背后。
+          for(const h of [92,58]) {
+            ctx.beginPath();ctx.moveTo(0,-h);
+            ctx.quadraticCurveTo(mid,-h+83,w,-h);
+            ctx.strokeStyle='#321e27';ctx.lineWidth=6;ctx.stroke();
+            ctx.strokeStyle='#bc8052';ctx.lineWidth=2;ctx.stroke();
+          }
+          for(let x=0;x<=w;x+=w/12) {
+            const t=x/w;
+            bar('#50303a',x-5,-92+166*t*(1-t),10,94-166*t*(1-t));
+            bar('#af684a',x-5,-92+166*t*(1-t),3,94-166*t*(1-t));
+          }
+          for(const x of [0,w]) {
+            bar('#481e28',x-10,-130,20,166);bar('#b74b37',x-7,-130,6,166);
+            bar('#fa9852',x-15,-149,30,35);bar('#ffe196',x-10,-149,20,31);
+            poly(ink,x-27,-149,x,-167,x+27,-149);
+          }
+          bar('#481c27',0,0,w,30);bar('#a75238',0,6,w,9);
+          for(let x=0;x<w-20;x+=37)bar('#251326',x,3,3,14);
+          for(let x=20;x<w-15;x+=w/9)bar('#d58d4c',x,15,12,22);
+        } else if(kind==='steel') {
+          light='#ffad4e';
+          for(const x of [32,w-32]){
+            bar('#161827',x-5,-720,10,720);
+            if(!low)for(let i=0;i<420;i+=25)bar('#4d4952',x-6,-i,12,9);
+            bar('#522b22',x-13,-14,26,16);
+          }
+          bar(ink,0,0,w,36);bar('#773d24',6,6,w-12,21);
+          for(let x=12;x<w-35;x+=34)poly('#eb9337',x,27,x+16,7,x+32,7,x+16,27);
+          bar('#34303b',-3,30,w+6,7);
+          for(const x of [8,w-43]){bar('#232131',x,1,35,42);bar('#e6ba83',x+14,14,7,7);}
+        } else if(kind==='eave'||kind==='shrine') {
+          light='#dfdbff';
+          const high=kind==='shrine';
+          poly('#16132c',-18,-14,8,1,w-8,1,w+18,-14,w-12,21,w-46,24,w-65,40,65,40,46,24,12,21);
+          poly('#5f5987',-13,-9,0,0,w,0,w+13,-9,w-12,13,12,13);
+          for(let x=18;x<w-12;x+=21)bar('#aba8cf',x,3,5,12);
+          bar('#9683b0',41,22,w-82,4);
+          for(const x of [52,w-52]){
+            bar('#c6aeef',x,25,2,31);
+            poly('#c07ce7',x-9,57,x,41,x+9,57,x,72);
+          }
+          if(high) {
+            for(const x of [mid-86,mid+86]) {
+              bar('#3e2448',x-7,-124,14,124);bar('#b27685',x-7,-124,4,124);
+            }
+            bar('#593553',mid-117,-95,234,8);
+            poly('#331f42',mid-146,-143,mid-108,-132,mid+108,-132,mid+146,-143,mid+119,-115,mid-119,-115);
+            bar('#f0bc96',mid-121,-118,242,3);
+          }
+        } else {
+          light='#ff91d4';
+          poly('#17112f',0,0,w,0,w-28,32,w*.77,48,mid,91,w*.27,44,24,29);
+          poly('#55264f',0,0,w,0,w-20,17,mid,32,22,16);
+          poly('#a74c93',w*.24,22,mid,32,mid,85);
+          poly('#742659',mid,32,w*.8,16,mid,85);
+          poly('#ff86cf',mid-10,26,mid+12,28,mid,62);
+          poly('#331b43',18,9,mid-18,15,mid-8,32,w*.28,44);
+          poly('#291735',mid+3,32,w-28,18,w*.67,58);
+          for(let j=0;j<7;j++){
+            const x=w*(.1+.12*j);
+            poly(j%3?'#914981':'#c468a4',x,4,x+14,4,x+6,11+j%3*4);
+          }
+          for(let x=38;x<w-20;x+=68)poly('#853578',x,56,x+16,67,x+8,81);
+        }
+        bar(light,0,-3,w,5);
+        bar('#fff',0,-3,w,1.5);
+        ctx.restore();
+      }
     }
 
     drawBounds(ctx, theme, t) {
@@ -11096,7 +11347,6 @@ window.RZ = window.RZ || {};
       const [left, right] = match.picks.map(i => RZ.ROSTER[i]);
       super(game, left.id, match.stage, RZ.DIFFICULTIES[1], 1, 0, null, false, match);
       this.state = 'fight';
-      this.stageW = 1480;
       this.player.x = 500;
       this.enemies.push(new RZ.Fighter(right, false, 980, -1, this, {
         input: match.cpu ? null : RZ.Input.second

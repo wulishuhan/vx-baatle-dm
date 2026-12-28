@@ -139,7 +139,8 @@ stickMove(9, SX, SY);
 ok(!RZ.Input.down('right') && !RZ.Input.down('up'), '摇杆回中释放全部方向');
 stickUp(9);
 ok(!RZ.Input.down('left') && !RZ.Input.down('right'), '摇杆松手释放');
-stepN(80);                       // 等待落地
+// 只等到双脚落地，避免把之后敌人再次击飞算作跳跃失败。
+for(let frames=0;frames<80 && !game.battle.player.onGround;frames++)stepN(1);
 ok(game.battle.player.onGround === true, '落地后恢复站立');
 
 // 右侧按钮（大按钮 + 留白偏移）仍可点
@@ -263,7 +264,7 @@ const zNear = fitB.camZoomTarget;
 fitB.enemies.forEach(e => { e.x = 1500; }); pl.x = 360; fitB.camCX = 900;  // 全部敌人远在 ~1140px 外
 stepN(90);
 const zFar = fitB.camZoomTarget;
-ok(zNear > zFar + 0.05 && zFar >= 0.64 && zNear <= 0.9,
+ok(zNear > zFar + 0.05 && zFar >= 0.54 && zNear <= 0.73,
   '双人越远镜头越拉远：近 ' + zNear.toFixed(2) + ' → 远 ' + zFar.toFixed(2));
 const visibleWorld = 1280 / fitB.camZoom;
 ok(visibleWorld >= Math.abs(fitB.enemies[0].x - pl.x) + 200,
@@ -474,7 +475,7 @@ function readyFight(b) {
   });
   ok(!syntaxBad, 'Web 端 js/*.js 全部语法正确' + (syntaxBad ? '（' + syntaxBad + '）' : ''));
   const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  ok(/js\/controls\.js\?v=31/.test(indexHtml) && !/\?v=30/.test(indexHtml), 'index.html 引入 controls.js 且缓存版本升级到 v=31');
+  ok(/js\/controls\.js\?v=32/.test(indexHtml) && !/\?v=31/.test(indexHtml), 'index.html 引入 controls.js 且缓存版本升级到 v=32');
   const webBattleSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'battle.js'), 'utf8');
   ok(!webBattleSrc.includes('A/D 移动  W 跳/受身') && webBattleSrc.includes(' 受身') && webBattleSrc.includes(' 推防'),
     '对战只给出受身和推防时机，不常驻整张按键表');
@@ -845,7 +846,7 @@ function freezeMobs(b, x0, gap) {
   const idxHtml2 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   ok(idxHtml2.indexOf('id="assist-row"') >= 0 && idxHtml2.indexOf('撞墙反弹') >= 0 && idxHtml2.indexOf('H</kbd> <b>援护</b>') >= 0,
     'Web 选人页含援护选择，帮助含方向技 / 撞墙 / 援护');
-  ok(/\?v=31/.test(idxHtml2) && !/\?v=30/.test(idxHtml2), 'index.html 资源缓存版本升到 v=31');
+  ok(/\?v=32/.test(idxHtml2) && !/\?v=31/.test(idxHtml2), 'index.html 资源缓存版本升到 v=32');
   const mpCtl = require(path.join(ROOT, 'utils', 'mp-controls.js')).create(RZ, {});
   ok(!!mpCtl.BTN.find(b => b.act === 'assist') && !!RZ.Input.MAP.assist && RZ.Input.MAP.assist.indexOf('KeyH') >= 0,
     '小程序：虚拟按键含「援护」键，输入映射含 H 键');
@@ -972,8 +973,8 @@ function freezeMobs(b, x0, gap) {
 
   // 11.6 两端文案与引擎产物
   const idxHtml3 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  ok(idxHtml3.indexOf('浮空追击') >= 0 && idxHtml3.indexOf('空中受身') >= 0 && idxHtml3.indexOf('参考连段') >= 0 && idxHtml3.indexOf('破招') >= 0 && /\?v=31/.test(idxHtml3) && !/\?v=30/.test(idxHtml3),
-    'Web 帮助含浮空追击 / 空中受身 / 参考连段 / 破招，资源版本升到 v=31');
+  ok(idxHtml3.indexOf('浮空追击') >= 0 && idxHtml3.indexOf('空中受身') >= 0 && idxHtml3.indexOf('参考连段') >= 0 && idxHtml3.indexOf('破招') >= 0 && /\?v=32/.test(idxHtml3) && !/\?v=31/.test(idxHtml3),
+    'Web 帮助含浮空追击 / 空中受身 / 参考连段 / 破招，资源版本升到 v=32');
   const wxml2 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.wxml'), 'utf8');
   ok(wxml2.indexOf('浮空追击') >= 0 && wxml2.indexOf('空中受身') >= 0 && wxml2.indexOf('弹地') >= 0, '小程序帮助含浮空追击 / 空中受身 / 弹地');
   const bundleSrc = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');
@@ -1888,8 +1889,8 @@ function freezeMobs(b, x0, gap) {
     const wxml6 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.wxml'), 'utf8');
     const wjs6 = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
     const mui6 = fs.readFileSync(path.join(ROOT, 'utils', 'mp-ui.js'), 'utf8');
-    ok(html6.indexOf('破招') >= 0 && html6.indexOf('二阶段') >= 0 && html6.indexOf('提前按下一招') >= 0 && /js\/controls\.js\?v=31/.test(html6) && !/\?v=30/.test(html6),
-      'Web 帮助文案补充破招 / 收招预输入 / Boss 二阶段（资源 v=31）');
+    ok(html6.indexOf('破招') >= 0 && html6.indexOf('二阶段') >= 0 && html6.indexOf('提前按下一招') >= 0 && /js\/controls\.js\?v=32/.test(html6) && !/\?v=31/.test(html6),
+      'Web 帮助文案补充破招 / 收招预输入 / Boss 二阶段（资源 v=32）');
     ok(wxml6.indexOf('破招') >= 0 && wxml6.indexOf('二阶段') >= 0 && wxml6.indexOf('提前按下一招') >= 0, '小程序帮助文案同步破招 / 收招预输入 / Boss 二阶段');
     ok(/counters/.test(wjs6) && /counters/.test(mui6), '两端结算文案读取破招次数（破招 n 次）');
     const bundle6 = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');

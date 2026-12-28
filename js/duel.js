@@ -43,7 +43,7 @@
           </section>`).join('')}
           <em>VS</em>
         </div>
-        <div class="vs-maps">${RZ.STAGES.map((st,i) => `<button data-map="${i}" class="${i===this.stage?'chosen':''}" style="background-image:linear-gradient(0deg,#050c1c 0%,transparent 100%),url(assets/bg_${st.theme}.webp)">${st.name}</button>`).join('')}</div>
+        <div class="vs-maps">${RZ.STAGES.map((st,i) => `<button data-map="${i}" class="${i===this.stage?'chosen':''}" style="background-image:linear-gradient(0deg,#050c1c 0%,transparent 100%),url(assets/bg_${st.theme}.webp)"><span class="vs-terrain" aria-hidden="true">${RZ.Battle.preview(st.theme).map(l=>`<i style="left:${l.x}%;top:${l.top}%;width:${l.w}%"></i>`).join('')}</span>${st.name}</button>`).join('')}</div>
         <div class="vs-bottom">
           <div><p>三局两胜　·　每局 99 秒　·　超时按剩余体力比例判胜</p>
           <small>${this.cpu ? (g.touch ? '按住攻击连打，摇杆上推接空中追击' : 'A / D 选角色　← / → 选对手　↑ / ↓ 选场地') : '1P　'+(RZ.Input.classic ? 'J K L U I' : 'J K L Q E R')+'　　2P　方向键 · 7 8 9 4 · 5 6 − 0'}</small></div>

@@ -945,3 +945,7 @@ canvas {
 
 .feedback-options { display:flex; width:56em; justify-content:space-between; }
 .feedback-options view { width:49%; color:#9ff5ff; background:#14304b; text-align:center; font-weight:700; font-size:3em; line-height:3; }
+
+.terrain {position:absolute;left:12%;right:12%;top:4%;height:55%;border-bottom:1px solid #dbeaff88}
+.terrain view {position:absolute;height:.65em;background:white;box-shadow:0 1px 3px #000}
+.picked .terrain view {background:#ffdb79}

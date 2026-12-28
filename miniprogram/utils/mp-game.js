@@ -584,7 +584,7 @@ function createGame(page, RZ) {
       G.loadPacks(G.packsFor(this.picks.map(i => RZ.ROSTER[i].id)));
       G.emit({ vs: {
         result: result || '', stage: this.stage,
-        maps: RZ.STAGES.map(s => ({ name: s.name, theme: s.theme })),
+        maps: RZ.STAGES.map(s => ({ name: s.name, theme: s.theme, ledges:RZ.Battle.preview(s.theme) })),
         sides: this.picks.map((i, side) => {
           const c = RZ.ROSTER[i];
           return { side, id: c.id, name: c.name, style: c.passive.style, skills: c.skills.map(s => s.name) };

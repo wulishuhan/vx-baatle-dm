@@ -286,22 +286,24 @@ window.RZ = window.RZ || {};
     const dh = drawH;
     const ax = meta.footX * dw;
     const ay = meta.footY * dh;
-    const facing = f.facing || 1;
+    const facing = f.visualFacing || f.facing || 1;
     const alpha = opt.alpha != null ? opt.alpha : 1;
     const ghost = !!opt.ghost;
     const flash = !!opt.flash;
 
     // -------- 地面接触阴影 --------
     if (!ghost) {
-      const hRatio = clamp(1 - (RZ.GROUND_Y - f.y) / 380, 0.22, 1);
+      const ledge = f.battle && f.battle.platformAt && f.battle.platformAt(f.x,f.y);
+      const floor = ledge ? ledge.y : RZ.GROUND_Y;
+      const hRatio = clamp(1 - (floor - f.y) / 380, 0.22, 1);
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,' + (0.44 * hRatio) + ')';
       ctx.beginPath();
-      ctx.ellipse(f.x, RZ.GROUND_Y + 3, 40 * scale / 2.15 * hRatio, 9 * hRatio, 0, 0, TAU);
+      ctx.ellipse(f.x, floor + 3, 40 * scale / 2.15 * hRatio, 9 * hRatio, 0, 0, TAU);
       ctx.fill();
       ctx.fillStyle = rgba(c.color, 0.14 * hRatio);
       ctx.beginPath();
-      ctx.ellipse(f.x, RZ.GROUND_Y + 2, 52 * scale / 2.15 * hRatio, 13 * hRatio, 0, 0, TAU);
+      ctx.ellipse(f.x, floor + 2, 52 * scale / 2.15 * hRatio, 13 * hRatio, 0, 0, TAU);
       ctx.fill();
       ctx.restore();
     }
