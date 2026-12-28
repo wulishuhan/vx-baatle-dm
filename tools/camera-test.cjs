@@ -54,6 +54,6 @@ for (const [touch, pad] of [[false,0],[true,0],[true,139],[true,260]]) {
     if (touch) assert(x(a)>310 && x(c)<=724+pad+Math.min(110,pad)+1,'clear thumbs at wall');
   }
   a.x=55; c.x=1425; advance(90);
-  assert(b.viewZoom<close-.16,'pull back at distance');
+  assert(close<=.63 && b.viewZoom<=.51 && b.viewZoom<close-.10,'pull back at distance');
 }
 console.log('PASS camera: desktop, touch, ultrawide');

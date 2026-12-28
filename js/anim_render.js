@@ -101,7 +101,7 @@ window.RZ = window.RZ || {};
     if (st === 'run') {
       const L = loopOf(c), len = L.e - L.s + 1;
 
-      const fi = L.s + Math.floor(((f.runPhase || 0) * (m.fps || 24) * 1.5 / 60 + (f.uid || 1) * 3.1) % len);
+      const fi = L.s + Math.floor(((f.runPhase || 0) * Math.min(24, (m.fps || 12) * 2) / 60 + (f.uid || 1) * 3.1) % len);
       return { fi, loop: true };
     }
     if (st === 'jump') {
@@ -150,9 +150,9 @@ window.RZ = window.RZ || {};
         return { fi: Math.round(s0 + (r.bs - s0) * e), phase: 'startup' };
       }
       if (fr < su + ac) {
-        // 有效帧：前 40% 迅速推到关键命中帧，后 60% 定格爆发帧（判定与刀光对齐）
-        const p = (fr - su) / Math.max(1, ac);
-        const e = p < 0.40 ? p / 0.40 : 1;
+        // 让挥击贯穿整个有效期，命中停顿由战斗时钟控制。
+        const p = ac === 1 ? 1 : (fr - su) / (ac - 1);
+        const e = p * (1.35 - .35 * p);
         return { fi: Math.round(r.bs + (r.be - r.bs) * e), phase: 'active', impact: fr <= su + 1 };
       }
       if (fr < total) {

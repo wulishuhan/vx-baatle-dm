@@ -70,7 +70,7 @@ const {chromium}=require('playwright-core');
       check(b.ultBanner?.charId===c.char.id && b.player.qi===40,'2P ultimate');
       g.render();step(150);
       for (const [classic,dir,btn,idx] of [
-        [true,null,'KeyU',0],[true,'KeyW','KeyU',1],[true,'KeyS','KeyU',2],
+        [true,null,'KeyU',-1],[true,null,'KeyQ',0],[false,null,'KeyF',-1],[true,'KeyW','KeyU',1],[true,'KeyS','KeyU',2],
         [true,null,'KeyR',2],[false,null,'KeyE',1]
       ]) {
         RZ.Input.setLayout(classic);
@@ -80,10 +80,30 @@ const {chromium}=require('playwright-core');
         key(btn,true);
         if(dir)key(dir,false);
         key(btn,false);step(1);
-        check(f.currentAction?.skillId===f.char.skills[idx].id,'skill '+dir+' '+btn);
-        check(!RZ.Input.down('skill'+(idx+1)),'released skill');
+        check(f.currentAction?.skillId===(idx<0?f.char.ranged:f.char.skills[idx]).id,'skill '+dir+' '+btn);
+        check(!RZ.Input.down(idx<0?'ranged':'skill'+(idx+1)),'released skill');
       }
       RZ.Input.setLayout(true);
+      m.start();step(80);
+      key('KeyS',true);step(2);
+      check(g.battle.player.state==='guard','S guard');
+      key('KeyJ',true);key('KeyS',false);key('KeyJ',false);step(1);
+      check(g.battle.player.currentAction?.name==='sweep','S+J beats guard');
+      for (const [dir,index] of [[null,-1],['ArrowRight',0],['ArrowUp',1],['ArrowDown',2]]) {
+        m.start();step(80);
+        const foe=g.battle.enemies[0];
+        foe.qi=100;
+        if(dir)key(dir,true);
+        key('Digit5',true);key('Digit5',false);
+        if(dir)key(dir,false);
+        step(1);
+        check(foe.currentAction?.skillId===(index<0?foe.char.ranged:foe.char.skills[index]).id,'P2 shot '+dir);
+        check(!g.battle.player.currentAction,'no P1 leakage');
+      }
+      m.start();step(80);
+      g.battle.hitstop=3;
+      key('KeyA',true);key('KeyL',true);key('KeyL',false);key('KeyA',false);step(4);
+      check(g.battle.player.vx<0,'retreat dash buffered through hitstop');
       m.start();step(80);g.togglePause();g.togglePause();
       key('KeyK',true);step(1);key('KeyK',false);
       check(!g.battle.player.onGround,'classic jump after pause');
@@ -136,6 +156,8 @@ const {chromium}=require('playwright-core');
       if(RZ.Anim._select(g.battle.player)?.key!=='rin_launcher')throw Error('touch launcher');
       for(let n=0;n<100 && g.battle.player.comboCount<4;n++)g.step();
       if(g.battle.player.comboCount<4)throw Error('touch launcher chain');
+      const trail=g.battle.trialState.moves.map(m=>m.label).join(',');
+      if(trail!=='上挑,空1,空2,空3')throw Error('trial history: '+trail);
       touch('end',2,1188,612);touch('cancel',1,140,472);
       if(RZ.Input.down('aimUp')||RZ.Input.down('light'))throw Error('touch release');
     });
@@ -143,7 +165,12 @@ const {chromium}=require('playwright-core');
       const g=RZ.game, key=(type,code)=>window.dispatchEvent(new KeyboardEvent(type,{code}));
       key('keydown','KeyD');key('keydown','ArrowRight');key('keyup','KeyD');
       if(!RZ.Input.down('right'))throw Error('keyboard aliases');
+      g.battle.hitstop=3;
+      RZ.Input.virtual('heavy',true,'down');
+      g.step();
+      if(!g.battle.player.buffered('heavy',8))throw Error('test missing buffered attack');
       window.dispatchEvent(new Event('blur'));
+      if(g.battle.player.buffered('heavy',8))throw Error('attack survived pause');
       if(!g.paused || RZ.Input.down('right') || RZ.Input.buffered('right'))throw Error('suspend');
       g.togglePause();
     });

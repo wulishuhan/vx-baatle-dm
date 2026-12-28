@@ -167,7 +167,7 @@ for (const modulePath of ['../js/controls.js','../miniprogram/utils/mp-controls.
     const key=ctrl.BTN.find(btn=>btn.kind==='skill');
     ctrl.down(1,175,460,pad);
     const dy=[0,-60,60][index];
-    ctrl.move(1,175,460+dy);
+    ctrl.move(1,index===0?235:175,460+dy);
     ctrl.down(2,key.x+pad,key.y,pad);
     ctrl.move(1,175,460-dy);
     assert(I.down('skill'+(index+1)));
@@ -177,4 +177,110 @@ for (const modulePath of ['../js/controls.js','../miniprogram/utils/mp-controls.
     ctrl.reset();
   }
 }
+// 方向在按键落下的一刻确定。换向、顿帧和同一帧内的松手不能改变本次招式。
+for (const path of ['../js/controls.js','../miniprogram/utils/mp-controls.js']) {
+  const ctrl=require(path).create(RZ,{isDuel:()=>true});
+  const tap=act=>{
+    const key=ctrl.BTN.find(b=>b.act===act);
+    ctrl.down(2,key.x,key.y,0);
+    ctrl.up(2);
+  };
+  for (const dir of [-1,1]) {
+    const {p,b,step}=duel(0,1);
+    b.hitstop=3;
+    ctrl.down(1,140,500); ctrl.move(1,140+dir*65,500);
+    tap('dash');
+    ctrl.move(1,140-dir*65,500); ctrl.up(1);
+    for(let t=0;t<4;t++)step();
+    assert(p.vx*dir>0 && p.dashTimer>0,'stick dash '+dir);
+    ctrl.reset();
+  }
+  {
+    const {p,step}=duel(0,1);
+    p.qi=0;
+    tap('skill1'); step();
+    assert.equal(p.currentAction?.skillId,p.char.ranged.id);
+    ctrl.reset();
+  }
+  for(const [dy,expected] of [[60,'sweep'],[-60,'launcher'],[0,'light1']]) {
+    const {p,b,step}=duel(0,1);
+    ctrl.down(1,140,500);
+    ctrl.move(1,140,dy<0 ? 560 : 440);
+    step();
+    ctrl.move(1,140,500+dy);
+    tap('light');
+    ctrl.move(1,140,dy>0 ? 440 : 560);
+    ctrl.up(1);
+    b.hitstop=3;
+    for(let n=0;n<4;n++) step();
+    assert.equal(p.currentAction?.name,expected,path+' buffered direction');
+    ctrl.reset();
+  }
+  // 命中后取消窗口也必须采用按下攻击时的方向。
+  {
+    const {p,step}=duel(0,1);
+    p.startLight();
+    p.currentAction.connected=true;
+    p.stateFrame=Math.max(p.currentAction.startup+1,p.currentAction.cancelFrom||0);
+    ctrl.down(1,140,500);ctrl.move(1,140,560);tap('heavy');
+    ctrl.move(1,140,440);ctrl.up(1);step();
+    assert.equal(p.currentAction?.name,'sweep',path+' cancel direction');
+    ctrl.reset();
+  }
+  for(const drop of [true,false]) {
+    const {p,b,step}=duel(0,1);
+    const l=b.platforms[0];
+    p.x=(l.x+l.end)/2;p.y=l.y;
+    ctrl.down(1,140,500);
+    ctrl.move(1,140,560);
+    for(let n=0;n<12;n++)step();
+    if(!drop)ctrl.move(1,140,500);
+    tap('up');ctrl.up(1);step();
+    assert.equal(p.y>l.y,drop,path+' platform input');
+    assert(!p.onGround);
+    ctrl.reset();
+  }
+}
 console.log('Combat checks passed');
+
+for(let i=0;i<8;i++) for(const dir of [-1,1]) {
+  for(const distance of [94,900]) {
+    const {p,d,b,step}=duel(i,(i+1)%8);
+    p.x=dir>0?250:1250;
+    d.x=p.x+dir*distance;
+    p.facing=-dir;
+    p.qi=0;
+    const hp=d.hp;
+    I.virtual(dir>0?'left':'right',true);
+    I.virtual('ranged',true);
+    step();
+    assert.equal(p.currentAction?.skillId,p.char.ranged.id);
+    assert.equal(p.facing,dir);
+    I.clear();
+    for(let t=0;t<75 && d.hp===hp;t++) {
+      if(b.projectiles.length) p.facing=-dir;
+      step();
+    }
+    assert(d.hp<hp && d.vx*dir>0,'shot '+[i,dir,distance,d.hp,hp,d.vx]);
+  }
+  for(const distance of [110,240]) {
+    const {p,d,step}=duel(i,(i+1)%8);
+    p.x=750;d.x=p.x+dir*distance;
+    const hp=d.hp;
+    I.virtual('light',true); step(); I.clear();
+    for(let t=0;t<14;t++)step();
+    assert.equal(d.hp<hp,distance===110,'jab '+[i,dir,distance]);
+  }
+}
+for (const dir of [-1,1]) {
+  const {b,p,d,step}=duel(0,1);
+  const wall=dir===1?b.stageW-RZ.WALL_PAD:RZ.WALL_PAD;
+  d.x=wall; p.x=wall-dir*50;
+  I.virtual(dir===1?'right':'left',true);
+  for(let t=0;t<40;t++) {
+    step();
+    assert(Math.abs(d.x-wall)<1e-8,'wall clamp');
+    assert(Math.abs((d.x-p.x)*dir-21*(p.scale+d.scale))<.01,'stable wall gap');
+  }
+}
+console.log('PASS mirrored shots, melee reach, touch dash and corner spacing');

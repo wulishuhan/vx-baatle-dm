@@ -79,7 +79,7 @@ const KEY_ACTIONS = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down',
   KeyJ: 'light', KeyZ: 'light', KeyK: 'heavy', KeyX: 'heavy',
-  KeyL: 'dash', KeyC: 'dash', KeyU: 'guard', ShiftLeft: 'guard', ShiftRight: 'guard',
+  KeyL: 'dash', KeyC: 'dash', KeyU: 'ranged', ShiftLeft: 'guard', ShiftRight: 'guard',
   Digit1: 'skill1', KeyQ: 'skill1',
   Digit2: 'skill2', KeyE: 'skill2',
   Digit3: 'skill3', KeyR: 'skill3',

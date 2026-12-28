@@ -949,6 +949,17 @@ window.RZ = window.RZ || {};
   RZ.TAG_CD = 300;   // 5 秒
 
   /* ------------------ 连段试炼（选人页「连段试炼」进入的自由练习场） ------------------ */
+  // 普通远攻独立于三项耗气技能。
+  RZ.ROSTER.forEach(c => {
+    const blade = /blade|sword|katana|claw|scythe/.test(c.weapon);
+    c.ranged = {
+      id: c.id + '_ranged', name: blade ? '飞刃' : '气弹', kind: 'projectile',
+      basicShot: true, cost: 0, cd: 32, startup: 7, active: 4, recovery: 13,
+      dmg: 36, hitstun: 13, blockstun: 6, kbX: 4, kbY: -1.5, color: c.color,
+      proj: { speed: 17, w: 22, h: 16, life: 88, style: blade ? 'blade' : 'orb', color: c.color }
+    };
+  });
+
   RZ.TRIAL_ITEMS = [
     { id: 'combo5', name: '打出 5 连击' },
     { id: 'combo8', name: '打出 8 连击' },

@@ -9,7 +9,7 @@ window.RZ = window.RZ || {};
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const INPUTS = ['aimUp', 'left', 'right', 'up', 'down', 'light', 'heavy', 'dash', 'guard',
-    'skill1', 'skill2', 'skill3', 'ult', 'assist', 'awaken', 'tag'];
+    'ranged', 'skill1', 'skill2', 'skill3', 'ult', 'assist', 'awaken', 'tag'];
   let UID = 1;
 
   function sfx(name) {
@@ -89,6 +89,7 @@ window.RZ = window.RZ || {};
       this.forwardAtkCd = 0;
       this.cds = {};
       this.buf = {};
+      this.touchDirs = {};
       this.rage = false;
       this.anchorX = null;
       this.ultStep = 0;
@@ -247,6 +248,13 @@ window.RZ = window.RZ || {};
     }
 
     /* ---------- 逻辑帧输入缓冲（hitstop 期间不衰减） ---------- */
+    clearPendingInput() {
+      this.buf = {};
+      this.touchDirs = {};
+      this._holdLightAt = this._lightAutoStamp = null;
+      this._lastTapDir = this._lastTapAt = null;
+    }
+
     captureInput() {
       if (!this.input) return;
       const stamp = this.battle ? this.battle.time : 0;
@@ -254,12 +262,16 @@ window.RZ = window.RZ || {};
         const a = INPUTS[i];
         if (this.input.pressed(a)) {
           // 顿帧中先后按两种技能，只保留最后的明确指令。
-          if (a === 'skill1' || a === 'skill2' || a === 'skill3') {
-            for (const other of ['skill1','skill2','skill3']) {
+          if (a === 'ranged' || a === 'skill1' || a === 'skill2' || a === 'skill3') {
+            for (const other of ['ranged', 'skill1','skill2','skill3']) {
               if (other !== a && !this.input.pressed(other)) this.consume(other);
             }
           }
           this.buf[a] = stamp;
+          if (a === 'light') this._lightAutoStamp = null;
+          if (a === 'light' || a === 'heavy' || a === 'up' || a === 'dash') {
+            this.touchDirs[a] = this.input.touchDirection && this.input.touchDirection(a);
+          }
         }
       }
       // 按住「轻击」自动连打：每 9 帧视为一次新的按下（松开即停；自动连打不触发前冲攻击）
@@ -268,6 +280,7 @@ window.RZ = window.RZ || {};
           this._holdLightAt = stamp;
         } else if (stamp - this._holdLightAt >= 9) {
           this.buf.light = stamp;
+          this.touchDirs.light = undefined; // 自动连打按当前摇杆方向派生
           this._lightAutoStamp = stamp;
           this._holdLightAt = stamp;
         }
@@ -278,7 +291,10 @@ window.RZ = window.RZ || {};
       // 双击同一方向 → 瞬步（只写缓冲，由 controlPlayer 消费；键盘端也可用）
       if (this.input.pressed('left') || this.input.pressed('right')) {
         const nm = this.input.pressed('left') ? 'left' : 'right';
-        if (this._lastTapDir === nm && stamp - this._lastTapAt <= 16) this.buf.dashTap = stamp;
+        if (this._lastTapDir === nm && stamp - this._lastTapAt <= 16) {
+          this.buf.dashTap = stamp;
+          this.touchDirs.dashTap = nm;
+        }
         this._lastTapDir = nm;
         this._lastTapAt = stamp;
       }
@@ -288,7 +304,17 @@ window.RZ = window.RZ || {};
       if (this.buf[a] != null && this.battle && this.battle.time - this.buf[a] <= win) return true;
       return !!(this.input && this.input.buffered && this.input.buffered(a, win));
     }
+    attackDirection(win) {
+      const key = this.buffered('heavy',win) ? 'heavy' : 'light';
+      if (this.buffered(key,win) && this.touchDirs[key] !== undefined) return this.touchDirs[key];
+      const held = this.input.down;
+      if (held('down')) return 'down';
+      if (held('aimUp') || held('up')) return 'aimUp';
+      if (this.buffered('aimUp',6) || this.buffered('up',6)) return 'aimUp';
+      return this.buffered('down',6) ? 'down' : '';
+    }
     consume(a) {
+      this.touchDirs[a] = undefined;
       this.buf[a] = null;
       if (this.input && this.input.consume) this.input.consume(a);
     }
@@ -328,12 +354,18 @@ window.RZ = window.RZ || {};
         if (action.range) action.range = Math.round(action.range * 1.15);
         if (action.dashSpeed) action.dashSpeed *= 1.08;
       }
+      if (this.input && this.battle && this.battle.nearestEnemy) {
+        const target = this.battle.nearestEnemy(this);
+        if (target && Math.abs(target.x - this.x) > .5) this.facing = Math.sign(target.x - this.x);
+      }
       const linked = !!(this.currentAction && this.currentAction.connected);
       this.state = type;
       this.stateFrame = 0;
       this.currentAction = Object.assign({}, action, {
         type, name: name || action.name, skillId: action.id, linked
       });
+      if (this.battle && this.battle.trial && this === this.battle.player)
+        this.battle.recordTrialMove(this.currentAction);
       if (type === 'skill' && !this.onGround && this.char.passive && this.char.passive.airRefund)
         this.currentAction.refund = { amount: this.char.passive.airRefund };
       this.hitDone = {};
@@ -495,10 +527,10 @@ window.RZ = window.RZ || {};
 
     // 中立、命中取消和收招取消共用同一判定。不可用的招式不扣气、不打断动作。
     trySkill(win) {
-      for (let i = 0; i < 3; i++) {
-        const key = 'skill' + (i + 1);
+      for (let i = -1; i < 3; i++) {
+        const key = i < 0 ? 'ranged' : 'skill' + (i + 1);
         if (!this.buffered(key, win)) continue;
-        const sk = this.char.skills[i];
+        const sk = i < 0 ? this.char.ranged : this.char.skills[i];
         if (!sk || this.qi < this.skillCost(sk) || this.cds[sk.id] > 0) continue;
         if (!this.startSkill(i)) continue;
         this.consume(key);
@@ -510,7 +542,7 @@ window.RZ = window.RZ || {};
     }
 
     startSkill(i) {
-      const s = this.char.skills[i];
+      const s = i < 0 ? this.char.ranged : this.char.skills[i];
       if (!s) return false;
       this.airChain = 3;
       this.chainStep = 0;
@@ -524,6 +556,12 @@ window.RZ = window.RZ || {};
       this.chainStep = 0;
       this.comboStep = 0;
       return this.startAction(this.char.ult, 'ult', this.char.ult.name);
+    }
+
+    dashDirection(key) {
+      const saved = this.touchDirs[key];
+      if (saved !== undefined) return saved === 'left' ? -1 : saved === 'right' ? 1 : this.facing;
+      return (Number(this.input.down('right')) - Number(this.input.down('left'))) || this.facing;
     }
 
     doDash(dir) {
@@ -707,8 +745,8 @@ window.RZ = window.RZ || {};
         }
         if (hitCancel) {
           // 方向派生：命中确认后接 ↑+攻击 上挑 / ↓+攻击 下段扫
-          const upWant = this.buffered('aimUp', 6) || (held && held('aimUp')) || this.buffered('up', 6) || !!(held && held('up'));
-          const downWant = this.buffered('down', 6) || !!(held && held('down'));
+          const direction = this.attackDirection(win);
+          const upWant = direction === 'aimUp', downWant = direction === 'down';
           // 方向派生不必等下一次 9 帧自动连打，短收招也能稳定接上。
           const follow = this.buffered('light', win) || this.buffered('heavy', win) ||
             (held('light') && A.type === 'attack' && !A.super);
@@ -733,7 +771,8 @@ window.RZ = window.RZ || {};
             this.consume('heavy'); return this.startHeavy();
           }
           if (this.buffered('dash', win) && this.dashCd <= 0) {
-            this.consume('dash'); return this.doDash(this.moveDir || this.facing);
+            const dir = this.dashDirection('dash');
+            this.consume('dash'); return this.doDash(dir);
           }
         }
         if (hitCancel || whiffCancel) {
@@ -751,11 +790,12 @@ window.RZ = window.RZ || {};
         if (lateCancel) {
           const atkBuf = this.buffered('light', win) || this.buffered('heavy', win);
           if (atkBuf && this.onGround) {
-            if (this.buffered('up', 6) || (held && held('aimUp'))) {
+            const direction = this.attackDirection(win);
+            if (direction === 'aimUp') {
               this.consume('aimUp'); this.consume('up'); this.consume('light'); this.consume('heavy');
               return this.startLauncher();
             }
-            if (this.buffered('down', 6)) {
+            if (direction === 'down') {
               this.consume('down'); this.consume('light'); this.consume('heavy');
               return this.startSweep();
             }
@@ -775,7 +815,8 @@ window.RZ = window.RZ || {};
             return this.startLight();
           }
           if (this.buffered('dash', win) && this.dashCd <= 0 && this.onGround) {
-            this.consume('dash'); return this.doDash(this.moveDir || this.facing);
+            const dir = this.dashDirection('dash');
+            this.consume('dash'); return this.doDash(dir);
           }
           if (this.buffered('up', win) && this.onGround) {
             this.consume('up'); return this.doJump();
@@ -997,7 +1038,9 @@ window.RZ = window.RZ || {};
       const dir = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
       this.moveDir = dir;
       if (this.onGround && this.y < RZ.GROUND_Y && this.dashTimer <= 0 &&
-          (I.down('down') || this.buffered('down',4)) && this.buffered('up',6)) {
+          this.buffered('up',6) && (this.touchDirs.up === undefined
+            ? I.down('down') || this.buffered('down',4)
+            : this.touchDirs.up === 'down')) {
         this.consume('down'); this.consume('up');
         this.dropThrough();
         return;
@@ -1007,8 +1050,8 @@ window.RZ = window.RZ || {};
       // 朝反方向移动 = 后撤步（不转身露背），跳过对手时会自动转身，攻击永远朝对手出。
       if (this.canTurn) {
         const t = battle.nearestEnemy(this);
-        if (t && Math.abs(t.x - this.x) < 720) this.facing = t.x >= this.x ? 1 : -1;
-        else if (dir) this.facing = dir;
+        if (t && Math.abs(t.x - this.x) > .5) this.facing = t.x >= this.x ? 1 : -1;
+        else if (!t && dir) this.facing = dir;
       }
       const aw = (this.awakenT > 0 && this.char.awaken) ? this.char.awaken : null;
 
@@ -1036,17 +1079,18 @@ window.RZ = window.RZ || {};
       // 双击方向瞬步（移动端常用手势；键盘同样可用）
       if (this.buffered('dashTap', 6) && this.dashTimer <= 0 && (this.onGround || this.airDashLeft > 0)) {
         this.buf.dashTap = null;
-        if (this.doDash(dir || this.facing)) return;
+        if (this.doDash(this.dashDirection('dashTap'))) return;
       }
       // 冲刺
       if (this.buffered('dash', win) && (this.onGround || this.airDashLeft > 0)) {
-        if (this.doDash(dir || this.facing)) { this.consume('dash'); return; }
+        if (this.doDash(this.dashDirection('dash'))) { this.consume('dash'); return; }
       }
 
       // 攻击（方向 + 攻击 = 前冲攻击；轻击三点连段保持顺畅）
       const atk = this.buffered('heavy', win) ? 'heavy' : (this.buffered('light', win) ? 'light' : null);
       if (atk) {
         // fresh 必须在 consume 之前读：旧版先 consume 再查 buf[atk]（已被置空）→ 前冲突进永远不触发
+        const direction = this.attackDirection(win);
         const stamp = this.buf[atk];
         const autoHit = atk === 'light' && this._lightAutoStamp === stamp;
         const fresh = stamp != null && this.battle.time - stamp <= 2 && !autoHit;
@@ -1068,13 +1112,13 @@ window.RZ = window.RZ || {};
         }
         // 方向派生命中：空中 ↓ = 下劈；地面 ↑ = 上挑；地面 ↓ = 下段扫
         // 方向键按住或 6 帧内按过都算（摇杆斜推 / 连招中提前输入方向也能稳定派生）
-        const downWant = I.down('down') || this.buffered('down', 6);
+        const downWant = direction === 'down';
         if (!this.onGround && downWant) {
           this.consume('down');
           return this.startDive();
         }
         if (this.onGround) {
-          const upWant = I.down('aimUp') || this.buffered('aimUp', 6) || I.down('up') || this.buffered('up', 6);
+          const upWant = direction === 'aimUp';
           if (upWant) { this.consume('aimUp'); this.consume('up'); return this.startLauncher(); }
           if (downWant) { this.consume('down'); return this.startSweep(); }
         }
@@ -1090,8 +1134,8 @@ window.RZ = window.RZ || {};
           return this.startDashAttack(1);
         }
         // 轻 / 重击自动垫步：目标在身前中距离时顺势前跨一步，避免原地挥空（移动端不推摇杆也能打到人）
-        if (this.onGround && this.dashTimer <= 0 && nearOk && this.facing * dxn > 0 && d > 112 && d < 285) {
-          this.vx = this.facing * 4.2;
+        if (this.onGround && this.dashTimer <= 0 && nearOk && this.facing * dxn > 0 && d > 112 && d < 220) {
+          this.vx = this.facing * 2.5;
           if (fresh) fxCall('dust', [this.x, this.y, 3]);
         }
         if (atk === 'heavy') return this.startHeavy();
@@ -1099,7 +1143,8 @@ window.RZ = window.RZ || {};
       }
 
       // 防御
-      if ((I.down('guard') || this.buffered('guard', 4)) && this.onGround && this.dashTimer <= 0) {
+      const lowGuard = I.lowGuard && !dir && !this.buffered('up', win);
+      if ((lowGuard || I.down('guard') || this.buffered('guard', 4)) && this.onGround && this.dashTimer <= 0) {
         this.consume('guard');
         if (this.state !== 'guard') {
           this.state = 'guard';
@@ -1129,7 +1174,7 @@ window.RZ = window.RZ || {};
             this.vx = dir * s.speed * (aw ? (aw.speed || 1.12) : 1) * (back ? 0.84 : 1);
             this.state = 'run';
           } else {
-            this.vx *= 0.70;
+            this.vx *= 0.38;
             if (Math.abs(this.vx) < 0.2) this.vx = 0;
             this.state = 'idle';
           }
@@ -1138,7 +1183,7 @@ window.RZ = window.RZ || {};
           // 空中保留惯性，左右输入给加速度：转向有重量但依然跟手
           this.state = 'jump';
           const spdMax = s.speed * (aw ? (aw.speed || 1.12) : 1);
-          if (dir) this.vx = clamp(this.vx + dir * 1.5, -spdMax, spdMax);
+          if (dir) this.vx = clamp(this.vx + dir * (dir * this.vx < 0 ? 3 : 1.5), -spdMax, spdMax);
           else this.vx *= this.preciseLanding ? .84 : .985;
           if (Math.abs(this.vx) < 0.08) this.vx = 0;
         }
@@ -1666,13 +1711,13 @@ window.RZ = window.RZ || {};
       const gap = P.gap || 0;
       const sc = this.char.scale || 1;
       // 同一次施法可能连发多枚（proj.gap > 0）：第 i 枚在 i*gap 帧后发射，逐枚生成而不是同帧叠在一起
+      const dir = forceDir || this.facing;
       const emit = index => {
-        const dir = forceDir || this.facing;
         const ang = (P.fan || 0) * (index - (count - 1) / 2);
         const pw = P.w * sc, ph = P.h * sc;
         battle.projectiles.push({
-          x: this.x + dir * 42 * sc,
-          y: A.kind === 'shockwave' ? this.y - ph * 0.42 : this.y - 68 * sc - (gap ? 0 : index * 4),
+          x: this.x + dir * (A.basicShot ? 26 : 42) * sc,
+          y: A.kind === 'shockwave' ? this.y - ph * 0.42 : this.y - (A.basicShot ? 58 : 68) * sc - (gap ? 0 : index * 4),
           vx: Math.cos(ang) * P.speed * dir,
           vy: Math.sin(ang) * P.speed,
           w: pw, h: ph,
@@ -1700,6 +1745,13 @@ window.RZ = window.RZ || {};
 
     checkHit(A, battle) {
       const box = attackBox(this, A.box);
+      if (A.type === 'attack' && /^(light[123]|heavy)$/.test(A.name)) {
+        const reach = (A.name === 'heavy' ? 84 : 65) * this.scale;
+        const edge = this.facing > 0 ? box.x + box.w - this.x : this.x - box.x;
+        const excess = Math.max(0, edge - reach);
+        if (this.facing < 0) box.x += excess;
+        box.w -= excess;
+      }
       battle.forEachEnemy(this, target => {
         if (this.hitDone[target.uid]) return;
         if (overlap(box, bodyBox(target))) {
@@ -1927,7 +1979,7 @@ window.RZ = window.RZ || {};
       if (counterHit) dmg *= 1.18;
       dmg = Math.max(4, Math.round(dmg));
 
-      const facingAttacker = (attacker.x - this.x) * this.facing >= -14;
+      const facingAttacker = A.dir && A.vx ? A.dir !== this.facing : (attacker.x - this.x) * this.facing >= -14;
       const blocked = !forceHit && !A.guardBreak && !A.unblockable && this.state === 'guard' && facingAttacker;
 
       if (blocked) {
@@ -1944,7 +1996,7 @@ window.RZ = window.RZ || {};
           this.qi = clamp(this.qi + 12, 0, 100);
           this.guardGauge = Math.min(this.maxGuard(), (this.guardGauge == null ? this.maxGuard() : this.guardGauge) + 18);
           vibe('medium');
-          this.vx = attacker.facing * 1.2;
+          this.vx = (A.dir || attacker.facing) * 1.2;
           battle.hitstop = Math.max(battle.hitstop, 8);
           battle.stats.parries = (battle.stats.parries || 0) + 1;
           const px = this.x + this.facing * 28, py = this.y - 62;
@@ -1991,7 +2043,7 @@ window.RZ = window.RZ || {};
           this.guardFlash = 0; this.guardTimer = 0; this.guardHeld = 0;
           this.state = 'stun'; this.stateFrame = 0; this.stunTimer = 55;
           this.currentAction = null; this.armor = 0;
-          this.vx = attacker.facing * 5.5; this.vy = -3.4; this.onGround = false;
+          this.vx = (A.dir || attacker.facing) * 5.5; this.vy = -3.4; this.onGround = false;
           battle.hitstop = Math.max(battle.hitstop, 8);
           fxCall('ring', [this.x, this.y - 60, '#ffd45c', 66, 0.9, 18]);
           fxCall('ring', [this.x, this.y - 60, '#ffffff', 36, 1.3, 12]);
@@ -2008,7 +2060,7 @@ window.RZ = window.RZ || {};
         this.pushWindow = 12;
         this.hitSquashMax = 4;
         this.hitSquash = 4;
-        this.vx = attacker.facing * Math.min(3.4, (A.kbX || 4) * 0.28);
+        this.vx = (A.dir || attacker.facing) * Math.min(3.4, (A.kbX || 4) * 0.28);
         battle.hitstop = Math.max(battle.hitstop, 2);
         fxCall('burst', [this.x + this.facing * 26, this.y - 62, '#b8f3ff', 10, { speed: 3.5 }]);
         fxCall('ring', [this.x + this.facing * 26, this.y - 62, '#9fe8ff', 26, 0.8, 12]);
@@ -2107,7 +2159,7 @@ window.RZ = window.RZ || {};
         credit.qi = Math.min(100, credit.qi + trait.chainQi);
       const w = this.char.stats.weight;
       const kbX = A.kbX || 4, kbY = -Math.abs(A.kbY || 0);
-      this.vx = attacker.facing * kbX / w;
+      this.vx = (A.dir || attacker.facing) * kbX / w;
       this.vy = kbY / w;
       // 前两次空中轻击共同减速，保留相对高度与惯性。连续追击仍受重力递增限制。
       if (airLink && juggle <= 3) {
@@ -2159,10 +2211,10 @@ window.RZ = window.RZ || {};
 
       // 60 Hz。多段招式只在起手和收尾给足停顿，避免每颗弹都卡住整场。
       const hs = (A.finisher ? 13 : A.type === 'ult' ? 3 :
-        repeat && (A.type === 'skill' || A.style || A.proj) && !A.launch && !A.spike ? 2 :
-        A.jumpCancel ? 6 : A.spike || this.spikeFlag ? 9 :
-        A.type === 'skill' || A.style || A.proj ? (grade >= 3 ? 9 : 6) :
-        grade >= 2 ? 7 : airLink ? 2 : 3) + (counterHit ? 2 : 0);
+        repeat && (A.type === 'skill' || A.style || A.proj) && !A.launch && !A.spike ? 1 :
+        A.jumpCancel ? 4 : A.spike || this.spikeFlag ? 6 :
+        A.type === 'skill' || A.style || A.proj ? (grade >= 3 ? 6 : 4) :
+        grade >= 2 ? 4 : airLink ? 1 : 2) + (counterHit ? 2 : 0);
       battle.hitstop = Math.max(battle.hitstop, hs);
       // 终结一击的顿帧延伸：给一个极短的慢动作收束，强化「打在肉上」的重量感
       if (A.finisher || grade >= 4) battle.slowMo = Math.max(battle.slowMo || 0, 9);

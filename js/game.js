@@ -454,7 +454,7 @@ window.RZ = window.RZ || {};
       $('d-stats').innerHTML = statRows(s)
         .map(([label, pct, val]) => `<div class="stat-row"><span>${label}</span><div class="stat-bar"><i style="width:${pct}%"></i></div><em>${val}</em></div>`).join('');
       $('d-skills').innerHTML = c.skills.map((sk, i) =>
-        `<div class="skill-item"><span class="sk-key">${(this.touch ? ['技','↑技','↓技'] : RZ.Input.skillKeys())[i]}</span><b>${sk.name}</b><em>${sk.cost} 气 / ${(sk.cd / 60).toFixed(1)}s</em><span>${sk.desc}</span></div>`
+        `<div class="skill-item"><span class="sk-key">${(this.touch ? ['↔技','↑技','↓技'] : RZ.Input.skillKeys())[i]}</span><b>${sk.name}</b><em>${sk.cost} 气 / ${(sk.cd / 60).toFixed(1)}s</em><span>${sk.desc}</span></div>`
       ).concat(`<div class="skill-item ult"><span class="sk-key">${this.touch ? '奥义' : 'I'}</span><b>${c.ult.name}</b><em>100 气</em><span>${c.ult.desc}</span></div>`).join('');
     }
 
@@ -519,6 +519,7 @@ window.RZ = window.RZ || {};
       if (this.controls) this.controls.reset();
       RZ.Input.clear();
       if (this.paused) {
+        this.battle.clearPendingInputs();
         this.pausedT = this.t;
         const st = RZ.STAGES[this.stageIdx];
         const pz = $('pause-stage');

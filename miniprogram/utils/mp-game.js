@@ -716,6 +716,7 @@ function createGame(page, RZ) {
     if (G.controls.editing) { G.controls.edit(false); return; }
     if (G.scene === 'battle' && G.battle) {
       G.paused = true;
+      G.battle.clearPendingInputs();
       G.pausedT = G.t;
       RZ.Input.clear();
       G.controls.reset();

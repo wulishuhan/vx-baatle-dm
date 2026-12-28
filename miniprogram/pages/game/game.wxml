@@ -80,7 +80,7 @@
           <view style="margin-top:1em;font-size:2.45em;color:#ffdb79">{{sel.diffDesc}}</view>
         </block>
         <block wx:else><view wx:for="{{sel.skills}}" wx:key="key" class="rz-move">
-          <text style="color:#79def6;width:3em">{{item.ult ? '奥义' : (index === 0 ? '技' : (index === 1 ? '↑技' : '↓技'))}}</text>
+          <text style="color:#79def6;width:3em">{{item.ult ? '奥义' : (index === 0 ? '↔技' : (index === 1 ? '↑技' : '↓技'))}}</text>
           <text style="flex:1">{{item.name}}</text><text style="font-size:.86em;color:#b6c5da">{{item.meta}}</text>
         </view></block>
       </view>
@@ -112,7 +112,7 @@
             <view class="help-col"><view class="help-h">基础操作</view><text class="help-p">左侧移动，跳跃上台，下拉 + 跳跃下台。</text><text class="help-p">按住攻击连打，贴身重击投技。</text><text class="help-p">瞬步接攻击可突进，下拉接攻击可扫倒。</text></view>
             <view class="help-col"><view class="help-h">浮空追击</view><text class="help-p">上推摇杆 + 攻击挑空。</text><text class="help-p">命中后按跳跃追上，空中连按攻击。</text><text class="help-p">下拉 + 攻击下劈，弹地后可追打。</text></view>
             <view class="help-col"><view class="help-h">防御与受身</view><text class="help-p">按住防御，命中前按下可完美防御。</text><text class="help-p">格挡后按瞬步推开对手，消耗 25 气。</text><text class="help-p">被击飞时按跳跃空中受身。</text></view>
-            <view class="help-col"><view class="help-h">技能与协战</view><text class="help-p">上推或下拉时按技能可切换招式。</text><text class="help-p">满气放奥义，下拉 + 奥义消耗 50 气觉醒。</text><text class="help-p">闯关可叫援护，下拉 + 援护换人。</text></view>
+            <view class="help-col"><view class="help-h">技能与协战</view><text class="help-p">点远攻发射飞弹，左右、上、下配合远攻分别出一、二、三招。</text><text class="help-p">满气放奥义，下拉 + 奥义消耗 50 气觉醒。</text><text class="help-p">闯关可叫援护，下拉 + 援护换人。</text></view>
           </view>
           <view wx:else class="help-cols">
             <view class="help-col"><view class="help-h">抢先出手</view><text class="help-p">跑动跟随方向，出招自动面向近敌。</text><text class="help-p">打断对手起手会触发破招。</text><text class="help-p">收招时可提前按下一招，接续连段。</text></view>

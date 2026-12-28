@@ -62,7 +62,7 @@ window.RZ = window.RZ || {};
       this.tagCd = 0;
       this.tagCdMax = RZ.TAG_CD || 300;
       // 试炼目标状态
-      this.trialState = this.trial ? { done: {}, all: false, count: 0, total: (RZ.TRIAL_ITEMS || []).length } : null;
+      this.trialState = this.trial ? { moves: [], done: {}, all: false, count: 0, total: (RZ.TRIAL_ITEMS || []).length } : null;
       this.totalScore = totalScore || 0;
       this.carryHpRatio = carryHpRatio == null ? 1 : carryHpRatio;
 
@@ -83,8 +83,8 @@ window.RZ = window.RZ || {};
       this.camX = 0;
       this.camCX = this.player.x;   // 镜头中心（平滑值）；camX 由中心与缩放推导，避免缩放时画面横跳
       // 镜头基准为拉远取景（<1）：默认能看到更大范围的双人战斗画面，参考《死神vs火影》
-      this.viewZoom = this.camZoom = .72;
-      this.camZoomTarget = .72;
+      this.viewZoom = this.camZoom = .60;
+      this.camZoomTarget = .60;
       this.viewPadX = 0;            // 宽屏手机：世界画面向 16:9 安全框两侧多渲染的逻辑宽度（每侧）
       this.ultZoomTarget = 1;
       this.koZoomTarget = 1;
@@ -153,7 +153,7 @@ window.RZ = window.RZ || {};
       const text = line.text || '';
       if (d.chars < text.length) d.chars = Math.min(text.length, d.chars + 1.15);
       const keys = ['light', 'heavy', 'up', 'down', 'left', 'right', 'dash', 'guard',
-        'skill1', 'skill2', 'skill3', 'ult', 'assist', 'awaken', 'tag', 'confirm'];
+        'ranged', 'skill1', 'skill2', 'skill3', 'ult', 'assist', 'awaken', 'tag', 'confirm'];
       let confirm = false;
       if (I) {
         for (let i = 0; i < keys.length; i++) if (I.pressed(keys[i])) { confirm = true; break; }
@@ -466,6 +466,40 @@ window.RZ = window.RZ || {};
     }
 
     /* ---------------- 连段试炼（自由练习场） ---------------- */
+    clearPendingInputs() {
+      this.player.clearPendingInput();
+      for (const enemy of this.enemies) if (enemy.input) enemy.clearPendingInput();
+    }
+
+    recordTrialMove(action) {
+      const trail = this.trialState.moves;
+      const names = {
+        light1:'轻1', light2:'轻2', light3:'轻3', heavy:'重击', dashAttack:'突进',
+        airLight1:'空1', airLight2:'空2', airLight3:'空3', airHeavy:'空重',
+        launcher:'上挑', sweep:'下扫', dive:'下劈', throw:'投技'
+      };
+      if (trail.length && this.time - trail[trail.length-1].at > 70) trail.length = 0;
+      const label = names[action.name] || (action.type === 'ult' ? '奥义' : action.name);
+      trail.push({label: String(label || '攻击').slice(0,4), at:this.time});
+      if (trail.length > 6) trail.shift();
+    }
+
+    trialHint(id, touch) {
+      const light = touch ? '攻击' : 'J';
+      const heavy = touch ? '重击' : RZ.Input.classic ? 'H' : 'K';
+      const up = touch ? '上推摇杆' : '按住 W';
+      switch (id) {
+        case 'combo5': return '按住'+light+'，第 2 击命中时'+up;
+        case 'combo8': return '连击中接多段技能或满气奥义';
+        case 'launcherAir': return up+'并按住'+light+'，挑空后保持';
+        case 'diveHit': return touch ? '跳起后，下拉摇杆 + 攻击' : '跳起后按 S + J';
+        case 'throwHit': return '贴身向对手移动，按'+heavy;
+        case 'awaken': return '攒满 50 气，'+(touch ? '下拉摇杆 + 奥义' : '按 B');
+        case 'ultHit': return '攒满 100 气，靠近后按'+(touch ? '奥义' : ' I');
+        default: return '自由练习';
+      }
+    }
+
     spawnTrial() {
       this.enemies = [];
       this.projectiles.length = 0;
@@ -704,12 +738,14 @@ window.RZ = window.RZ || {};
           const e = this.enemies[i];
           if (!calm(e)) continue;
           const dx = e.x - this.player.x;
-          const minD = 66;
+          const minD = 21 * (e.scale + this.player.scale);
           if (Math.abs(dx) < minD && Math.abs(e.y - this.player.y) < 60) {
             const dir = dx >= 0 ? 1 : -1;
-            const push = (minD - Math.abs(dx)) * 0.5;
-            e.x += dir * push * (this.duel ? 0.5 : 0.65);
-            this.player.x -= dir * push * (this.duel ? 0.5 : 0.35);
+            const push = minD - Math.abs(dx);
+            const lo = RZ.WALL_PAD, hi = this.stageW - lo;
+            e.x = clamp(e.x + dir * push * (this.duel ? .5 : .65), lo, hi);
+            this.player.x = clamp(e.x - dir * minD, lo, hi);
+            e.x = this.player.x + dir * minD;
           }
         }
       }
@@ -783,8 +819,8 @@ window.RZ = window.RZ || {};
       const distance = right - left;
       // 近身留出稳定区，中远距离平滑拉开。普通命中的反馈交给短促位移。
       const u = clamp((distance - 250) / 1040, 0, 1);
-      const base = .72 - .17 * u * u * (3 - 2 * u) + Math.min(.035,pad / 5200);
-      const event = this.koFlash > 0 ? 1.13 : Math.min(1.1, this.ultZoomTarget || 1);
+      const base = .60 - .12 * u * u * (3 - 2 * u) + Math.min(.02,pad / 5200);
+      const event = this.koFlash > 0 ? 1.06 : Math.min(1.05, this.ultZoomTarget || 1);
       const gy = RZ.GROUND_Y;
       const rise = f => Math.max(0, gy - f.y);
       const head = f => rise(f) + 112 * f.scale + 12;
@@ -830,7 +866,8 @@ window.RZ = window.RZ || {};
       const edgeL = Math.min(half - leftRoom, this.stageW / 2 - drift);
       const edgeR = Math.max(this.stageW - half + rightRoom, this.stageW / 2 + drift);
       const center = clamp(this.camCX, edgeL, edgeR);
-      this.camCX = clamp(center, right + 106 - half, left - 106 + half);
+      const margin = Math.min(half - distance / 2, Math.max(106, 76 / this.viewZoom));
+      this.camCX = clamp(center, right + margin - half, left - margin + half);
       this.camX = this.camCX - half;
     }
 
@@ -864,6 +901,7 @@ window.RZ = window.RZ || {};
             p.vy += dy / len * p.homing * 10;
           }
         }
+        p.dir = Math.sign(p.vx) || p.dir;
         p.x += p.vx; p.y += p.vy;
         p.rot += p.spin;
         if (Math.random() < 0.45) {
@@ -1419,7 +1457,7 @@ window.RZ = window.RZ || {};
           bar(78,186,8,f.qi/100,gold);
           text(f.awakenT>0 ? '觉醒 '+Math.ceil(f.awakenT/60)+'s' : f.qi>=100 ? '奥义' : Math.floor(f.qi),x+dir*200,90,17,gold,align);
           if (!touch && f.input) {
-            const keys = i ? ['5','6','−'] : RZ.Input.skillKeys ? RZ.Input.skillKeys() : ['Q','E','R'];
+            const keys = i ? ['↔5','6','−'] : RZ.Input.skillKeys ? RZ.Input.skillKeys() : ['Q','E','R'];
             f.char.skills.forEach((sk,k)=>{
               const cd = Math.ceil((f.cds[sk.id] || 0)/60);
               text(cd ? cd+'s' : keys[k],x+dir*(365+50*k),91,16,cd || f.qi<f.skillCost(sk) ? '#92a0b2' : color);
@@ -1443,7 +1481,16 @@ window.RZ = window.RZ || {};
         const next = RZ.TRIAL_ITEMS.find(item=>!trial.done[item.id]);
         text('连段试炼',640,49,25,gold);
         text('目标  '+trial.count+' / '+trial.total,1250,35,19,gold,'right');
-        text(next ? next.name : '全部达成',1250,71,22,'#fff','right');
+        text(next ? next.name : '全部达成',1250,66,22,'#fff','right');
+        text(this.trialHint(next && next.id,touch),1250,94,18,blue,'right');
+        const moves = trial.moves;
+        if (moves.length && this.time - moves[moves.length-1].at < 140) {
+          const route = moves.map(m=>m.label).join(' › ');
+          ctx.font = 'bold 19px "Microsoft YaHei",sans-serif';
+          const w = ctx.measureText(route).width + 36;
+          rect(640-w/2,665,w,36,'rgba(4,10,23,.84)');
+          text(route,640,690,19,blue);
+        }
       } else {
         drawSide(rival,1);
         if (match) {

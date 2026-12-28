@@ -33,7 +33,7 @@
             <img src="assets/v3_portrait_${c.id}.webp" alt="${c.name}">
             <article><strong>${sides[i]}</strong><h2>${c.name}</h2>
             <p style="color:var(--side)">${c.passive.style}</p>
-            ${c.skills.map((sk,n) => `<div><b>${(g.touch && this.cpu ? ['技','↑技','↓技'] : i ? (this.cpu ? ['','',''] : ['5','6','−']) : RZ.Input.skillKeys())[n]}</b> ${sk.name}</div>`).join('')}
+            ${c.skills.map((sk,n) => `<div><b>${(g.touch && this.cpu ? ['↔技','↑技','↓技'] : i ? (this.cpu ? ['','',''] : ['↔5','6','−']) : RZ.Input.skillKeys())[n]}</b> ${sk.name}</div>`).join('')}
             </article>
             <footer>
               <button data-swap="${i}" data-dir="-1" aria-label="上一位">◀</button>
@@ -46,7 +46,7 @@
         <div class="vs-maps">${RZ.STAGES.map((st,i) => `<button data-map="${i}" class="${i===this.stage?'chosen':''}" style="background-image:linear-gradient(0deg,#050c1c 0%,transparent 100%),url(assets/bg_${st.theme}.webp)"><span class="vs-terrain" aria-hidden="true">${RZ.Battle.preview(st.theme).map(l=>`<i style="left:${l.x}%;top:${l.top}%;width:${l.w}%"></i>`).join('')}</span>${st.name}</button>`).join('')}</div>
         <div class="vs-bottom">
           <div><p>三局两胜　·　每局 99 秒　·　超时按剩余体力比例判胜</p>
-          <small>${this.cpu ? (g.touch ? '按住攻击连打，摇杆上推接空中追击' : 'A / D 选角色　← / → 选对手　↑ / ↓ 选场地') : '1P　'+(RZ.Input.classic ? 'J K L U I' : 'J K L Q E R')+'　　2P　方向键 · 7 8 9 4 · 5 6 − 0'}</small></div>
+          <small>${this.cpu ? (g.touch ? '点远攻发射气弹，配合方向释放三招' : 'A / D 选角色　← / → 选对手　↑ / ↓ 选场地') : '1P　'+(RZ.Input.classic ? 'J K L U I' : 'J K L Q E R')+'　　2P　方向键 · 7 8 9 4 · 5 6 − 0'}</small></div>
           <button class="btn primary btn-go" id="vs-start">${result?'再战一场':'开始对战'} <kbd>ENTER</kbd></button>
         </div>
         ${result ? `<div class="vs-result">${result}</div>` : ''}`;

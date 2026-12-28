@@ -16,6 +16,7 @@ window.RZ = window.RZ || {};
     heavy: ['KeyK', 'KeyX'],
     dash: ['KeyL', 'KeyC'],
     guard: ['KeyU', 'ShiftLeft', 'ShiftRight'],
+    ranged: ['KeyF'],
     skill1: ['Digit1', 'KeyQ'],
     skill2: ['Digit2', 'KeyE'],
     skill3: ['Digit3', 'KeyR'],
@@ -32,7 +33,7 @@ window.RZ = window.RZ || {};
   const second = {
     left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown',
     light: 'Digit7', heavy: 'Digit8', dash: 'Digit9', guard: 'Digit4',
-    skill1: 'Digit5', skill2: 'Digit6', skill3: 'Minus', ult: 'Digit0', awaken: 'Equal'
+    ranged: 'Digit5', skill1: 'Numpad1', skill2: 'Digit6', skill3: 'Minus', ult: 'Digit0', awaken: 'Equal'
   };
   for (const [action, code] of Object.entries(second)) {
     MAP['p2_' + action] = [code, code.replace('Digit', 'Numpad').replace('Minus', 'NumpadSubtract').replace('Equal', 'NumpadAdd')];
@@ -74,7 +75,8 @@ window.RZ = window.RZ || {};
       if (p2 || (classic && code === 'KeyU')) {
         const up = p2 ? held('p2_up') : held('aimUp');
         const low = held(p2 ? 'p2_down' : 'down');
-        chords.set(code, (p2 ? 'p2_' : '') + 'skill' + (low ? 3 : up ? 2 : 1));
+        chords.set(code, (p2 ? 'p2_' : '') + (low ? 'skill3' : up ? 'skill2' :
+          p2 && (held('p2_left') || held('p2_right')) ? 'skill1' : 'ranged'));
       }
     }
     keys.add(code);
@@ -82,6 +84,15 @@ window.RZ = window.RZ || {};
       if (matches(a, code)) {
         const was = held(a);
         down[a] = true;
+        if (!was && inBattle) {
+          const prefix = a.startsWith('p2_') ? 'p2_' : '';
+          const action = a.slice(prefix.length);
+          if (action === 'dash') {
+            touchDirections[a] = held(prefix+'left') === held(prefix+'right') ? '' : held(prefix+'left') ? 'left' : 'right';
+          } else if (!prefix && classic && (action === 'light' || action === 'heavy' || action === 'up')) {
+            touchDirections[a] = held('down') ? 'down' : held('aimUp') ? 'aimUp' : '';
+          }
+        }
         if (!was) { Input.pending = true; pressed[a] = true; buffer[a] = frame; }
       }
     });
@@ -103,7 +114,9 @@ window.RZ = window.RZ || {};
     Input.clear();
   });
 
+  const touchDirections = {};
   const Input = {
+    touchDirection: a => touchDirections[a],
     pending: false,
     frame: () => frame,
     down: held,
@@ -112,9 +125,10 @@ window.RZ = window.RZ || {};
     buffered: (a, windowFrames) => buffer[a] != null && frame - buffer[a] <= (windowFrames || 8),
     consume: a => { buffer[a] = null; pressed[a] = false; },
     // 虚拟按键：on=true 表示按下（产生一次按下沿与缓冲），on=false 表示抬起
-    virtual: function (action, on) {
+    virtual: function (action, on, direction) {
       if (ACTIONS.indexOf(action) < 0) return;
       if (on) {
+        if (!this.down(action)) touchDirections[action] = direction;
         const was = held(action);
         virtualOn[action] = true;
         if (!was) { Input.pending = true; pressed[action] = true; buffer[action] = frame; }
@@ -126,14 +140,17 @@ window.RZ = window.RZ || {};
     endFrame: function () {
       Input.pending = false;
       frame++;
+      for (const key in touchDirections) delete touchDirections[key];
       ACTIONS.forEach(a => { pressed[a] = false; released[a] = false; });
     },
     clear: function () {
+      for (const key in touchDirections) delete touchDirections[key];
       Input.pending = false;
       keys.clear();
       chords.clear();
       ACTIONS.forEach(a => { down[a] = false; virtualOn[a] = false; pressed[a] = false; released[a] = false; buffer[a] = null; });
     },
+    get lowGuard() { return classic && keys.has('KeyS'); },
     get classic() { return classic; },
     setLayout(value) {
       classic = !!value;
@@ -145,12 +162,13 @@ window.RZ = window.RZ || {};
       this.clear();
       Object.assign(MAP, original, active && classic ? arcade : {});
     },
-    skillKeys: () => classic ? ['U','W+U','S+U'] : ['Q','E','R'],
+    skillKeys: () => classic ? ['Q','W+U','S+U'] : ['Q','E','R'],
     MAP: MAP
   };
 
   Input.setSplit = enabled => { split = enabled; Input.clear(); };
   Input.second = {
+    touchDirection: a => touchDirections['p2_' + a],
     down: a => Input.down('p2_' + a),
     pressed: a => Input.pressed('p2_' + a),
     buffered: (a, win) => Input.buffered('p2_' + a, win),

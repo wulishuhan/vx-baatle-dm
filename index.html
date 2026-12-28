@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>界痕·零式 | RIFT ZERO — 原创 2D 格斗闯关</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23070b18'/%3E%3Cpath d='M32 6 L40 28 L32 58 L24 28 Z' fill='%2357d8ff'/%3E%3Cpath d='M32 6 L40 28 L32 34 Z' fill='%23ffffff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=32">
+<link rel="stylesheet" href="css/style.css?v=34">
 </head>
 <body>
 <div id="app" data-scene="title">
@@ -107,22 +107,22 @@
       <div class="panel help-panel">
         <div class="panel-head"><h2>操作说明</h2></div>
         <div class="help-grid" id="help-classic">
-          <div><h3>基础操作</h3><p>A / D　移动　 K　跳跃　 L　瞬步</p><p>J　轻击　 H　重击　 Shift　防御</p><p>W　上派生　 S　下蹲　 S + K　下台</p></div>
+          <div><h3>基础操作</h3><p>A / D　移动　 K　跳跃　 L　瞬步</p><p>J　轻击　 H　重击　 Shift　防御</p><p>W　上派生　 S　防御 / 下派生　 S + K　下台</p></div>
           <div><h3>浮空追击</h3><p>J → J → W + J 上挑，按住 W 追跳。</p><p>空中 J → J → S + J 下劈。</p><p>被击飞按 K 受身，格挡后按 L 推防。</p></div>
-          <div><h3>方向技能</h3><p>U　第一招　　 W + U　第二招</p><p>S + U　第三招　　 I　奥义（100 气）</p><p>也可按 Q / E / R 或 1 / 2 / 3 直接出招。</p></div>
-          <div><h3>协战与觉醒</h3><p>O　援护　　 T　换人（闯关）</p><p>B　觉醒（50 气），强化技能 10 秒。</p><p>双人对战时，2P 用方向键配合 5 出招。</p></div>
+          <div><h3>方向技能</h3><p>U　远攻（零耗气）　　 W + U　第二招</p><p>S + U　第三招　　 I　奥义（100 气）</p><p>也可按 Q / E / R 或 1 / 2 / 3 直接出招。</p></div>
+          <div><h3>协战与觉醒</h3><p>O　援护　　 T　换人（闯关）</p><p>B　觉醒（50 气），强化技能 10 秒。</p><p>双人对战时，2P 按 5 远攻，配合方向出招。</p></div>
         </div>
         <div class="help-grid" id="help-direct">
           <div><h3>基础操作</h3><p>A / D　移动　 W　跳跃　 S + W　下台</p><p>J　轻击　　 K　重击　　 L　瞬步</p><p>贴身按重击投技，打断起手可破招。</p></div>
           <div><h3>浮空追击</h3><p>参考连段　J → J → W + J 挑空</p><p>按住 W 追跳，空中 J → J → S + J 下劈。</p><p>对手弹地后可以继续追打。</p></div>
           <div><h3>防御与受身</h3><p>U　防御，命中前按下可完美防御。</p><p>格挡后按 L 推开对手，消耗 25 气。</p><p>被击飞时按 W 空中受身，可选方向。</p></div>
-          <div><h3>技能与协战</h3><p>Q / E / R　技能　　 I　奥义（100 气）</p><p>O　觉醒（50 气），强化技能 10 秒。</p><p><kbd>H</kbd> <b>援护</b>　　 T　换人 · 协战（闯关）</p></div>
+          <div><h3>技能与协战</h3><p>F　远攻　 Q / E / R　技能　　 I　奥义（100 气）</p><p>O　觉醒（50 气），强化技能 10 秒。</p><p><kbd>H</kbd> <b>援护</b>　　 T　换人 · 协战（闯关）</p></div>
         </div>
         <div class="help-grid" id="help-touch" style="display:none">
           <div><h3>基础操作</h3><p>左侧滑动移动，跳跃上台，下拉 + 跳跃下台。</p><p>按住攻击连打，贴身重击投技。</p><p>瞬步接攻击可突进，下拉接攻击可扫倒。</p></div>
           <div><h3>浮空追击</h3><p>上推摇杆 + 攻击挑空。</p><p>命中后按跳跃追上，空中连按攻击。</p><p>下拉 + 攻击下劈，弹地后可追打。</p></div>
           <div><h3>防御与受身</h3><p>按住防御，命中前按下可完美防御。</p><p>格挡后按瞬步推开对手，消耗 25 气。</p><p>被击飞时按跳跃空中受身。</p></div>
-          <div><h3>技能与协战</h3><p>上推或下拉时按技能可切换招式。</p><p>满气放奥义，下拉 + 奥义消耗 50 气觉醒。</p><p>闯关可叫援护，下拉 + 援护换人。</p></div>
+          <div><h3>技能与协战</h3><p>点远攻发射飞弹，左右、上、下配合远攻分别出一、二、三招。</p><p>满气放奥义，下拉 + 奥义消耗 50 气觉醒。</p><p>闯关可叫援护，下拉 + 援护换人。</p></div>
         </div>
         <div class="help-grid" id="help-advanced">
           <div><h3>抢先出手</h3><p>跑动跟随方向，出招自动面向近敌。</p><p>打断对手起手会触发破招。</p><p>收招时可提前按下一招，接续连段。</p></div>
@@ -225,24 +225,24 @@
   </div>
 </div>
 
-<script src="js/config.js?v=32"></script>
-<script src="js/assets.js?v=32"></script>
-<script src="js/chibi_meta.js?v=32"></script>
-<script src="js/anim_meta.js?v=32"></script>
-<script src="js/anim_loop.js?v=32"></script>
-<script src="js/anim_trim.js?v=32"></script>
-<script src="js/audio.js?v=32"></script>
-<script src="js/input.js?v=32"></script>
-<script src="js/runtime.js?v=32"></script>
-<script src="js/fx.js?v=32"></script>
-<script src="js/art.js?v=32"></script>
-<script src="js/chibi_render.js?v=32"></script>
-<script src="js/anim_render.js?v=32"></script>
-<script src="js/fighter.js?v=32"></script>
-<script src="js/battle.js?v=32"></script>
-<script src="js/controls.js?v=32"></script>
-<script src="js/duel-battle.js?v=32"></script>
-<script src="js/duel.js?v=32"></script>
-<script src="js/game.js?v=32"></script>
+<script src="js/config.js?v=34"></script>
+<script src="js/assets.js?v=34"></script>
+<script src="js/chibi_meta.js?v=34"></script>
+<script src="js/anim_meta.js?v=34"></script>
+<script src="js/anim_loop.js?v=34"></script>
+<script src="js/anim_trim.js?v=34"></script>
+<script src="js/audio.js?v=34"></script>
+<script src="js/input.js?v=34"></script>
+<script src="js/runtime.js?v=34"></script>
+<script src="js/fx.js?v=34"></script>
+<script src="js/art.js?v=34"></script>
+<script src="js/chibi_render.js?v=34"></script>
+<script src="js/anim_render.js?v=34"></script>
+<script src="js/fighter.js?v=34"></script>
+<script src="js/battle.js?v=34"></script>
+<script src="js/controls.js?v=34"></script>
+<script src="js/duel-battle.js?v=34"></script>
+<script src="js/duel.js?v=34"></script>
+<script src="js/game.js?v=34"></script>
 </body>
 </html>

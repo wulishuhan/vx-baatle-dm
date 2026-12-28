@@ -16,7 +16,8 @@ window.RZ = window.RZ || {};
     light: ['KeyJ', 'KeyZ'],
     heavy: ['KeyK', 'KeyX'],
     dash: ['KeyL', 'KeyC'],
-    guard: ['KeyU', 'ShiftLeft', 'ShiftRight'],
+    ranged: ['KeyU'],
+    guard: ['ShiftLeft', 'ShiftRight'],
     skill1: ['Digit1', 'KeyQ'],
     skill2: ['Digit2', 'KeyE'],
     skill3: ['Digit3', 'KeyR'],
@@ -37,7 +38,9 @@ window.RZ = window.RZ || {};
   const virtualOn = {}; // 由虚拟按键按下的动作（clear 时一并清空）
   let frame = 0;
 
+  const touchDirections = {};
   const Input = {
+    touchDirection: a => touchDirections[a],
     pending: false,
     frame: () => frame,
     down: a => !!down[a],
@@ -46,9 +49,10 @@ window.RZ = window.RZ || {};
     buffered: (a, windowFrames) => buffer[a] != null && frame - buffer[a] <= (windowFrames || 8),
     consume: a => { buffer[a] = null; pressed[a] = false; },
     // 虚拟按键：on=true 表示按下（产生一次按下沿与缓冲），on=false 表示抬起
-    virtual: function (action, on) {
+    virtual: function (action, on, direction) {
       if (ACTIONS.indexOf(action) < 0) return;
       if (on) {
+        if (!this.down(action)) touchDirections[action] = direction;
         virtualOn[action] = true;
         if (!down[action]) { Input.pending = true; pressed[action] = true; buffer[action] = frame; }
         down[action] = true;
@@ -60,9 +64,11 @@ window.RZ = window.RZ || {};
     endFrame: function () {
       Input.pending = false;
       frame++;
+      for (const key in touchDirections) delete touchDirections[key];
       ACTIONS.forEach(a => { pressed[a] = false; released[a] = false; });
     },
     clear: function () {
+      for (const key in touchDirections) delete touchDirections[key];
       Input.pending = false;
       ACTIONS.forEach(a => {
         down[a] = false;

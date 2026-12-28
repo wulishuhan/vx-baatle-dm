@@ -33,7 +33,7 @@ function create(RZ, hooks) {
 
   // 位置按默认大小保存，缩放围绕右下角，避免跨屏比例变化时按钮漂移。
   const base = BTN.slice(0, -1).map(b => ({...b}));
-  const names = { skill1:'技能', ult:'奥义', assist:'援护' };
+  const names = { skill1:'远攻', ult:'奥义', assist:'援护' };
   const sliders = [
     ['size','按键大小',85,112,100], ['opacity','不透明度',40,100,90],
     ['speed','摇杆灵敏度',65,150,100], ['dead','中心死区',6,25,13]
@@ -175,6 +175,8 @@ function create(RZ, hooks) {
   function resolve(b) {
     const stick = activeStick();
     const v = stick && stick.v;
+    if (b.kind === 'skill' && !v && !(stick && stick.h))
+      return Object.assign({}, b, { act: 'ranged', idx: -1 });
     if (!v) return b;
     if (b.kind === 'skill') {
       const idx = v === 'aimUp' ? 1 : 2;
@@ -210,7 +212,7 @@ function create(RZ, hooks) {
     return best;
   }
 
-  function hold(act) { if (RZ.Input && RZ.Input.virtual) RZ.Input.virtual(act, true); }
+  function hold(act, direction) { if (RZ.Input && RZ.Input.virtual) RZ.Input.virtual(act, true, direction); }
   function drop(act) { if (RZ.Input && RZ.Input.virtual) RZ.Input.virtual(act, false); }
 
   /* ---------------- 右侧按键：多指按住计数 ---------------- */
@@ -220,7 +222,11 @@ function create(RZ, hooks) {
     if (prev) detach(id);
     pointers[id] = act;
     pressCount[act] = (pressCount[act] || 0) + 1;
-    if (pressCount[act] === 1) hold(act);
+    if (pressCount[act] === 1) {
+      const stick = activeStick();
+      // 空串代表明确回中，undefined 留给键盘及没有摇杆语义的调用方。
+      hold(act, (stick && (act === 'dash' ? stick.h : stick.v)) || '');
+    }
   }
 
   function detach(id) {
@@ -456,9 +462,9 @@ function create(RZ, hooks) {
       // 按下后的招式与输入保持一致，松开摇杆只影响下一次出招。
       let b = resolve(BTN[i]);
       if (b.kind === 'skill') {
-        const locked = pressCount.skill2 ? 1 : pressCount.skill3 ? 2 : pressCount.skill1 ? 0 : -1;
-        if (locked >= 0 && b.idx !== locked)
-          b = Object.assign({}, b, { idx: locked, act: 'skill' + (locked + 1) });
+        const locked = pressCount.skill2 ? 1 : pressCount.skill3 ? 2 : pressCount.skill1 ? 0 : pressCount.ranged ? -1 : null;
+        if (locked != null && b.idx !== locked)
+          b = Object.assign({}, b, { idx: locked, act: locked === -1 ? 'ranged' : 'skill' + (locked + 1) });
       }
       if (!editing && (b.act === 'assist' || b.act === 'tag') && hooks.isDuel && hooks.isDuel()) continue;
       const p2 = posOf(b, pad);
@@ -481,7 +487,7 @@ function create(RZ, hooks) {
           : attack && st && st.v === 'down' ? (p.onGround ? '下扫' : '下劈') : b.label;
         label(ctx, name, x, y + 1, r * 0.44, pressed ? '#ffffff' : 'rgba(236,247,255,0.94)', '900');
       } else if (b.kind === 'skill') {
-        const sk = c.skills[b.idx];
+        const sk = b.idx === -1 ? c.ranged : c.skills[b.idx];
         if (!sk) continue;
         const cd = p.cds[sk.id] || 0;
         const cdMax = sk.cd || 60;
@@ -495,7 +501,7 @@ function create(RZ, hooks) {
           fill: ready ? 'rgba(12,34,58,0.55)' : 'rgba(6,10,20,0.42)'
         });
         const nm = String(sk.name || '').slice(0, 4);
-        const caption = b.idx === 1 ? '↑技' : b.idx === 2 ? '↓技' : '技能';
+        const caption = ['远攻','↔技','↑技','↓技'][b.idx + 1];
         if (!cd) label(ctx, caption, x, y - 12, 23, ready ? '#fff' : '#bacada');
         if (ready) label(ctx, nm, x, y + 16, 17, '#deefff');
         if (cd > 0) {
