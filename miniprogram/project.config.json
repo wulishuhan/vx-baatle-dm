@@ -5,6 +5,22 @@
       {
         "type": "folder",
         "value": ".workbuddy"
+      },
+      {
+        "type": "file",
+        "value": "assets/portrait_rengai.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/portrait_rin.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/portrait_yalan.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/portrait_zero.webp"
       }
     ],
     "include": []

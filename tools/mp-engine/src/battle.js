@@ -285,7 +285,7 @@ window.RZ = window.RZ || {};
         this.tips = [
           '上挑（↑+攻击）命中后按住 ↑ 跳跃取消，接空中追击',
           '被击飞时按跳跃可空中受身 · 空中 ↓+攻击 下劈把敌人砸落弹地',
-          (RZ.MP || RZ.TOUCH) ? '下拉 + 奥义爆气 · 下拉 + 援护换人 · 贴身向前 + 重击投技' : '气过半按 O 爆气觉醒 · 贴身按住朝向 + 重击 = 投技（无视防御）',
+          (RZ.MP || RZ.TOUCH) ? '下拉 + 奥义爆气 · 下拉 + 援护换人 · 贴身向前 + 重击投技' : '满 50 气按 B 爆气觉醒 · 贴身按住朝向 + 重击 = 投技（无视防御）',
           '打断对手起手触发「破招」· 收招末段可提前预输入下一招衔接'
         ];
       }
@@ -465,11 +465,11 @@ window.RZ = window.RZ || {};
       this.pillars.length = 0;
       const e = RZ.makeEnemy('wisp');
       e.stats = Object.assign({}, e.stats, { hp: 99999, def: 1, atk: 0, weight: 1 });
-      const f = new RZ.Fighter(e, false, 900, -1, this, { hpMul: 1 });
+      // 站在普攻与上挑可及范围内，避免首次练习原地挥空。
+      const f = new RZ.Fighter(e, false, this.player.x + 110, -1, this, { hpMul: 1 });
       f.maxHp = 99999;
       f.hp = 99999;
       f.trialDummy = true;
-      f.x = 900;
       f.y = RZ.GROUND_Y;
       f.onGround = true;
       f.state = 'idle';
@@ -585,7 +585,8 @@ window.RZ = window.RZ || {};
       }
       if (this.hitstop > 0) {
         this.hitstop--;
-        this.updateCamera();
+        // 接触点固定到停顿结束，只让冲击特效和短震动继续。
+        if (this.koFlash > 0) this.updateCamera();
         if (FX && FX.update) FX.update();
         return;
       }
@@ -593,7 +594,6 @@ window.RZ = window.RZ || {};
       if (this.slowMo > 0) { this.slowMo--; dt = 0.34; }
       this.slowAcc += dt;
       if (this.slowAcc < 1) {
-        this.time++;
         this.updateCamera();
         if (FX && FX.update) FX.update();
         return;
@@ -761,75 +761,64 @@ window.RZ = window.RZ || {};
     }
 
     updateCamera() {
-      const zFx = clamp(fxGet('getZoom', 1) || 1, 1, 1.45);
       const p = this.player;
-      const nearest = this.nearestEnemy(p);
-
-      // 《死神vs火影》式取景：常态拉远，把玩家与最近敌人一起框进画面；
-      // 两人越远镜头越拉远（0.88 → 0.68），贴身时略近但仍比旧版宽
-      const sep = nearest ? Math.hypot(nearest.x - p.x, (nearest.y - p.y) * 0.55) : 0;
-      const fit = clamp(1 - sep * 0.00021, 0.68, 0.88);
-
-      // 事件推近：奥义 / 高连击 / KO / 胜利，以倍率叠在基础取景上（不再把基准硬抬回 1）
-      let evt = Math.max(1, this.ultZoomTarget || 1);
-      if (this.combo && this.combo.count >= 5 && this.combo.owner === p) {
-        evt = Math.max(evt, 1 + Math.min(0.05, (this.combo.count - 4) * 0.006));
-      }
-      if (this.koFlash > 0 || this.state === 'defeat') evt = Math.max(evt, this.koZoomTarget || 1.16);
-      if (this.state === 'victory') evt = Math.max(evt, 1.05);
-      const padX = Math.max(0, this.viewPadX || 0);
-      // 宽屏手机：两侧多出视野后（横向视野更大），略微抬高缩放避免整关一览无余、镜头失去跟随感
-      const wideK = 1 + (padX / W) * 0.55;
-      const target = clamp(fit * evt * wideK, 0.64, 1.10);
-      this.camZoomTarget = target;
-      // 推近快、拉远缓：命中/奥义推近有冲劲，平时跟随与拉远保持顺滑不晃眼
-      const zoomK = target > this.camZoom ? 0.13 : 0.06;
-      this.camZoom += (target - this.camZoom) * zoomK;
-      if (Math.abs(target - this.camZoom) < 0.0006) this.camZoom = target;
-
-      // 镜头位移与绘制共用同一帧的倍率，限制特写时双方出画。
-      const width = W + padX * 2;
-      const left = nearest ? Math.min(p.x, nearest.x) : p.x;
-      const right = nearest ? Math.max(p.x, nearest.x) : p.x;
-      const margin = 106;
-      const head = f => RZ.GROUND_Y - f.y + 112 * f.scale + 12;
-      const height = Math.max(head(p), nearest ? head(nearest) : 0, 1);
-      const limit = Math.min(width / (right - left + margin * 2), (RZ.GROUND_Y - 116) / height);
-      this.viewZoom = clamp(Math.min(this.camZoom * zFx, limit), 0.55, 1.45);
+      const pad = Math.max(0, this.viewPadX || 0);
+      const width = W + pad * 2;
+      // 同一套连招锁定交手对象，避免杂兵穿过时切换焦点。
+      const combo = this.combo;
+      const engaged = combo && combo.life > 70 &&
+        (combo.owner === p ? combo.target : combo.target === p ? combo.owner : null);
+      let other = engaged && engaged.alive && !engaged.isAssist ? engaged : this.nearestEnemy(p);
+      if (this.duel) other = this.enemies[0];
+      const left = other ? Math.min(p.x, other.x) : p.x;
+      const right = other ? Math.max(p.x, other.x) : p.x;
+      const distance = right - left;
+      // 近身留出稳定区，中远距离平滑拉开。普通命中的反馈交给短促位移。
+      const u = clamp((distance - 250) / 1040, 0, 1);
+      const base = .90 - .23 * u * u * (3 - 2 * u) + pad / 2400;
+      const event = this.koFlash > 0 ? 1.13 : Math.min(1.1, this.ultZoomTarget || 1);
+      const gy = RZ.GROUND_Y;
+      const rise = f => Math.max(0, gy - f.y);
+      const head = f => rise(f) + 112 * f.scale + 12;
+      // 两人共同升空时向上跟拍。单人跳跃时仍保留地面和防守方。
+      const shared = other ? Math.min(rise(p), rise(other)) : 0;
+      const lift = clamp((shared - 36) * .72, 0, 164);
+      const prev = this.camLift || 0;
+      this.camLift = Math.min(prev + (lift - prev) * (lift > prev ? .19 : .105), 44 + shared * .85);
+      const height = Math.max(head(p), other ? head(other) : 0);
+      const limit = Math.min(width / (distance + 224), (gy + this.camLift - 119) / height);
+      const target = this.camZoomTarget = Math.min(base * event, limit);
+      // 防止急速位移出画，拉远快于推近。
+      this.camZoom += (target - this.camZoom) * (target < this.camZoom ? .18 : .065);
+      this.viewZoom = Math.min(this.camZoom, limit);
       const half = width / (2 * this.viewZoom);
-
-      // 水平取景：玩家与最近敌人的加权中点（两人都留在画面内，略偏向敌人）
-      let focus = p.x;
-      if (nearest) {
-        const w = (p.state === 'ult' || this.ultZoomTarget > 1) ? 0.48 : 0.42;
-        focus = p.x * (1 - w) + nearest.x * w;
+      let focus = (left + right) / 2;
+      const velocity = (p.vx + (other ? other.vx : 0)) / 2;
+      focus += clamp(velocity * 3, -28, 28);
+      if (this.koFocusT > 0 && this.koFocusX != null)
+        focus += (this.koFocusX - focus) * Math.min(.32, this.koFocusT / 80);
+      // 按键布局变化后，近战镜头为最靠左的操作键及角色脚下留空。
+      const mobile = this.game.touch && (!this.duel || this.duel.cpu);
+      const shift = this.game.pad ? this.game.pad() : (this.game.buttonPad == null ? Math.min(pad, 110) : this.game.buttonPad);
+      const spare = Math.max(0, pad - shift);
+      const inset = Math.max(556, this.game.controls && this.game.controls.rightInset || 0);
+      const rightRoom = mobile ? (inset + spare) / this.viewZoom : 0;
+      const leftRoom = mobile ? (340 + spare) / this.viewZoom : 0;
+      if (mobile) {
+        const bias = clamp((rightRoom - leftRoom) / 2, 0, half - 106);
+        const safe = Math.max(0, half - distance / 2 - 106);
+        const shiftRight = Math.min(safe, Math.max(bias, rightRoom - half + distance/2 + 22));
+        focus += shiftRight;
       }
-      // KO 瞬间镜头短暂偏向被击倒者
-      if (this.koFocusT > 0 && this.koFocusX != null) {
-        const k = Math.min(1, this.koFocusT / 28) * 0.5;
-        focus = focus * (1 - k) + this.koFocusX * k;
-      }
-      // 朝向前瞻：向面朝方向多留一点视野，贴边时也能看清前方
-      const lunge = p.state === 'run' ? 40 : (p.state === 'attack' || p.state === 'skill' ? 26 : 16);
-      focus += (p.facing || 1) * lunge;
-      focus = clamp(focus, half, Math.max(half, this.stageW - half));
-
-      // 死区 + 自适应平滑：焦点小幅移动时镜头不动（不抖），大幅移动时跟得更紧
-      if (this.camCX == null) this.camCX = focus;
       const dx = focus - this.camCX;
-      const dead = 18;
-      let want = this.camCX;
-      if (Math.abs(dx) > dead) want = focus - (dx > 0 ? dead : -dead);
-      const k = clamp(0.07 + Math.abs(dx) * 0.0005, 0.07, 0.17);
-      this.camCX += (want - this.camCX) * k;
-
-      // 世界镜头：cx 为画面中心的世界坐标；视野比关卡还宽时居中显示整个关卡
-      const span = half * 2;
-      let cx;
-      if (span >= this.stageW) cx = this.stageW / 2;
-      else cx = clamp(this.camCX, half, this.stageW - half);
-      cx = clamp(cx, right + margin - half, left - margin + half);
-      this.camX = cx - half;
+      if (Math.abs(dx) > 22)
+        this.camCX += (dx - Math.sign(dx) * 22) * clamp(.085 + Math.abs(dx) / 2400, .085, .22);
+      // 横屏近战给双手留白，边界线随舞台移动。拉开距离后逐渐收回留白。
+      const edgeL = Math.min(half - leftRoom, this.stageW / 2);
+      const edgeR = Math.max(this.stageW - half + rightRoom, this.stageW / 2);
+      const center = clamp(this.camCX, edgeL, edgeR);
+      this.camCX = clamp(center, right + 106 - half, left - 106 + half);
+      this.camX = this.camCX - half;
     }
 
     updateProjectiles() {
@@ -964,9 +953,12 @@ window.RZ = window.RZ || {};
 
       // ---- 背景层：以地面线为锚点缩放（拉远时背景不缩小，始终铺满不露边）；
       //      宽屏手机两侧多出的视野同样铺满 ----
-      const bz = Math.max(1, z) * Math.max(1, vw / W);
+      const lift = this.camLift || 0;
+      const bz = Math.max(1.04 + lift / GY, (vw + 48) / W, z);
+      sh.x = clamp(sh.x, -12, 12);
+      sh.y = clamp(sh.y, -8, 8);
       ctx.save();
-      ctx.translate(W / 2 + sh.x, GY + sh.y);
+      ctx.translate(W / 2 + sh.x * .4, GY + lift + sh.y * .4);
       ctx.scale(bz, bz);
       ctx.translate(-W / 2, -GY);
       Art.drawBackground(ctx, theme, this.camX, this.stageW, t, W, H);
@@ -989,7 +981,8 @@ window.RZ = window.RZ || {};
 
       // 统一世界镜头变换：以地面线为锚点缩放，拉远时角色脚底仍踩在背景地面线上
       ctx.save();
-      ctx.translate(sh.x, GY + sh.y);
+      // camX 对应整张画布的左沿，当前原点却已在 16:9 安全区左沿。
+      ctx.translate(sh.x - padX, GY + lift + sh.y);
       ctx.scale(z, z);
       ctx.translate(-this.camX, -GY);
 
@@ -1042,7 +1035,7 @@ window.RZ = window.RZ || {};
         const sq = (f.hitSquash > 0 && f.hitSquashMax > 0) ? f.hitSquash / f.hitSquashMax : 0;
         if (sq > 0) {
           // 受击挤压：以脚底为原点短暂压扁并纵向拉长，e 二次方衰减回弹
-          const e = sq * sq;
+          const e = sq * sq * (f.hitGrade >= 3 ? 1 : f.hitGrade === 2 ? .76 : .43);
           ctx.save();
           ctx.translate(f.x, f.y);
           ctx.scale(1 - 0.16 * e, 1 + 0.12 * e);
@@ -1055,6 +1048,24 @@ window.RZ = window.RZ || {};
       }
 
       if (this.duel) this.drawMarkers(ctx);
+      // 键盘玩家在角色脚下看受身和推防时机，触屏端直接高亮对应按钮。
+      if (!this.game.touch || (this.duel && !this.duel.cpu)) {
+        for (const f of units) {
+          if (!f.input || !f.alive) continue;
+          const tech = f.canAirTech() || (f.state === 'down' && f.stateFrame >= 6);
+          if (!tech && !f.canPush()) continue;
+          const key = f === this.player ? (tech ? (RZ.Input.classic ? 'K' : 'W') : 'L') : (tech ? '↑' : '9');
+          const y = Math.min(f.y + 12, RZ.GROUND_Y - 32);
+          ctx.save();
+          ctx.fillStyle = '#071526';
+          ctx.fillRect(f.x - 48, y, 96, 28);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#85ffec';
+          ctx.font = '900 18px "Microsoft YaHei",sans-serif';
+          ctx.fillText(key + (tech ? ' 受身' : ' 推防'), f.x, y + 21);
+          ctx.restore();
+        }
+      }
       for (const p of this.projectiles) Art.drawProjectile(ctx, p, t);
       if (FX && FX.drawLayer) FX.drawLayer(ctx, t, 'normal');
 
@@ -1115,57 +1126,14 @@ window.RZ = window.RZ || {};
 
     drawBounds(ctx, theme, t) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(255,77,141,0.38)';
-      ctx.shadowColor = '#ff4d8d'; ctx.shadowBlur = 18;
+      // 只在地面附近标出版边，避免竖线贯穿角色。
+      const glow = ctx.createLinearGradient(0, RZ.GROUND_Y-160, 0, RZ.GROUND_Y);
+      glow.addColorStop(0,'rgba(255,95,139,0)');
+      glow.addColorStop(1,'rgba(255,95,139,.72)');
+      ctx.strokeStyle = glow;
       ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, RZ.GROUND_Y); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(this.stageW, 0); ctx.lineTo(this.stageW, RZ.GROUND_Y); ctx.stroke();
-      ctx.restore();
-    }
-
-    /* ---------- 斜切血条 ---------- */
-    slantBar(ctx, x, y, w, h, ratio, col1, col2, delayRatio, lowFlash) {
-      const cut = Math.min(14, h * 0.7);
-      const path = (ww) => {
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + ww, y);
-        ctx.lineTo(x + ww - cut, y + h);
-        ctx.lineTo(x, y + h);
-        ctx.closePath();
-      };
-      ctx.save();
-      // 外框
-      ctx.fillStyle = 'rgba(4,7,16,0.92)';
-      path(w + 3); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.30)'; ctx.lineWidth = 1.4;
-      path(w + 3); ctx.stroke();
-      // 底槽
-      ctx.save(); path(w); ctx.clip();
-      ctx.fillStyle = '#232a3c'; ctx.fillRect(x, y, w, h);
-      // 延迟白条
-      if (delayRatio != null && delayRatio > ratio + 0.002) {
-        ctx.fillStyle = 'rgba(255,244,220,0.82)';
-        ctx.fillRect(x, y, w * clamp(delayRatio, 0, 1), h);
-      }
-      if (ratio > 0) {
-        const ww = w * clamp(ratio, 0, 1);
-        const g = ctx.createLinearGradient(x, y, x, y + h);
-        g.addColorStop(0, col2); g.addColorStop(0.45, col1); g.addColorStop(1, col1);
-        ctx.fillStyle = lowFlash && lowFlash % 2 === 0 ? '#ff3355' : g;
-        ctx.fillRect(x, y, ww, h);
-        ctx.fillStyle = 'rgba(255,255,255,0.30)';
-        ctx.fillRect(x, y, ww, h * 0.32);
-        ctx.fillStyle = 'rgba(0,0,0,0.22)';
-        ctx.fillRect(x, y + h - 3, ww, 3);
-      }
-      // 斜纹刻度
-      ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1;
-      for (let i = 1; i < 10; i++) {
-        const sx = x + w * i / 10;
-        ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx - cut * 0.6, y + h); ctx.stroke();
-      }
-      ctx.restore();
+      ctx.beginPath(); ctx.moveTo(0, RZ.GROUND_Y-160); ctx.lineTo(0, RZ.GROUND_Y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(this.stageW, RZ.GROUND_Y-160); ctx.lineTo(this.stageW, RZ.GROUND_Y); ctx.stroke();
       ctx.restore();
     }
 
@@ -1248,470 +1216,107 @@ window.RZ = window.RZ || {};
 
     /* ---------- HUD ---------- */
     drawHUD(ctx, t) {
-      const p = this.player;
-      const c = p.char;
-      const lowHp = p.hp < p.maxHp * 0.28;
-      const padX = Math.max(0, this.viewPadX || 0);
-      const vw = W + padX * 2;
       ctx.save();
-
-      // 奥义演出：画面只保留电影黑边横幅，隐藏常规 HUD（旧版黑边压住头像/血条与技能栏）
-      if (this.ultBanner) {
+      if (this.ultBanner && !this.finished) {
         this.drawUltBanner(ctx);
         this.drawKoText(ctx);
         ctx.restore();
         return;
       }
-
-      // 顶部暗幕（保证文字对比；宽屏向两侧铺满）
-      const tg = ctx.createLinearGradient(0, 0, 0, 158);
-      tg.addColorStop(0, 'rgba(4,6,15,0.92)');
-      tg.addColorStop(0.7, 'rgba(4,6,15,0.52)');
-      tg.addColorStop(1, 'rgba(4,6,15,0)');
-      ctx.fillStyle = tg; ctx.fillRect(-padX, 0, vw, 158);
-
-      // 玩家头像（斜切框）
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(22, 14); ctx.lineTo(104, 14); ctx.lineTo(94, 96); ctx.lineTo(22, 96);
-      ctx.closePath(); ctx.clip();
-      Art.drawPortrait(ctx, c, 18, 12, 88, 88, t, { selected: p.qi >= 100 });
-      ctx.restore();
-      ctx.strokeStyle = p.qi >= 100 ? '#ffd45c' : c.color;
-      ctx.lineWidth = p.qi >= 100 ? 2.6 : 2;
-      ctx.beginPath();
-      ctx.moveTo(22, 14); ctx.lineTo(104, 14); ctx.lineTo(94, 96); ctx.lineTo(22, 96);
-      ctx.closePath(); ctx.stroke();
-      if (lowHp) {
-        ctx.fillStyle = `rgba(255,40,70,${0.12 + Math.sin(t * 0.26) * 0.10})`;
-        ctx.fillRect(-padX, 0, vw, H);
-      }
-
-      // 名称
-      ctx.font = '900 20px "Segoe UI", "Microsoft YaHei", sans-serif';
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
-      ctx.fillText(c.name, 114, 34);
-      ctx.font = '700 10px "Segoe UI", sans-serif';
-      ctx.fillStyle = c.color;
-      ctx.fillText(c.en + '  /  ' + c.element, 114, 50);
-
-      // 玩家血条（延迟白条 + 低血红闪）
-      this.slantBar(ctx, 114, 58, 360, 20, p.hp / p.maxHp,
-        lowHp ? '#c1183c' : '#1687c6', lowHp ? '#ff6b81' : '#8beeff',
-        this.hudDelayHp / p.maxHp, lowHp ? this.hudLowFlash : 0);
-      ctx.font = '800 12px "Segoe UI", sans-serif';
-      ctx.fillStyle = lowHp ? '#ff8fa3' : '#d9f6ff';
-      ctx.fillText(Math.ceil(p.hp) + ' / ' + p.maxHp, 482, 74);
-
-      // 气槽（分段刻度 + 满气脉冲）
-      const qiFull = p.qi >= 100;
-      ctx.save();
-      if (qiFull) {
-        ctx.shadowColor = '#ffd45c';
-        ctx.shadowBlur = 10 + Math.sin(t * 0.22) * 8;
-      }
-      this.slantBar(ctx, 114, 84, 360, 11, p.qi / 100,
-        qiFull ? '#e8951c' : '#9a5c14', qiFull ? '#fff2a8' : '#ffd45c');
-      ctx.restore();
-      for (let i = 1; i < 5; i++) {
-        const sx = 114 + 360 * i / 5;
-        ctx.fillStyle = 'rgba(4,7,16,0.72)';
-        ctx.fillRect(sx, 84, 2, 11);
-      }
-      ctx.font = '800 11px "Segoe UI", sans-serif';
-      ctx.fillStyle = qiFull ? '#ffe680' : 'rgba(220,232,255,0.7)';
-      ctx.fillText('QI ' + Math.floor(p.qi), 482, 94);
-      // 防御槽（破防）：格挡消耗，磨空即破防硬直；脱手后自动回复（上限按角色被动，零为 125）
-      const ggMax = p.maxGuard ? p.maxGuard() : 100;
-      const ggv = p.guardGauge == null ? ggMax : p.guardGauge;
-      this.slantBar(ctx, 114, 99, 360, 4, ggv / ggMax,
-        ggv < ggMax * 0.34 ? '#9a3a22' : '#1c6f5e', ggv < ggMax * 0.34 ? '#ffb37a' : '#8ff0c0');
-      // 状态提示放在技能槽右侧的空白区（x 284 起），避免与技能图标重叠
-      if (p.awakenT > 0) {
-        // 觉醒进行中：显示剩余时间与进度条
-        const awp = p.char.awaken || {};
-        const left = (p.awakenT / 60).toFixed(1);
-        ctx.save();
-        ctx.font = '900 14px "Segoe UI", "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = awp.color || '#ffe066';
-        ctx.shadowColor = awp.aura || '#ffd35c'; ctx.shadowBlur = 12;
-        ctx.fillText('爆气 · ' + (awp.name || '觉醒'), 284, 121);
-        ctx.shadowBlur = 0;
-        ctx.font = '900 13px "Segoe UI", sans-serif';
-        ctx.fillStyle = '#ffe066';
-        ctx.textAlign = 'right';
-        ctx.fillText(left + 's', 468, 121);
-        ctx.textAlign = 'left';
-        const bw = 184, r = clamp(p.awakenT / (p.awakenMax || 600), 0, 1);
-        ctx.fillStyle = 'rgba(4,7,16,0.72)';
-        ctx.fillRect(284, 128, bw, 6);
-        ctx.fillStyle = awp.aura || '#ffd35c';
-        ctx.fillRect(284, 128, bw * r, 6);
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
-        ctx.fillRect(284, 128, bw * r, 2);
-        ctx.restore();
-      } else if (qiFull) {
-        ctx.save();
-        const pulse = 0.75 + Math.sin(t * 0.24) * 0.25;
-        ctx.globalAlpha = pulse;
-        ctx.font = '900 14px "Segoe UI", "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = '#ffe066';
-        ctx.shadowColor = '#ffd35c'; ctx.shadowBlur = 14;
-        ctx.fillText((RZ.MP || RZ.TOUCH) ? '★ 奥义就绪' : '★ 奥义就绪 [ I ]', 284, 121);
-        ctx.shadowBlur = 0; ctx.globalAlpha = 0.82;
-        ctx.font = '800 12px "Segoe UI", "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = 'rgba(255,224,102,0.9)';
-        ctx.fillText((RZ.MP || RZ.TOUCH) ? '↓ + 奥义  爆气' : '爆气觉醒 [ O ]', 284, 140);
-        ctx.restore();
-      } else if (p.qi >= (RZ.AWAKEN_COST || 50)) {
-        ctx.save();
-        ctx.font = '800 13px "Segoe UI", "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = 'rgba(255,224,102,0.88)';
-        ctx.fillText((RZ.MP || RZ.TOUCH) ? '↓ + 奥义  爆气' : '气过半 [ O ] 爆气觉醒', 284, 128);
-        ctx.restore();
-      }
-
-      // 技能图标（冷却倒数 / 耗气 / 高亮）
-      for (let i = 0; i < 3; i++) {
-        const sk = c.skills[i];
-        if (!sk) continue;
-        const sx = 24 + i * 62, sy = 106;
-        const cd = p.cds[sk.id] || 0;
-        const cost = p.skillCost ? p.skillCost(sk) : sk.cost;
-        const ready = p.qi >= cost && cd <= 0;
-        ctx.save();
-        ctx.fillStyle = ready ? 'rgba(22,40,66,0.94)' : 'rgba(16,20,32,0.82)';
-        ctx.fillRect(sx, sy, 56, 40);
-        if (ready) {
-          ctx.shadowColor = c.color; ctx.shadowBlur = 10;
-        }
-        ctx.strokeStyle = ready ? c.color : 'rgba(255,255,255,0.22)';
-        ctx.lineWidth = ready ? 2 : 1.2;
-        ctx.strokeRect(sx, sy, 56, 40);
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = ready ? '#ffffff' : 'rgba(255,255,255,0.42)';
-        ctx.font = '900 18px "Microsoft YaHei", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(sk.icon, sx + 28, sy + 24);
-        ctx.font = '800 10px "Segoe UI", sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillStyle = ready ? c.color : 'rgba(255,255,255,0.45)';
-        ctx.fillText(RZ.MP || RZ.TOUCH ? ['技','↑技','↓技'][i] : '[' + (i + 1) + ']', sx + 4, sy + 12);
-        ctx.fillStyle = ready ? '#ffe066' : 'rgba(255,255,255,0.45)';
-        ctx.textAlign = 'right';
-        ctx.fillText(cost + '气', sx + 52, sy + 12);
-        ctx.textAlign = 'left';
-        if (cd > 0) {
-          ctx.fillStyle = 'rgba(3,5,12,0.72)';
-          ctx.fillRect(sx, sy, 56, 40 * clamp(cd / sk.cd, 0, 1));
-          ctx.textAlign = 'center';
-          ctx.font = '900 17px "Segoe UI", sans-serif';
-          ctx.fillStyle = '#ffb4b4';
-          ctx.fillText((cd / 60).toFixed(1), sx + 28, sy + 34);
-          ctx.textAlign = 'left';
-        }
-        ctx.restore();
-      }
-
-      // 援护槽（队友头像 + 冷却；就绪时高亮，入场中显示「援护中」）
-      {
-        const ac = this.assistChar;
-        if (ac) {
-          const ax = 24 + 3 * 62, ay = 106;
-          const cd = this.assistCd || 0;
-          const cdMax = this.assistCdMax || 780;
-          const ready = cd <= 0 && !this.assist && p.alive;
-          ctx.save();
-          ctx.beginPath(); ctx.rect(ax, ay, 56, 40); ctx.clip();
-          Art.drawPortrait(ctx, ac, ax, ay + 2, 56, 40, t, { selected: ready });
-          ctx.restore();
-          ctx.fillStyle = ready ? 'rgba(12,34,58,0.22)' : 'rgba(6,10,20,0.58)';
-          ctx.fillRect(ax, ay, 56, 40);
-          ctx.save();
-          if (ready) { ctx.shadowColor = ac.color; ctx.shadowBlur = 10; }
-          ctx.strokeStyle = ready ? ac.color : 'rgba(255,255,255,0.22)';
-          ctx.lineWidth = ready ? 2 : 1.2;
-          ctx.strokeRect(ax, ay, 56, 40);
-          ctx.restore();
-          ctx.textAlign = 'left';
-          ctx.font = '800 10px "Segoe UI", "Microsoft YaHei", sans-serif';
-          ctx.fillStyle = ready ? '#ffe066' : 'rgba(255,255,255,0.5)';
-          ctx.fillText((RZ.MP || RZ.TOUCH) ? '援护' : '[H] 援护', ax + 4, ay + 12);
-          if (cd > 0) {
-            ctx.fillStyle = 'rgba(3,5,12,0.72)';
-            ctx.fillRect(ax, ay, 56, 40 * clamp(cd / cdMax, 0, 1));
-            ctx.textAlign = 'center';
-            ctx.font = '900 16px "Segoe UI", sans-serif';
-            ctx.fillStyle = '#ffb4b4';
-            ctx.fillText((cd / 60).toFixed(1), ax + 28, ay + 34);
-            ctx.textAlign = 'left';
-          } else if (this.assist) {
-            ctx.textAlign = 'center';
-            ctx.font = '800 10px "Segoe UI", "Microsoft YaHei", sans-serif';
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText('援护中', ax + 28, ay + 34);
-            ctx.textAlign = 'left';
+      const gold = '#ffcc60', blue = '#63e3f3', pink = '#ff7985';
+      const match = this.duel;
+      const touch = this.game.touch || RZ.MP;
+      const pad = this.viewPadX || 0;
+      const rect = (x,y,w,h,color) => { ctx.fillStyle=color; ctx.fillRect(x,y,w,h); };
+      const text = (str,x,y,size,color='#fff',align='center') => {
+        ctx.textAlign=align;
+        ctx.font='bold '+size+'px "Microsoft YaHei",sans-serif';
+        ctx.fillStyle=color;
+        ctx.fillText(String(str),x,y);
+      };
+      const grad = ctx.createLinearGradient(0,0,0,124);
+      grad.addColorStop(0,'rgba(4,8,18,.96)');
+      grad.addColorStop(.65,'rgba(4,8,18,.72)');
+      grad.addColorStop(1,'rgba(4,8,18,0)');
+      rect(-pad,0,W+2*pad,124,grad);
+      const p = this.player;
+      const boss = this.enemies.find(e => e.alive && e.char.boss);
+      const rival = match ? this.enemies[0] : boss || this.nearestEnemy(p);
+      const drawSide = (f,i) => {
+        if (!f) return;
+        const color = i ? pink : blue, dir = i ? -1 : 1;
+        const x = i ? 1250 : 30, align = i ? 'right' : 'left';
+        const tag = match ? this.names[i] : i ? (f.rage ? '二阶段' : '') : '';
+        text(f.char.name,x,33,24,'#fff',align);
+        if (tag) text(tag,x+dir*151,32,17,color,align);
+        const delayed = i ? f.hudDelayHp : this.hudDelayHp;
+        const bar = (y,w,h,ratio,tint,trail=0) => {
+          rect(x,y,dir*w,h,'#364052');
+          if (trail > ratio) rect(x,y,dir*w*clamp(trail,0,1),h,'#fff3ce');
+          rect(x,y,dir*w*clamp(ratio,0,1),h,tint);
+        };
+        bar(44,493,16,f.hp/f.maxHp,color,delayed/f.maxHp);
+        bar(64,493,3,f.guardGauge/f.maxGuard(),'#e4eef5');
+        if (match || !i) {
+          bar(78,186,8,f.qi/100,gold);
+          text(f.awakenT>0 ? '觉醒 '+Math.ceil(f.awakenT/60)+'s' : f.qi>=100 ? '奥义' : Math.floor(f.qi),x+dir*200,90,17,gold,align);
+          if (!touch && f.input) {
+            const keys = i ? ['5','6','−'] : RZ.Input.skillKeys ? RZ.Input.skillKeys() : ['Q','E','R'];
+            f.char.skills.forEach((sk,k)=>{
+              const cd = Math.ceil((f.cds[sk.id] || 0)/60);
+              text(cd ? cd+'s' : keys[k],x+dir*(365+50*k),91,16,cd || f.qi<f.skillCost(sk) ? '#92a0b2' : color);
+            });
           }
         }
-      }
-
-      // 换人 · 小队条（3 人头像 + 各自体力 + 当前出战高亮 + 下一位与冷却）
-      if (this.team && this.team.length > 1) {
-        const tx0 = 570, ty0 = 58, tw = 58, th = 44, tgap = 6;
-        ctx.save();
-        ctx.textAlign = 'left';
-        ctx.font = '800 10px "Segoe UI", "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = 'rgba(160,215,255,0.78)';
-        ctx.fillText((RZ.MP || RZ.TOUCH) ? '小队' : '小队 [T 换人]', tx0, ty0 - 6);
-        for (let i = 0; i < this.team.length; i++) {
-          const ch = this.team[i];
-          const x = tx0 + i * (tw + tgap), y = ty0;
-          const active = i === this.teamIdx;
-          const hp = this.teamHp[i] || 0;
-          const ratio = clamp(hp / Math.max(1, Math.round(ch.stats.hp)), 0, 1);
-          ctx.save();
-          ctx.beginPath(); ctx.rect(x, y, tw, th); ctx.clip();
-          Art.drawPortrait(ctx, ch, x, y, tw, th, t, { selected: active });
-          ctx.restore();
-          ctx.fillStyle = active ? 'rgba(10,24,44,0.12)' : (hp > 0 ? 'rgba(6,10,20,0.52)' : 'rgba(6,8,14,0.78)');
-          ctx.fillRect(x, y, tw, th);
-          // 体力细条
-          ctx.fillStyle = 'rgba(4,7,16,0.72)';
-          ctx.fillRect(x, y + th - 5, tw, 5);
-          ctx.fillStyle = hp <= 0 ? '#5a6072' : (ratio < 0.28 ? '#ff6b81' : (active ? '#8beeff' : '#7fbfe0'));
-          ctx.fillRect(x, y + th - 5, tw * (hp <= 0 ? 0 : ratio), 5);
-          ctx.save();
-          if (active) { ctx.shadowColor = ch.color; ctx.shadowBlur = 12; }
-          ctx.strokeStyle = active ? ch.color : (hp > 0 ? 'rgba(160,215,255,0.34)' : 'rgba(120,130,150,0.28)');
-          ctx.lineWidth = active ? 2.4 : 1.2;
-          ctx.strokeRect(x, y, tw, th);
-          ctx.restore();
-          if (active) {
-            ctx.fillStyle = ch.color;
-            ctx.fillRect(x, y, tw, 3);
-          }
-          if (hp <= 0) {
-            ctx.textAlign = 'center';
-            ctx.font = '900 14px "Segoe UI", sans-serif';
-            ctx.fillStyle = 'rgba(255,120,140,0.9)';
-            ctx.fillText('KO', x + tw / 2, y + th / 2 + 5);
-            ctx.textAlign = 'left';
-          } else if (!active) {
-            ctx.textAlign = 'right';
-            ctx.font = '800 9px "Segoe UI", "Microsoft YaHei", sans-serif';
-            ctx.fillStyle = 'rgba(210,232,255,0.72)';
-            ctx.fillText(String(ch.name).split('·').pop(), x + tw - 3, y + th - 8);
-            ctx.textAlign = 'left';
-          }
-          // 候补就绪小点：冷却完毕的队友右上角亮起
-          if (!active && hp > 0 && this.tagCd <= 0) {
-            ctx.fillStyle = '#ffe680';
-            ctx.beginPath(); ctx.arc(x + tw - 6, y + 7, 3, 0, Math.PI * 2); ctx.fill();
-          }
+        if (match) {
+          for(let k=0;k<2;k++) rect(x+dir*(450+k*25),21,dir*18,8,k<match.wins[i]?gold:'#536177');
+        } else if (i) {
+          text(Math.ceil(100*f.hp/f.maxHp)+'%',x-490,32,16,color,'left');
+        } else if (this.team && !this.trial) {
+          const team = this.team.filter((_,k)=>k!==this.teamIdx && this.teamHp[k]>0);
+          const reserve = team.map(ch=>ch.name.split('·').pop()).join('  ');
+          const cooldown = (label, cd) => cd > 0 ? '  '+label+Math.ceil(cd/RZ.FPS)+'s' : '';
+          if (reserve) text(reserve + cooldown('援',this.assistCd) + cooldown('换',this.tagCd),x+490,32,17,'#b9c8d9','right');
         }
-        // 换人冷却 / 状态文字
-        ctx.font = '800 11px "Segoe UI", "Microsoft YaHei", sans-serif';
-        if (this.tagCd > 0) {
-          ctx.fillStyle = 'rgba(200,220,250,0.72)';
-          ctx.fillText('换人冷却 ' + (this.tagCd / 60).toFixed(1) + 's', tx0 + 3 * (tw + tgap) + 6, ty0 + 22);
-        } else if (this.nextTeamChar()) {
-          ctx.fillStyle = 'rgba(255,230,128,0.9)';
-          ctx.fillText('可换人 ▸ ' + this.nextTeamChar().name.split('·').pop(), tx0 + 3 * (tw + tgap) + 6, ty0 + 22);
-        } else {
-          ctx.fillStyle = 'rgba(160,175,200,0.6)';
-          ctx.fillText('无候补', tx0 + 3 * (tw + tgap) + 6, ty0 + 22);
-        }
-        ctx.restore();
-      }
-
-      // 连段试炼目标面板（右上角）
+      };
+      drawSide(p,0);
       if (this.trialState) {
-        const items = RZ.TRIAL_ITEMS || [];
-        const px = W - 24 - 290, py = 26, pw = 290, lh = 22;
-        const ph = 34 + items.length * lh;
-        ctx.save();
-        ctx.fillStyle = 'rgba(6,12,26,0.72)';
-        ctx.fillRect(px, py, pw, ph);
-        ctx.strokeStyle = 'rgba(255,214,110,0.5)';
-        ctx.lineWidth = 1.4;
-        ctx.strokeRect(px, py, pw, ph);
-        ctx.textAlign = 'left';
-        ctx.font = '900 15px "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = '#ffe680';
-        ctx.fillText('连段试炼  ' + this.trialState.count + ' / ' + this.trialState.total, px + 14, py + 23);
-        ctx.font = '800 12px "Microsoft YaHei", sans-serif';
-        for (let i = 0; i < items.length; i++) {
-          const it = items[i];
-          const done = !!this.trialState.done[it.id];
-          const yy = py + 44 + i * lh;
-          ctx.fillStyle = done ? '#ffe680' : 'rgba(150,170,200,0.55)';
-          ctx.fillText(done ? '✔' : '○', px + 14, yy);
-          ctx.fillStyle = done ? '#fff6cf' : 'rgba(196,214,238,0.8)';
-          ctx.fillText(it.name, px + 34, yy);
-          if (done) {
-            ctx.fillStyle = 'rgba(255,230,128,0.28)';
-            ctx.fillRect(px + 8, yy - 15, pw - 16, 20);
-          }
-        }
-        ctx.restore();
-      }
-
-      // 敌人血条（连段试炼为木桩，不显示血条）
-      const alive = this.trial ? [] : this.enemies.filter(e => e.alive);
-      const boss = alive.find(e => e.char.boss);
-      if (boss) {
-        const bw = 500, bx = (W - bw) / 2;
-        ctx.textAlign = 'center';
-        ctx.font = '900 16px "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = boss.rage ? '#ff5c8a' : '#fff';
-        ctx.shadowColor = boss.rage ? '#ff4d8d' : 'transparent'; ctx.shadowBlur = boss.rage ? 14 : 0;
-        ctx.fillText((boss.rage ? '【二阶段 · 狂暴】 ' : 'BOSS  ') + boss.char.name, W / 2, 26);
-        ctx.shadowBlur = 0;
-        this.slantBar(ctx, bx, 34, bw, 18, boss.hp / boss.maxHp, '#a11642', '#ff6b9d',
-          (boss.hudDelayHp != null ? boss.hudDelayHp : boss.hp) / boss.maxHp);
-        // 半血狂暴刻度
-        ctx.fillStyle = 'rgba(255,255,255,0.85)';
-        ctx.fillRect(bx + bw * 0.5 - 1, 31, 2, 24);
-        ctx.textAlign = 'left';
+        const trial = this.trialState;
+        const next = RZ.TRIAL_ITEMS.find(item=>!trial.done[item.id]);
+        text('连段试炼',640,49,25,gold);
+        text('目标  '+trial.count+' / '+trial.total,1250,35,19,gold,'right');
+        text(next ? next.name : '全部达成',1250,71,22,'#fff','right');
       } else {
-        alive.slice(0, 3).forEach((e, i) => {
-          const ey = 18 + i * 38;
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(W - 24, ey); ctx.lineTo(W - 66, ey);
-          ctx.lineTo(W - 74, ey + 38); ctx.lineTo(W - 24, ey + 38);
-          ctx.closePath(); ctx.clip();
-          Art.drawPortrait(ctx, e.char, W - 76, ey, 54, 40, t, {});
-          ctx.restore();
-          ctx.strokeStyle = e.char.color; ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(W - 24, ey); ctx.lineTo(W - 66, ey);
-          ctx.lineTo(W - 74, ey + 38); ctx.lineTo(W - 24, ey + 38);
-          ctx.closePath(); ctx.stroke();
-          ctx.font = '800 12px "Microsoft YaHei", sans-serif';
-          ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
-          ctx.fillText(e.char.name, W - 82, ey + 13);
-          this.slantBar(ctx, W - 272, ey + 19, 188, 12, e.hp / e.maxHp, '#8c1e38', '#ff7070',
-            (e.hudDelayHp != null ? e.hudDelayHp : e.hp) / e.maxHp);
-          ctx.textAlign = 'left';
-        });
-      }
-
-      // 关卡 / 波次 / 计时
-      ctx.textAlign = 'center';
-      ctx.font = '800 12px "Segoe UI", "Microsoft YaHei", sans-serif';
-      ctx.fillStyle = 'rgba(230,240,255,0.78)';
-      if (boss) {
-        // Boss 关：居中的 BOSS 血条占用了顶部，本行靠右对齐，避免压到玩家 HP 数字
-        ctx.textAlign = 'right';
-        ctx.fillText('STAGE ' + this.stage.id + '  ' + this.stage.name +
-          '   ·   WAVE ' + (this.waveIndex + 1) + '/' + this.stage.waves.length +
-          '   ·   ' + Math.floor(this.time / 60) + 's' +
-          '   ·   SCORE ' + this.totalScore, W - 26, 74);
-      } else {
-        ctx.fillText('STAGE ' + this.stage.id + '  ' + this.stage.name +
-          '   ·   WAVE ' + (this.waveIndex + 1) + '/' + this.stage.waves.length +
-          '   ·   ' + Math.floor(this.time / 60) + 's' +
-          '   ·   SCORE ' + this.totalScore, W / 2, 126);
-      }
-      ctx.textAlign = 'left';
-
-      // 连击计数（弹跳缩放 + 颜色升级）
-      if (this.combo && this.combo.count >= 2) {
-        const n = this.combo.count;
-        const pop = 1 + Math.max(0, (this.combo.life - 86) / 86) * 0.45;
-        const col = n >= 15 ? '#ff5c8a' : n >= 10 ? '#ffd45c' : '#7ce9ff';
-        ctx.save();
-        ctx.translate(96, 312);
-        ctx.rotate(-0.06);
-        ctx.scale(pop, pop);
-        ctx.textAlign = 'center';
-        ctx.font = '900 72px "Segoe UI", sans-serif';
-        ctx.strokeStyle = '#070a12'; ctx.lineWidth = 8;
-        ctx.strokeText(String(n), 0, 0);
-        ctx.fillStyle = col;
-        ctx.shadowColor = col; ctx.shadowBlur = 20;
-        ctx.fillText(String(n), 0, 0);
-        ctx.shadowBlur = 0;
-        ctx.font = '900 19px "Segoe UI", sans-serif';
-        ctx.fillStyle = '#fff';
-        ctx.fillText(n >= 10 ? 'HITS  !!' : 'HITS', 0, 26);
-        if (this.combo.air) {
-          // 浮空追击标记：本套连段里至少一段是打在空中目标身上
-          ctx.font = '800 13px "Microsoft YaHei", sans-serif';
-          ctx.fillStyle = '#9fe8ff';
-          ctx.shadowColor = '#57d8ff'; ctx.shadowBlur = 10;
-          ctx.fillText('AERIAL · 浮空追击', 0, 46);
-          ctx.shadowBlur = 0;
-        }
-        ctx.restore();
-        ctx.textAlign = 'left';
-      }
-
-      // 底部操作提示条（小程序端由画布虚拟按键替代键盘，不绘制；Web 触屏模式不显示键位）
-      if (!RZ.MP && !RZ.TOUCH) {
-        ctx.fillStyle = 'rgba(4,6,14,0.70)';
-        ctx.fillRect(-padX, H - 34, vw, 34);
-        ctx.fillStyle = c.color;
-        ctx.fillRect(-padX, H - 34, vw, 2);
-        if (!RZ.TOUCH) {
-          ctx.font = '600 13px "Microsoft YaHei", sans-serif';
-          ctx.fillStyle = 'rgba(224,236,255,0.86)';
-          ctx.textAlign = 'center';
-          ctx.fillText('A/D 移动  W 跳/受身  S 蹲  J 轻  K 重  ↑+攻 上挑  ↓+攻 下段  朝向+K 前冲/投技  L 瞬步  U 防御  1/2/3 技能  O 爆气  I 奥义  H 援护  T 换人', W / 2, H - 11);
-          ctx.textAlign = 'left';
+        drawSide(rival,1);
+        if (match) {
+          text(Math.ceil(this.remaining/RZ.FPS),640,54,45,this.remaining<=600?pink:'#fff');
+          text('第 '+match.round+' 局',640,83,17,'#c8d2df');
+        } else {
+          text('第 '+this.stage.id+' 关',640,42,24);
+          text('第 '+Math.max(1,this.waveIndex+1)+' / '+this.stage.waves.length+' 波',640,72,17,'#c8d2df');
+          text('得分  '+this.totalScore,1250,91,17,'#c8d2df','right');
         }
       }
-
-      // 场景横幅（奥义演出期间让位给黑边横幅；高度按有无副标题自适应，副标题不再掉出横幅外）
-      if (this.banner && !this.ultBanner) {
-        const b = this.banner;
-        const a = clamp(Math.min(b.life / 25, (b.max - b.life) / 16), 0, 1);
-        const bh = b.small ? 88 : 120;
-        const by = b.small ? 222 : 238;
-        ctx.save();
-        ctx.globalAlpha = a;
-        ctx.fillStyle = 'rgba(5,8,18,0.84)';
-        ctx.fillRect(-padX, by, vw, bh);
-        ctx.fillStyle = c.color;
-        ctx.fillRect(-padX, by, vw, 3); ctx.fillRect(-padX, by + bh - 3, vw, 3);
-        ctx.textAlign = 'center';
-        ctx.font = b.small ? '900 30px "Microsoft YaHei", sans-serif' : '900 42px "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = '#fff'; ctx.shadowColor = c.color; ctx.shadowBlur = 16;
-        const ty = b.sub ? by + (b.small ? 42 : 64) : by + Math.round(bh / 2 + (b.small ? 11 : 15));
-        ctx.fillText(b.text, W / 2, ty);
-        if (b.sub) {
-          ctx.shadowBlur = 0;
-          ctx.font = '500 15px "Microsoft YaHei", sans-serif';
-          ctx.fillStyle = 'rgba(220,235,255,0.88)';
-          ctx.fillText(b.sub, W / 2, by + bh - 13);
+      if (this.combo && this.combo.count>1) {
+        const left = this.combo.owner===p;
+        text(this.combo.count+(this.combo.air ? ' 空连' : ' 连击'),left?34:1246,166,34,left?blue:pink,left?'left':'right');
+      }
+      if (match && (this.ready || this.finished) && !this.finishHold) {
+        const status = this.ready ? (this.ready>25?'第 '+match.round+' 局':'开战！') : this.verdict;
+        text(status,640,258,50,gold);
+        if (this.finished) text(match.wins.join('  :  '),640,306,30);
+      } else if (!this.dialogue && !match) {
+        const banner = this.banner && (!this.trial || this.trialState.all);
+        const message = banner ? this.banner.text : this.toast && this.toast.text;
+        if (message && (!this.combo || this.combo.life<65) && !(this.camLift>8)) {
+          const size = banner ? 26 : 18;
+          ctx.font = 'bold '+size+'px "Microsoft YaHei",sans-serif';
+          const w = Math.min(870,ctx.measureText(message).width+42);
+          rect(640-w/2,111,w,42,'rgba(6,12,24,.76)');
+          text(message,640,141,size,banner?gold:'#fff');
         }
-        ctx.restore();
-        ctx.textAlign = 'left';
       }
-
-      // 战斗提示条
-      if (this.toast) {
-        const a = clamp(Math.min(this.toast.life / 25, (this.toast.max - this.toast.life) / 8), 0, 1);
-        ctx.save();
-        ctx.globalAlpha = a;
-        ctx.font = '900 20px "Microsoft YaHei", sans-serif';
-        const tw = Math.max(400, Math.min(W - 60, (ctx.measureText(this.toast.text).width || 0) + 76));
-        ctx.fillStyle = 'rgba(10,6,18,0.86)';
-        ctx.fillRect(W / 2 - tw / 2, 148, tw, 40);
-        ctx.fillStyle = '#ff4d8d';
-        ctx.fillRect(W / 2 - tw / 2, 148, 5, 40);
-        ctx.fillRect(W / 2 + tw / 2 - 5, 148, 5, 40);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#ffd9e6';
-        ctx.fillText(this.toast.text, W / 2, 175);
-        ctx.restore();
-        ctx.textAlign = 'left';
-      }
-
-      // KO 大字
       this.drawKoText(ctx);
-
       ctx.restore();
     }
 

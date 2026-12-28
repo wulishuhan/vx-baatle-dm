@@ -164,6 +164,8 @@ def pack_anims(items, tmp):
         root = os.path.join(PACKS, pname)
         os.makedirs(os.path.join(root, 'anim'))
         os.makedirs(os.path.join(root, 'stub'))
+        with io.open(os.path.join(root, 'ready.js'), 'w', encoding='utf-8') as marker:
+            marker.write('module.exports = true;\n')
         for key, name, _ in cl:
             shutil.copyfile(os.path.join(tmp, name), os.path.join(root, 'anim', name))
             key_pack[key] = pname

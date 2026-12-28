@@ -11,8 +11,8 @@ function fixed1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
 function fixed2(n) { return (Math.round(n * 100) / 100).toFixed(2); }
 
 // 头像素材优先级：
-//   选人卡 / 援护：v3_face_<id> → 旧 portrait_<id>（主役）/ chibi_<id>（宿敌）→ chibi_<id>
-//   详情大图：v3_portrait_<id> → 旧 portrait_<id>（主役）/ chibi_<id>（宿敌）→ chibi_<id>
+//   选人卡 / 援护：v3_face_<id> → chibi_<id>
+//   详情大图：v3_portrait_<id> → chibi_<id>
 // 图片 binderror 时按 portraitFallback 链依次降级，避免新立绘未同步时白屏
 function facePath(c) {
   return '/assets/v3_face_' + c.id + '.webp';
@@ -23,8 +23,7 @@ function detailPath(c) {
 }
 
 function portraitFallback(c) {
-  if (c.face === 'chibi') return '/assets/chibi_' + c.id + '.webp';
-  return '/assets/portrait_' + c.id + '.webp|/assets/chibi_' + c.id + '.webp';
+  return '/assets/chibi_' + c.id + '.webp';
 }
 
 function buildRoster(RZ) {

@@ -12,7 +12,7 @@ window.RZ = window.RZ || {};
   const images = {};
   // 按解码后的 RGBA 体积限制强引用，避免多次换人后保留整套图集。
   const recent = new Map();
-  const budget = 192 * 1024 * 1024;
+
   let bytes = 0;
 
   // 给图集 URL 带上版本号，素材更新后浏览器不会继续用旧缓存
@@ -31,13 +31,8 @@ window.RZ = window.RZ || {};
     if (!m) return null;
     const size = m.fw * m.fh * m.rows * m.cols * 4;
     let img = images[key];
+    const budget = RZ.Perf ? RZ.Perf.cacheLimit : 192 * 1024 * 1024;
     if (!img) {
-      while (recent.size && bytes + size > budget) {
-        const oldest = recent.keys().next().value;
-        bytes -= recent.get(oldest);
-        recent.delete(oldest);
-        delete images[oldest];
-      }
       img = new Image();
       img.decoding = 'async';
       img.src = cacheUrl(m.src);
@@ -47,6 +42,12 @@ window.RZ = window.RZ || {};
     }
     recent.delete(key);
     recent.set(key, size);
+    while (recent.size > 1 && bytes > budget) {
+      const oldest = recent.keys().next().value;
+      bytes -= recent.get(oldest);
+      recent.delete(oldest);
+      delete images[oldest];
+    }
     if (!img.complete || !img.naturalWidth) return null;
     return { m, img, key };
   }
@@ -113,8 +114,9 @@ window.RZ = window.RZ || {};
     if (st === 'hit' || st === 'stun') {
       // 受击：3 帧内快速后仰到受击峰值并定格，硬直期间由 poseOf 叠加颤抖
       const peak = Math.min(Math.round(last * 0.62), Math.max(4, Math.round(last * 0.45)));
-      const top = Math.min(peak, Math.floor(fr * 2.6));
-      if (f.state === 'stun' && fr < 6) return { fi: Math.min(Math.round(last * 0.70), Math.floor(fr * 2.8)) };
+      // 顿帧锁在受击姿势而非待机首帧。
+      const top = Math.min(peak, Math.floor((fr + 1) * 2.6));
+      if (f.state === 'stun' && fr < 6) return { fi: Math.min(Math.round(last * 0.70), Math.floor((fr + 1) * 2.8)) };
       return { fi: top };
     }
     if (st === 'down' || st === 'ko') {
@@ -195,12 +197,12 @@ window.RZ = window.RZ || {};
       rot = -0.05; sx = 1.03; sy = 0.955; ox = -4;
       if ((f.guardFlash || 0) > 0) { rot -= 0.04; ox -= 3; }
     } else if (st === 'hit' || st === 'stun') {
-      const k = Math.min(1, fr / 14);
-      // 受击后仰 + 硬直期颤抖（长硬直时仍在发抖，读起来就是「被打懵了」）
-      const tremble = (f.stunTimer > 12 || st === 'stun') ? Math.sin(fr * 2.1 + uid) * 0.034 : Math.sin(fr * 1.7) * 0.05 * (1 - k);
-      rot = -0.25 * (1 - k * 0.55) + tremble;
-      sx = 1.045; sy = 0.955;
-      ox = -5 * (1 - k);
+      const force = Math.min(3, f.hitGrade || 1);
+      const recoil = Math.max(0, 1 - fr / (6 + force * 2));
+      const shake = st === 'stun' ? Math.sin(fr * 1.5 + uid) * .026 : 0;
+      rot = -.075 - (.065 + .055 * force) * recoil + shake;
+      sx = 1 + .035 * recoil; sy = 1 - .035 * recoil;
+      ox = -(3 + 3 * force) * recoil;
       if (f.onGround) oy = 1;
     } else if (st === 'down' || st === 'ko') {
       const k = Math.min(1, fr / 9);
@@ -215,6 +217,11 @@ window.RZ = window.RZ || {};
       if (fr < su) sw = -0.5 * (fr / Math.max(1, su));            // 起手蓄势（后仰）
       else if (fr < su + ac) sw = 1;                              // 有效帧前压
       else sw = Math.max(0, 1 - (fr - su - ac) / Math.max(1, rec)); // 收招回位
+      // 连招沿用上一击的前倾，前几帧过渡到下一招蓄势。
+      if (A.linked && fr < su) {
+        const carry = Math.max(0, 1 - fr / Math.min(4, su));
+        sw += (.8 - sw) * carry * carry;
+      }
       rot = sw * 0.125; ox = sw * 10; oy = -Math.abs(sw) * 3;
       sy = 1 + sw * 0.035; sx = 1 - sw * 0.02;
       const kind = A.kind || '';
@@ -334,7 +341,7 @@ window.RZ = window.RZ || {};
       if (ghost) {
         try { ctx.filter = 'brightness(0) saturate(100%)'; } catch (e) {}
       } else if (flash) {
-        try { ctx.filter = 'brightness(0) invert(1)'; } catch (e) {}
+        try { ctx.filter = 'brightness(1.42) saturate(0.78)'; } catch (e) {}
       }
       ctx.drawImage(c.img, sx, sy, m.fw, m.fh, -axBase, -ay, frameW, frameH);
       ctx.restore();
@@ -343,12 +350,12 @@ window.RZ = window.RZ || {};
     ctx.globalAlpha *= alpha;
     // 有效帧动态残影：沿出招方向横向拉伸的两层半透明叠影，补足 Q 版图集缺失的速度线
     if (smears) {
-      blit(-9, 1.12, 0.24, false);
-      blit(-19, 1.24, 0.12, false);
+      blit(-9, 1.12, 0.16, false);
+      if (!f.battle || !f.battle.hitstop) blit(-19, 1.24, 0.09, false);
     }
     blit(0, 1, 1, false);
     // 击出瞬间一次加法高光，让命中帧更「亮」
-    if (!ghost && !flash && r.impact) blit(0, 1.03, 0.22, true);
+    if (!ghost && !flash && r.impact) blit(0, 1.02, 0.10, true);
     ctx.restore();
     return true;
   }

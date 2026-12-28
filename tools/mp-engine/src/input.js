@@ -38,6 +38,7 @@ window.RZ = window.RZ || {};
   let frame = 0;
 
   const Input = {
+    pending: false,
     frame: () => frame,
     down: a => !!down[a],
     pressed: a => !!pressed[a],
@@ -49,7 +50,7 @@ window.RZ = window.RZ || {};
       if (ACTIONS.indexOf(action) < 0) return;
       if (on) {
         virtualOn[action] = true;
-        if (!down[action]) { pressed[action] = true; buffer[action] = frame; }
+        if (!down[action]) { Input.pending = true; pressed[action] = true; buffer[action] = frame; }
         down[action] = true;
       } else {
         virtualOn[action] = false;
@@ -57,10 +58,12 @@ window.RZ = window.RZ || {};
       }
     },
     endFrame: function () {
+      Input.pending = false;
       frame++;
       ACTIONS.forEach(a => { pressed[a] = false; released[a] = false; });
     },
     clear: function () {
+      Input.pending = false;
       ACTIONS.forEach(a => {
         down[a] = false;
         pressed[a] = false;

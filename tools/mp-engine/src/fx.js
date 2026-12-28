@@ -12,7 +12,9 @@ window.RZ = window.RZ || {};
   const lerp = (a, b, t) => a + (b - a) * t;
   const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
-  const MAX_PARTICLES = 600;
+  const tier = () => RZ.Perf ? RZ.Perf.tier : 0;
+  const particleLimit = () => tier() === 2 ? 72 : tier() === 1 ? 180 : 600;
+  const density = n => Math.ceil(n * (tier() === 2 ? .28 : tier() === 1 ? .58 : 1));
   const MAX_EFFECTS = 760;
   const PARTICLE_KINDS = { spark: 1, smoke: 1, crystal: 1, bolt: 1, ember: 1, debris: 1 };
   const isParticle = k => !!PARTICLE_KINDS[k];
@@ -22,7 +24,7 @@ window.RZ = window.RZ || {};
   let particleCount = 0;
 
   // 镜头状态
-  let shakeAmt = 0, shakeX = 0, shakeY = 0;
+  let shakeAmt = 0, shakeX = 0, shakeY = 0, pulse = 0;
   let dirX = 0, dirY = 0;
   let zoomTarget = 1, zoomCur = 1;
   let flashAlpha = 0, flashColor = '#ffffff';
@@ -74,11 +76,7 @@ window.RZ = window.RZ || {};
   }
 
   function pushParticle(e) {
-    if (particleCount >= MAX_PARTICLES) {
-      for (let i = 0; i < effects.length; i++) {
-        if (isParticle(effects[i].kind)) { effects.splice(i, 1); particleCount--; break; }
-      }
-    }
+    if (particleCount >= particleLimit()) return;
     FX.push(e);
   }
 
@@ -86,10 +84,11 @@ window.RZ = window.RZ || {};
      对外接口
      ============================================================ */
   const FX = {
+    get particleCount() { return particleCount; },
     clear: function () {
       effects.length = 0;
       particleCount = 0;
-      shakeAmt = shakeX = shakeY = dirX = dirY = 0;
+      pulse = shakeAmt = shakeX = shakeY = dirX = dirY = 0;
       zoomTarget = zoomCur = 1;
       flashAlpha = 0; flashColor = '#ffffff';
       speedPower = 0;
@@ -121,7 +120,7 @@ window.RZ = window.RZ || {};
       dirY += (dy || 0) / len * a;
       dirX = clamp(dirX, -26, 26);
       dirY = clamp(dirY, -26, 26);
-      shakeAmt = Math.max(shakeAmt, a * 0.35);
+      shakeAmt = Math.max(shakeAmt, a * .20);
     },
 
     getShake: function () { return { x: shakeX + dirX, y: shakeY + dirY }; },
@@ -150,7 +149,7 @@ window.RZ = window.RZ || {};
       const spd = opt.speed || 5;
       const spread = opt.spread || 1.6;
       const type = opt.type || 'spark';
-      const n = Math.min(count || 0, 90);
+      const n = Math.min(density(Math.min(count || 0, 90)), Math.max(0, particleLimit() - particleCount));
       for (let i = 0; i < n; i++) {
         const a = opt.angle != null
           ? opt.angle + (Math.random() - 0.5) * spread
@@ -195,11 +194,11 @@ window.RZ = window.RZ || {};
     },
 
     /* ---------- 多层命中冲击 ---------- */
-    impact: function (x, y, color, power) {
+    impact: function (x, y, color, power, angle) {
       const p = clamp(power || 1, 0.5, 3.5);
       color = color || '#ffffff';
       const rays = [];
-      const rayCount = Math.round(8 + p * 2 + Math.random() * 3);
+      const rayCount = Math.max(5, density(8 + p * 2 + Math.random() * 3));
       for (let i = 0; i < rayCount; i++) {
         rays.push({
           ang: (i / rayCount) * TAU + (Math.random() - 0.5) * 0.28,
@@ -209,7 +208,7 @@ window.RZ = window.RZ || {};
       }
       FX.push({
         kind: 'star', x, y, color, power: p, rays,
-        rot: Math.random() * 0.4, life: 9 + Math.round(p * 2), maxLife: 9 + Math.round(p * 2)
+        rot: angle == null ? Math.random() * .4 : angle, life: 9 + Math.round(p * 2), maxLife: 9 + Math.round(p * 2)
       });
 
       // 冲击气浪：椭圆形地面波 + 元素圆环
@@ -217,7 +216,7 @@ window.RZ = window.RZ || {};
       FX.push({ kind: 'ring', x, y, color: mixWhite(color, 0.65), r: 8 + p * 4, ry: 0.9, grow: 3.2 + p * 1.2, life: 11 + Math.round(p), maxLife: 11 + Math.round(p) });
 
       // 高速火花（带拖尾与重力）
-      const sparks = Math.round(10 + p * 7);
+      const sparks = density(10 + p * 7);
       for (let i = 0; i < sparks; i++) {
         const a = Math.random() * TAU;
         const s = (4.5 + Math.random() * 7.5) * (0.7 + p * 0.35);
@@ -226,14 +225,14 @@ window.RZ = window.RZ || {};
           11 + Math.random() * 14, { grav: 0.22, drag: 0.95, dragY: 0.98 }));
       }
       // 结晶/符文碎片
-      for (let i = 0; i < Math.round(3 + p * 2); i++) {
+      for (let i = 0; i < density(3 + p * 2); i++) {
         const a = Math.random() * TAU, s = 3 + Math.random() * 5 * p;
         pushParticle(makeParticle('crystal', x, y, Math.cos(a) * s, Math.sin(a) * s - 1,
           i % 2 ? mixWhite(color, 0.5) : color, 3 + Math.random() * 3, 18 + Math.random() * 12,
           { grav: 0.12, rot: Math.random() * TAU, spin: (Math.random() - 0.5) * 0.35, drag: 0.97 }));
       }
       // 烟尘
-      for (let i = 0; i < Math.round(3 + p * 2); i++) {
+      for (let i = 0; i < density(3 + p * 2); i++) {
         const a = Math.random() * TAU;
         pushParticle(makeParticle('smoke', x, y, Math.cos(a) * (1.4 + p * 0.5), Math.sin(a) * 1.1 - 0.5,
           color, 8 + Math.random() * 7, 18 + Math.random() * 12, { drag: 0.93, sizeGrow: 0.26 }));
@@ -246,9 +245,9 @@ window.RZ = window.RZ || {};
           { grav: -0.02, drag: 0.985, sway: Math.random() * TAU, swayAmp: 0.5 }));
       }
 
-      FX.shake(3.4 + p * 3.5);
+      FX.shake(Math.min(6, .55 + p * p * .4));
       FX.zoom(0.016 + p * 0.021);
-      FX.flash(0.09 + p * 0.07, mixWhite(color, 0.7));
+      FX.flash(Math.min(.32, .025 + p * .048), mixWhite(color, .55));
       if (p >= 1.8) FX.speedLines(0.28 + p * 0.16);
     },
 
@@ -346,7 +345,7 @@ window.RZ = window.RZ || {};
 
     /* ---------- 落地/冲刺烟尘 ---------- */
     dust: function (x, y, count) {
-      const n = clamp(count || 6, 1, 24);
+      const n = density(clamp(count || 6, 1, 24));
       for (let i = 0; i < n; i++) {
         const dir = i % 2 ? 1 : -1;
         const v = (0.8 + Math.random() * 2.8) * dir;
@@ -367,7 +366,8 @@ window.RZ = window.RZ || {};
        更新
        ============================================================ */
     update: function () {
-      for (let i = effects.length - 1; i >= 0; i--) {
+      let alive = 0;
+      for (let i = 0; i < effects.length; i++) {
         const e = effects[i];
         e.px = e.x; e.py = e.y;
         e.life--;
@@ -401,17 +401,18 @@ window.RZ = window.RZ || {};
 
         if (e.life <= 0) {
           if (isParticle(e.kind)) particleCount--;
-          effects.splice(i, 1);
-        }
+        } else effects[alive++] = e;
       }
+      effects.length = alive;
 
-      // 屏震衰减
+      // 方向冲击主导位移，余震按固定节拍衰减，避免连续命中时画面上下乱跳。
       if (shakeAmt > 0.15) {
-        shakeX = (Math.random() * 2 - 1) * shakeAmt;
-        shakeY = (Math.random() * 2 - 1) * shakeAmt;
-        shakeAmt *= 0.80;
-      } else { shakeAmt = 0; shakeX = shakeY = 0; }
-      dirX *= 0.76; dirY *= 0.76;
+        pulse = (pulse + 1) & 3;
+        shakeX = (pulse === 1 ? 1 : pulse === 3 ? -1 : 0) * shakeAmt;
+        shakeY = (pulse === 2 ? -.65 : pulse === 0 ? .65 : 0) * shakeAmt;
+        shakeAmt *= .67;
+      } else { pulse = shakeAmt = shakeX = shakeY = 0; }
+      dirX *= .63; dirY *= .63;
       if (Math.abs(dirX) < 0.08) dirX = 0;
       if (Math.abs(dirY) < 0.08) dirY = 0;
 
@@ -466,18 +467,19 @@ window.RZ = window.RZ || {};
 
       // 暗角：常驻轻微压边，高速/缩放时增强
       const vig = clamp(0.24 + speedPower * 0.12 + (zoomCur - 1) * 0.45, 0.15, 0.62);
-      const vg = ctx.createRadialGradient(cx, cy, diag * 0.42, cx, cy, diag * 1.12);
-      vg.addColorStop(0, 'rgba(0,0,0,0)');
-      vg.addColorStop(1, 'rgba(2,3,10,' + vig.toFixed(3) + ')');
-      ctx.fillStyle = vg;
-      ctx.fillRect(0, 0, W, H);
-
+      if (tier() < 2) {
+        const vg = ctx.createRadialGradient(cx, cy, diag * 0.42, cx, cy, diag * 1.12);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, 'rgba(2,3,10,' + vig.toFixed(3) + ')');
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, W, H);
+      }
       // 全屏径向速度线
       if (speedPower > 0.02) {
         ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
         const p = clamp(speedPower, 0, 1.6);
-        for (let i = 0; i < speedSeeds.length; i++) {
+        for (let i = 0; i < speedSeeds.length; i += 1 + tier()) {
           const s = speedSeeds[i];
           const phase = (s.off + t * (0.012 + p * 0.01)) % 1;
           const r0 = diag * (0.26 + phase * 0.52);
@@ -542,6 +544,13 @@ window.RZ = window.RZ || {};
 
   function drawSpark(ctx, e, a) {
     const vx = e.vx || 0, vy = e.vy || 0;
+    if (tier() === 2) {
+      ctx.globalAlpha *= a;
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = Math.max(1, e.size * a);
+      ctx.beginPath(); ctx.moveTo(e.x - vx * 2, e.y - vy * 2); ctx.lineTo(e.x, e.y); ctx.stroke();
+      return;
+    }
     const tx = e.x - vx * 1.7, ty = e.y - vy * 1.7;
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'round';
@@ -560,6 +569,12 @@ window.RZ = window.RZ || {};
 
   function drawSmoke(ctx, e, a) {
     const r = e.size * (0.65 + (1 - a) * 1.35);
+    if (tier() === 2) {
+      ctx.globalAlpha *= .17 * a;
+      ctx.fillStyle = e.color;
+      ctx.beginPath(); ctx.arc(e.x, e.y, r * .7, 0, TAU); ctx.fill();
+      return;
+    }
     const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
     g.addColorStop(0, rgba(e.color, a * 0.34));
     g.addColorStop(0.55, rgba(e.color, a * 0.14));
@@ -723,6 +738,19 @@ window.RZ = window.RZ || {};
     ctx.rotate(e.rot || 0);
     ctx.globalCompositeOperation = 'lighter';
 
+    // 重击在最初几帧沿打击方向拉出带暗边的楔形亮弧，浅色背景也能看清触点。
+    if (power >= 2 && p < .45) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha *= 1 - p / .45;
+      const length = (52 + 22 * power) * (.8 + grow);
+      ctx.beginPath(); ctx.moveTo(-length * .45, 0);
+      ctx.lineTo(0, -6 * a); ctx.lineTo(length, 0); ctx.lineTo(0, 6 * a); ctx.closePath();
+      ctx.strokeStyle = '#111936'; ctx.lineWidth = 6; ctx.stroke();
+      ctx.strokeStyle = e.color; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.restore();
+    }
     // 元素色放射速度线
     const rays = e.rays || [];
     for (let i = 0; i < rays.length; i++) {

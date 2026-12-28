@@ -18,6 +18,7 @@ window.RZ = window.RZ || {};
   let master = null, comp = null, sfxBus = null, bgmBus = null, revBus = null;
   let noiseBuf = null;
   let muted = false;
+  try { muted = localStorage.getItem('rz_wechat_muted') === '1'; } catch (_) {}
   let bgmTimer = null, bgmName = null, bgmStep = 0, nextStepTime = 0;
 
   /* ------------------ 引擎初始化（用户手势时 resume） ------------------ */
@@ -535,6 +536,19 @@ window.RZ = window.RZ || {};
      ============================================================ */
   const Audio = {
     init: ensure,
+    background() {
+      if (bgmTimer) clearInterval(bgmTimer);
+      bgmTimer = null;
+      if (ctx && ctx.suspend) {
+        try {
+          const task = ctx.suspend();
+          if (task && task.catch) task.catch(() => {});
+        } catch (_) {}
+      }
+    },
+    foreground() {
+      if (ctx && bgmName && !bgmTimer) this.setBgm(bgmName);
+    },
 
     play: function (name, opt) {
       if (muted) return;
@@ -566,6 +580,7 @@ window.RZ = window.RZ || {};
 
     toggleMute: function () {
       muted = !muted;
+      try { localStorage.setItem('rz_wechat_muted', muted ? '1' : '0'); } catch (_) {}
       if (ctx && master) {
         master.gain.cancelScheduledValues(ctx.currentTime);
         master.gain.setValueAtTime(master.gain.value, ctx.currentTime);

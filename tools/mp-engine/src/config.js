@@ -903,40 +903,43 @@ window.RZ = window.RZ || {};
   /* ------------------ 专属被动（每名刻印者常驻的角色特色） ------------------ */
   const PASSIVE_DEFS = {
     rin: {
-      id: 'rin_passive', name: '霜羽轻盈', desc: '空中伤害 +10% · 命中回气 +20%',
-      airDmg: 1.10, qiGain: 1.20
+      id: 'rin_passive', name: '霜羽轻盈', desc: '空中伤害 +10% · 命中回气 +20%', style: '空连滞空更久',
+      airLift: 2, airDmg: 1.10, qiGain: 1.20
     },
     rengai: {
-      id: 'rengai_passive', name: '熔核不屈', desc: '所受伤害 -8% · 技能与强化招式自带 4 帧霸体',
-      takenMul: 0.92, armor: 4
+      id: 'rengai_passive', name: '熔核不屈', desc: '所受伤害 -8% · 技能与强化招式自带 4 帧霸体', style: '空中重击砸落',
+      airSpike: true, takenMul: 0.92, armor: 4
     },
     yalan: {
-      id: 'yalan_passive', name: '蚀月回响', desc: '技能冷却 -15% · 技能耗气 -10%',
-      cdHaste: 1.18, costMul: 0.90
+      id: 'yalan_passive', name: '蚀月回响', desc: '技能冷却 -15% · 技能耗气 -10%', style: '空中技能命中回 6 气',
+      airRefund: 6, cdHaste: 1.18, costMul: 0.90
     },
     zero: {
-      id: 'zero_passive', name: '镇界之盾', desc: '防御槽上限 +25 · 格挡对防御槽的消耗 -35%',
-      guardMax: 25, guardDmg: 0.65
+      id: 'zero_passive', name: '镇界之盾', desc: '防御槽上限 +25 · 格挡对防御槽的消耗 -35%', style: '完防多 3 帧',
+      parryBonus: 3, guardMax: 25, guardDmg: 0.65
     },
     shade: {
-      id: 'shade_passive', name: '残影步', desc: '技能冷却推进 +15% · 命中回气 +15%',
-      cdHaste: 1.15, qiGain: 1.15
+      id: 'shade_passive', name: '残影步', desc: '技能冷却推进 +15% · 命中回气 +15%', style: '空中二击刷新瞬步',
+      dashReset: true, cdHaste: 1.15, qiGain: 1.15
     },
     forge: {
-      id: 'forge_passive', name: '熔炉不熄', desc: '所受伤害 -10% · 技能与强化招式自带 5 帧霸体',
-      takenMul: 0.90, armor: 5
+      id: 'forge_passive', name: '熔炉不熄', desc: '所受伤害 -10% · 技能与强化招式自带 5 帧霸体', style: '削防增强',
+      guardPressure: 1.35, takenMul: 0.90, armor: 5
     },
     moon: {
-      id: 'moon_passive', name: '月华流转', desc: '技能冷却推进 +20% · 技能耗气 -12%',
-      cdHaste: 1.20, costMul: 0.88
+      id: 'moon_passive', name: '月华流转', desc: '技能冷却推进 +20% · 技能耗气 -12%', style: '完防减 1 秒技能冷却',
+      parryHaste: 60, cdHaste: 1.20, costMul: 0.88
     },
     abyss: {
-      id: 'abyss_passive', name: '界主威压', desc: '技能冷却推进 +10% · 技能耗气 -10% · 命中回气 +10%',
-      cdHaste: 1.10, costMul: 0.90, qiGain: 1.10
+      id: 'abyss_passive', name: '界主威压', desc: '技能冷却推进 +10% · 技能耗气 -10% · 命中回气 +10%', style: '每三连击回 8 气',
+      chainQi: 8, cdHaste: 1.10, costMul: 0.90, qiGain: 1.10
     }
   };
   RZ.ROSTER.forEach(c => {
-    if (PASSIVE_DEFS[c.id]) c.passive = Object.assign({}, PASSIVE_DEFS[c.id]);
+    if (PASSIVE_DEFS[c.id]) {
+      c.passive = Object.assign({}, PASSIVE_DEFS[c.id]);
+      c.passive.desc = c.passive.style + ' · ' + c.passive.desc;
+    }
   });
 
   /* ------------------ 换人 · 协战（3 人小队 TAG） ------------------

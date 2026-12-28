@@ -19,17 +19,158 @@ function create(RZ, hooks) {
 
   // 动作在按下时确定，滑动摇杆不会把已按住的键改成另一招。
   const BTN = [
-    { act: 'assist', x: 1178, y: 359, r: 47, kind: 'assist' },
-    { act: 'ult', x: 939, y: 461, r: 49, kind: 'ult' },
-    { act: 'skill1', x: 1054, y: 479, r: 55, kind: 'skill', idx: 0 },
-    { act: 'heavy', x: 1178, y: 475, r: 52, kind: 'main', label: '重击' },
-    { act: 'guard', x: 841, y: 614, r: 52, kind: 'main', label: '防御' },
-    { act: 'dash', x: 953, y: 592, r: 49, kind: 'main', label: '瞬步' },
-    { act: 'up', x: 1058, y: 639, r: 52, kind: 'main', label: '跳跃' },
-    { act: 'light', x: 1188, y: 612, r: 68, kind: 'main', label: '攻击' },
+    { act: 'assist', x: 1100, y: 359, r: 49, kind: 'assist' },
+    { act: 'ult', x: 965, y: 391, r: 53, kind: 'ult' },
+    { act: 'skill1', x: 1060, y: 495, r: 61, kind: 'skill', idx: 0 },
+    { act: 'heavy', x: 1190, y: 452, r: 55, kind: 'main', label: '重击' },
+    { act: 'guard', x: 895, y: 650, r: 51, kind: 'main', label: '防御' },
+    { act: 'dash', x: 945, y: 544, r: 55, kind: 'main', label: '瞬步' },
+    { act: 'up', x: 1033, y: 632, r: 57, kind: 'main', label: '跳跃' },
+    { act: 'light', x: 1168, y: 596, r: 72, kind: 'main', label: '攻击' },
     // 暂停（不随 pad 偏移）
     { act: 'pause', x: 1242, y: 150, r: 22, kind: 'pause' }
   ];
+
+  // 位置按默认大小保存，缩放围绕右下角，避免跨屏比例变化时按钮漂移。
+  const base = BTN.slice(0, -1).map(b => ({...b}));
+  const names = { skill1:'技能', ult:'奥义', assist:'援护' };
+  const sliders = [
+    ['size','按键大小',85,112,100], ['opacity','不透明度',40,100,90],
+    ['speed','摇杆灵敏度',65,150,100], ['dead','中心死区',6,25,13]
+  ];
+  const storageKey = 'rz.touch.v1';
+  const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
+  let editing = false, drag = null, invalid = false, warning = '';
+  let settings, saved, rightInset;
+  function restore(data) {
+    settings = { positions: {} };
+    for (const [k,,lo,hi,def] of sliders) {
+      const v = data && data[k];
+      settings[k] = Number.isFinite(v) ? clamp(v,lo,hi) : def;
+    }
+    base.forEach((b,i) => {
+      const xy = data && data.positions && data.positions[b.act];
+      if (Array.isArray(xy) && xy.length===2 && xy.every(Number.isFinite))
+        settings.positions[b.act] = xy.slice();
+    });
+    layout();
+    if (overlap()) { settings.positions={}; layout(); }
+  }
+  function layout() {
+    const k = settings.size/100;
+    rightInset = 0;
+    base.forEach((src,i) => {
+      const b = BTN[i], xy = settings.positions[src.act];
+      b.r = src.r*k;
+      b.x = 1268 + ((xy ? xy[0] : src.x)-1268)*k;
+      b.y = 702 + ((xy ? xy[1] : src.y)-702)*k;
+      if (b.y+b.r >= 365) rightInset=Math.max(rightInset,1280-(b.x-b.r)+65);
+    });
+  }
+  function overlap() {
+    for (let i=0;i<base.length;i++) {
+      const a = BTN[i];
+      if (a.x-a.r<595 || a.x+a.r>1270 || a.y-a.r<208 || a.y+a.r>706) return true;
+      for (let j=0;j<i;j++) {
+        const b = BTN[j];
+        if (Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r+2) return true;
+      }
+    }
+    return false;
+  }
+  try { saved = JSON.parse(hooks.loadLayout && hooks.loadLayout(storageKey)); } catch (_) {}
+  restore(saved);
+  function edit(open, save) {
+    reset();
+    if (open) saved = JSON.parse(JSON.stringify(settings));
+    else if (!save) restore(saved);
+    else {
+      try { if (hooks.saveLayout) hooks.saveLayout(storageKey,JSON.stringify(settings)); }
+      catch (_) { warning='保存失败，请重试或取消'; return; }
+    }
+    editing = open;
+    drag = null; invalid = false; warning = '';
+    if (hooks.onEditor) hooks.onEditor(editing);
+  }
+  const actions = [[705,166,'恢复默认'],[897,141,'取消'],[1064,171,'保存']];
+  function editDown(id,x,y,pad) {
+    if (drag) return;
+    warning='';
+    if (y>=25 && y<=112) {
+      const i=actions.findIndex(([left,w])=>x>=left && x<=left+w);
+      if (i===0) restore(null);
+      if (i===1 || i===2) edit(false,i===2);
+      return;
+    }
+    const row=Math.round((y-231)/101);
+    if (sliders[row] && x>=230 && x<=560 && Math.abs(y-231-row*101)<44) {
+      drag={id,row}; editMove(id,x,y,pad); return;
+    }
+    const b=findHit(x,y,pad);
+    if (b && b.kind!=='pause') {
+      drag={id,b,dx:x-pad-b.x,dy:y-b.y,prev:settings.positions[b.act]};
+    }
+  }
+  function editMove(id,x,y,pad) {
+    if (!drag || drag.id!==id) return;
+    const b=drag.b;
+    if (!b) {
+      const [k,,lo,hi]=sliders[drag.row], old=settings[k];
+      settings[k]=Math.round(lo+(hi-lo)*clamp((x-263)/245,0,1));
+      if (k==='size') {
+        layout();
+        if (overlap()) {settings[k]=old; layout(); warning='已到布局边界';}
+        else warning='';
+      }
+    } else {
+      const k=settings.size/100;
+      settings.positions[b.act]=[
+        1268+(clamp(x-pad-drag.dx,596+b.r,1268-b.r)-1268)/k,
+        702+(clamp(y-drag.dy,209+b.r,702-b.r)-702)/k
+      ];
+      layout(); invalid=overlap();
+    }
+  }
+  function editUp(id,cancel) {
+    if (!drag || drag.id!==id) return;
+    if (drag.b && (invalid || cancel)) {
+      settings.positions[drag.b.act]=drag.prev;
+      layout();
+    }
+    drag=null; invalid=false;
+  }
+  function drawEditor(ctx,pad) {
+    ctx.save();
+    ctx.fillStyle='rgba(5,10,23,.86)'; ctx.fillRect(-300,0,1880,720);
+    ctx.textBaseline='middle'; ctx.textAlign='left';
+    label(ctx,'触控布局',64,70,43,'#fff');
+    label(ctx,'拖动右侧按键调整位置',64,145,26,'#aad6ef');
+    for (let i=0;i<sliders.length;i++) {
+      const [key,title,lo,hi]=sliders[i],y=231+i*101;
+      label(ctx,title,64,y,26,'#edf4ff');
+      const dx=245*(settings[key]-lo)/(hi-lo);
+      ctx.fillStyle='#33435a';ctx.fillRect(263,y-4,245,8);
+      ctx.fillStyle='#67e6ff';ctx.fillRect(263,y-4,dx,8);
+      circle(ctx,263+dx,y,15);ctx.fill();
+      label(ctx,settings[key]+(key==='dead'?'':'%'),542,y,23,'#a4eeff');
+    }
+    label(ctx,invalid?'按键重叠，松开后回到原位':warning || '中心死区越大，越不容易误触方向。',64,645,23,invalid || warning?'#ff9779':'#adbcd3');
+    ctx.textAlign='center';
+    actions.forEach(([x,w,str],i)=>{
+      ctx.fillStyle=i===2?'#ffdb79':'#21314a';ctx.fillRect(x,31,w,76);
+      label(ctx,str,x+w/2,69,26,i===2?'#10192b':'#fff');
+    });
+    for (let i=0;i<base.length;i++) {
+      const b=BTN[i],active=drag && drag.b===b;
+      ctx.globalAlpha=active?1:settings.opacity/100;
+      circle(ctx,b.x+pad,b.y,b.r);
+      ctx.fillStyle=active?'#305370':'#16253c';ctx.fill();
+      ctx.strokeStyle=active&&invalid?'#ff8265':active?'#ffda74':'#84d9ff';
+      ctx.lineWidth=active?5:2;ctx.stroke();
+      label(ctx,b.label||names[b.act],b.x+pad,b.y,Math.round(b.r*.46),'#fff');
+    }
+    ctx.restore();
+  }
 
   function resolve(b) {
     const stick = activeStick();
@@ -55,16 +196,18 @@ function create(RZ, hooks) {
   }
 
   function findHit(lx, ly, pad) {
+    let best=null, distance=Infinity;
     for (let i = 0; i < BTN.length; i++) {
       const b = BTN[i];
-      if ((b.act === 'assist' || b.act === 'tag') && hooks.isDuel && hooks.isDuel()) continue;
+      if (!editing && (b.act === 'assist' || b.act === 'tag') && hooks.isDuel && hooks.isDuel()) continue;
       const p = posOf(b, pad);
-      const extra = b.act === 'pause' ? 10 : 5;
+      const extra = b.act === 'pause' ? 15 : 9;
       const rr = b.r + extra;
       const dx = lx - p.x, dy = ly - p.y;
-      if (dx * dx + dy * dy <= rr * rr) return b;
+      const d = (dx*dx+dy*dy)/(rr*rr);
+      if (d<=1 && d<distance) { best=b; distance=d; }
     }
-    return null;
+    return best;
   }
 
   function hold(act) { if (RZ.Input && RZ.Input.virtual) RZ.Input.virtual(act, true); }
@@ -95,16 +238,20 @@ function create(RZ, hooks) {
     return lx < STICK_ZONE.x && ly > STICK_ZONE.y;
   }
 
-  // 由摇杆偏移推出方向：水平阈值 20，垂直阈值 26（垂直略大于水平，方便横向走位）
-  function stickDir(dx, dy) {
-    let h = null, v = null;
-    if (Math.abs(dx) >= 20) h = dx > 0 ? 'right' : 'left';
-    if (Math.abs(dy) >= 26 && Math.abs(dy) > Math.abs(dx) * 0.55) v = dy > 0 ? 'down' : 'aimUp';
+  // 中心死区与方向阈值分开。横向走位时，轻微偏斜不会误触上挑或下扫。
+  function stickDir(dx, dy, st) {
+    let h=null, v=null;
+    const gain=100/settings.speed;
+    const side=settings.dead+2*gain, vertical=settings.dead+10*gain;
+    if (Math.abs(dx)>=side*(st.h ? .68:1)) h=dx>0?'right':'left';
+    const same=st.v && (dy>0)===(st.v==='down');
+    if (Math.abs(dy)>=vertical*(same ? .7:1) && Math.abs(dy)>Math.abs(dx)*(same ? .44:.62))
+      v=dy>0?'down':'aimUp';
     return { h: h, v: v };
   }
 
   function applyStick(st) {
-    const a = stickDir(st.x - st.ox, st.y - st.oy);
+    const a = stickDir(st.x - st.ox, st.y - st.oy, st);
     if (a.h !== st.h) { if (st.h) drop(st.h); if (a.h) hold(a.h); st.h = a.h; }
     if (a.v !== st.v) { if (st.v) drop(st.v); if (a.v) hold(a.v); st.v = a.v; }
   }
@@ -124,6 +271,7 @@ function create(RZ, hooks) {
 
   /* ---------- 触摸入口（坐标为逻辑坐标） ---------- */
   function down(id, lx, ly, pad) {
+    if (editing) { editDown(id,lx,ly,pad||0); return true; }
     const b = findHit(lx, ly, pad);
     if (b) {
       if (b.act === 'pause') {
@@ -142,7 +290,8 @@ function create(RZ, hooks) {
     return false;
   }
 
-  function move(id, lx, ly) {
+  function move(id, lx, ly, pad) {
+    if (editing) return editMove(id,lx,ly,pad||0);
     const st = sticks[id];
     if (st) {
       st.x = lx;
@@ -151,12 +300,14 @@ function create(RZ, hooks) {
     }
   }
 
-  function up(id) {
+  function up(id, cancel) {
+    if (editing) return editUp(id,cancel);
     if (sticks[id]) { endStick(id); return; }
     detach(id);
   }
 
   function reset() {
+    if (drag) editUp(drag.id,true);
     Object.keys(sticks).forEach(function (id) { endStick(id); });
     Object.keys(pointers).forEach(function (id) { delete pointers[id]; });
     Object.keys(pressCount).forEach(function (a) { pressCount[a] = 0; drop(a); });
@@ -188,7 +339,7 @@ function create(RZ, hooks) {
 
     ctx.save();
     if (pressed) { ctx.translate(x, y); ctx.scale(0.93, 0.93); ctx.translate(-x, -y); }
-    if (glow && !dim) { ctx.shadowColor = border; ctx.shadowBlur = 16; }
+    if (glow && !dim && (!RZ.Perf || RZ.Perf.tier < 2)) { ctx.shadowColor = border; ctx.shadowBlur = 16; }
     circle(ctx, x, y, r);
     ctx.fillStyle = fill;
     ctx.fill();
@@ -209,10 +360,10 @@ function create(RZ, hooks) {
 
   // 未操作时的静态提示：左下角的虚拟方向盘轮廓
   function drawHintPad(ctx, t) {
-    const x = 150, y = 596;
+    const x = 150, y = 578;
     const pulse = 0.5 + 0.5 * Math.sin((t || 0) * 0.06);
     ctx.save();
-    ctx.globalAlpha = 0.42 + pulse * 0.12;
+    ctx.globalAlpha *= 0.5 + pulse * 0.12;
     circle(ctx, x, y, 66);
     ctx.fillStyle = 'rgba(8,18,36,0.34)';
     ctx.fill();
@@ -236,7 +387,7 @@ function create(RZ, hooks) {
     ctx.fillText('▶', x + 48, y + 1);
     ctx.fillText('▲', x, y - 48);
     ctx.fillText('▼', x, y + 48);
-    ctx.font = '700 15px "PingFang SC", sans-serif';
+    ctx.font = '700 19px "PingFang SC", sans-serif';
     ctx.fillStyle = 'rgba(210,232,255,0.9)';
     ctx.fillText('↑ 上挑   ↓ 下扫', x, y + 88);
     ctx.restore();
@@ -246,7 +397,7 @@ function create(RZ, hooks) {
   function drawStick(ctx, st) {
     const dx = st.x - st.ox, dy = st.y - st.oy;
     const len = Math.hypot(dx, dy);
-    const k = len > STICK_MAX ? STICK_MAX / len : 1;
+    const k = Math.min(settings.speed/100, STICK_MAX/Math.max(1,len));
     const kx = st.ox + dx * k, ky = st.oy + dy * k;
     ctx.save();
     // 底座
@@ -286,6 +437,7 @@ function create(RZ, hooks) {
   }
 
   function draw(ctx, battle, t, pad) {
+    if (editing) return drawEditor(ctx,pad||0);
     const p = battle && battle.player;
     if (!p || !p.char) return;
     pad = pad || 0;
@@ -294,32 +446,37 @@ function create(RZ, hooks) {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.globalAlpha = ko ? 0.35 : 1;
+    ctx.globalAlpha = ko ? 0.35 : settings.opacity/100;
 
     const st = activeStick();
     if (st) drawStick(ctx, st); else drawHintPad(ctx, t);
-    if (!battle.dialogue && !battle.ultBanner && !ko) {
-      const hint = st && st.v === 'aimUp' ? '↑ 攻击上挑   ·   技2'
-        : st && st.v === 'down' ? (battle.duel ? '↓ 下扫 / 下劈   ·   技3   ·   爆气' : '↓ 下扫 / 下劈   ·   技3   ·   爆气   ·   换人')
-        : '上推 / 下拉切换招式';
-      label(ctx, hint, 953 + pad, 372, 17, '#d2edff');
-    }
     const actors = [p].concat(battle.enemies || []);
     const zoom = battle.viewZoom || 1;
     for (let i = 0; i < BTN.length; i++) {
-      const b = resolve(BTN[i]);
-      if ((b.act === 'assist' || b.act === 'tag') && hooks.isDuel && hooks.isDuel()) continue;
+      // 按下后的招式与输入保持一致，松开摇杆只影响下一次出招。
+      let b = resolve(BTN[i]);
+      if (b.kind === 'skill') {
+        const locked = pressCount.skill2 ? 1 : pressCount.skill3 ? 2 : pressCount.skill1 ? 0 : -1;
+        if (locked >= 0 && b.idx !== locked)
+          b = Object.assign({}, b, { idx: locked, act: 'skill' + (locked + 1) });
+      }
+      if (!editing && (b.act === 'assist' || b.act === 'tag') && hooks.isDuel && hooks.isDuel()) continue;
       const p2 = posOf(b, pad);
       const x = p2.x, y = p2.y, r = b.r;
       const pressed = (pressCount[b.act] || 0) > 0;
 
-      const covers = actors.some(f => f.alive && Math.abs((f.x - battle.camX) * zoom - x) < r + 70 &&
-        Math.abs(612 + (f.y - 612 - 56 * f.scale) * zoom - y) < r + 90);
-      ctx.globalAlpha = ko ? 0.35 : covers && !pressed ? 0.48 : 1;
+      const covers = actors.some(f => f.alive && Math.abs((f.x - battle.camX) * zoom - (battle.viewPadX || 0) - x) < r + 70 &&
+        Math.abs(612 + (battle.camLift || 0) + (f.y - 612 - 56 * f.scale) * zoom - y) < r + 90);
+      ctx.globalAlpha = ko ? .35 : pressed || b.kind==='pause' ? 1 :
+        settings.opacity/100 * (covers ? .5 : 1);
       if (b.kind === 'main') {
-        drawButton(ctx, b, pad, { border: 'rgba(170,230,255,0.62)', fill: pressed ? null : 'rgba(10,26,48,0.42)' });
+        const tech = b.act === 'up' && (p.canAirTech() || (p.state === 'down' && p.stateFrame >= 6));
+        const push = b.act === 'dash' && p.canPush();
+        const cue = tech || push;
+        drawButton(ctx, b, pad, { glow: cue, border: cue ? '#83ffec' : 'rgba(170,230,255,0.62)',
+          fill: cue ? 'rgba(7,106,118,0.85)' : 'rgba(10,26,48,0.42)' });
         const attack = b.act === 'light' || b.act === 'heavy';
-        const name = attack && st && st.v === 'aimUp' && p.onGround ? '上挑'
+        const name = tech ? '受身' : push ? '推防' : attack && st && st.v === 'aimUp' && p.onGround ? '上挑'
           : attack && st && st.v === 'down' ? (p.onGround ? '下扫' : '下劈') : b.label;
         label(ctx, name, x, y + 1, r * 0.44, pressed ? '#ffffff' : 'rgba(236,247,255,0.94)', '900');
       } else if (b.kind === 'skill') {
@@ -337,7 +494,8 @@ function create(RZ, hooks) {
           fill: ready ? 'rgba(12,34,58,0.55)' : 'rgba(6,10,20,0.42)'
         });
         const nm = String(sk.name || '').slice(0, 4);
-        label(ctx, '技' + (b.idx + 1), x, y - 12, 23, ready ? '#fff' : '#bacada');
+        const caption = b.idx === 1 ? '↑技' : b.idx === 2 ? '↓技' : '技能';
+        if (!cd) label(ctx, caption, x, y - 12, 23, ready ? '#fff' : '#bacada');
         if (ready) label(ctx, nm, x, y + 16, 17, '#deefff');
         if (cd > 0) {
           const ratio = Math.max(0, Math.min(1, cd / cdMax));
@@ -349,7 +507,8 @@ function create(RZ, hooks) {
           ctx.fillStyle = 'rgba(2,4,10,0.66)';
           ctx.fill();
           ctx.restore();
-          label(ctx, (cd / 60).toFixed(1), x, y + 1, r * 0.5, '#ffc0c0', '900');
+          label(ctx, caption, x, y - 14, 20, '#c4cede');
+          label(ctx, (Math.ceil(cd / 6) / 10).toFixed(1), x, y + 13, 22, '#ffc0c0', '900');
         } else if (!enough) {
           label(ctx, cost + '气', x, y + r * 0.42, r * 0.36, 'rgba(255,170,180,0.92)', '800');
         }
@@ -466,6 +625,9 @@ function create(RZ, hooks) {
   }
 
   return {
+    edit,
+    get editing() { return editing; },
+    get rightInset() { return rightInset; },
     down: down,
     move: move,
     up: up,

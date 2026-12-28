@@ -1137,40 +1137,43 @@ window.RZ = window.RZ || {};
   /* ------------------ 专属被动（每名刻印者常驻的角色特色） ------------------ */
   const PASSIVE_DEFS = {
     rin: {
-      id: 'rin_passive', name: '霜羽轻盈', desc: '空中伤害 +10% · 命中回气 +20%',
-      airDmg: 1.10, qiGain: 1.20
+      id: 'rin_passive', name: '霜羽轻盈', desc: '空中伤害 +10% · 命中回气 +20%', style: '空连滞空更久',
+      airLift: 2, airDmg: 1.10, qiGain: 1.20
     },
     rengai: {
-      id: 'rengai_passive', name: '熔核不屈', desc: '所受伤害 -8% · 技能与强化招式自带 4 帧霸体',
-      takenMul: 0.92, armor: 4
+      id: 'rengai_passive', name: '熔核不屈', desc: '所受伤害 -8% · 技能与强化招式自带 4 帧霸体', style: '空中重击砸落',
+      airSpike: true, takenMul: 0.92, armor: 4
     },
     yalan: {
-      id: 'yalan_passive', name: '蚀月回响', desc: '技能冷却 -15% · 技能耗气 -10%',
-      cdHaste: 1.18, costMul: 0.90
+      id: 'yalan_passive', name: '蚀月回响', desc: '技能冷却 -15% · 技能耗气 -10%', style: '空中技能命中回 6 气',
+      airRefund: 6, cdHaste: 1.18, costMul: 0.90
     },
     zero: {
-      id: 'zero_passive', name: '镇界之盾', desc: '防御槽上限 +25 · 格挡对防御槽的消耗 -35%',
-      guardMax: 25, guardDmg: 0.65
+      id: 'zero_passive', name: '镇界之盾', desc: '防御槽上限 +25 · 格挡对防御槽的消耗 -35%', style: '完防多 3 帧',
+      parryBonus: 3, guardMax: 25, guardDmg: 0.65
     },
     shade: {
-      id: 'shade_passive', name: '残影步', desc: '技能冷却推进 +15% · 命中回气 +15%',
-      cdHaste: 1.15, qiGain: 1.15
+      id: 'shade_passive', name: '残影步', desc: '技能冷却推进 +15% · 命中回气 +15%', style: '空中二击刷新瞬步',
+      dashReset: true, cdHaste: 1.15, qiGain: 1.15
     },
     forge: {
-      id: 'forge_passive', name: '熔炉不熄', desc: '所受伤害 -10% · 技能与强化招式自带 5 帧霸体',
-      takenMul: 0.90, armor: 5
+      id: 'forge_passive', name: '熔炉不熄', desc: '所受伤害 -10% · 技能与强化招式自带 5 帧霸体', style: '削防增强',
+      guardPressure: 1.35, takenMul: 0.90, armor: 5
     },
     moon: {
-      id: 'moon_passive', name: '月华流转', desc: '技能冷却推进 +20% · 技能耗气 -12%',
-      cdHaste: 1.20, costMul: 0.88
+      id: 'moon_passive', name: '月华流转', desc: '技能冷却推进 +20% · 技能耗气 -12%', style: '完防减 1 秒技能冷却',
+      parryHaste: 60, cdHaste: 1.20, costMul: 0.88
     },
     abyss: {
-      id: 'abyss_passive', name: '界主威压', desc: '技能冷却推进 +10% · 技能耗气 -10% · 命中回气 +10%',
-      cdHaste: 1.10, costMul: 0.90, qiGain: 1.10
+      id: 'abyss_passive', name: '界主威压', desc: '技能冷却推进 +10% · 技能耗气 -10% · 命中回气 +10%', style: '每三连击回 8 气',
+      chainQi: 8, cdHaste: 1.10, costMul: 0.90, qiGain: 1.10
     }
   };
   RZ.ROSTER.forEach(c => {
-    if (PASSIVE_DEFS[c.id]) c.passive = Object.assign({}, PASSIVE_DEFS[c.id]);
+    if (PASSIVE_DEFS[c.id]) {
+      c.passive = Object.assign({}, PASSIVE_DEFS[c.id]);
+      c.passive.desc = c.passive.style + ' · ' + c.passive.desc;
+    }
   });
 
   /* ------------------ 换人 · 协战（3 人小队 TAG） ------------------
@@ -1269,7 +1272,7 @@ window.RZ = window.RZ || {};
   'use strict';
 
   const PATHS = {
-    // v3 新立绘（3:4 上半身裁切 / 透明全身格斗家；缺失时自动回退旧素材）
+    // 头像与半身立绘
     v3_face_rin:      'assets/v3_face_rin.webp',
     v3_face_rengai:   'assets/v3_face_rengai.webp',
     v3_face_yalan:    'assets/v3_face_yalan.webp',
@@ -1286,19 +1289,6 @@ window.RZ = window.RZ || {};
     v3_portrait_forge:  'assets/v3_portrait_forge.webp',
     v3_portrait_moon:   'assets/v3_portrait_moon.webp',
     v3_portrait_abyss:  'assets/v3_portrait_abyss.webp',
-    v3_full_rin:      'assets/v3_full_rin.webp',
-    v3_full_rengai:   'assets/v3_full_rengai.webp',
-    v3_full_yalan:    'assets/v3_full_yalan.webp',
-    v3_full_zero:     'assets/v3_full_zero.webp',
-    v3_full_shade:    'assets/v3_full_shade.webp',
-    v3_full_forge:    'assets/v3_full_forge.webp',
-    v3_full_moon:     'assets/v3_full_moon.webp',
-    v3_full_abyss:    'assets/v3_full_abyss.webp',
-    // 旧半身立绘（二级兜底）
-    portrait_rin:    'assets/portrait_rin.webp',
-    portrait_rengai: 'assets/portrait_rengai.webp',
-    portrait_yalan:  'assets/portrait_yalan.webp',
-    portrait_zero:   'assets/portrait_zero.webp',
     // 场景与标题
     bg_street:       'assets/bg_street.webp',
     bg_bell:         'assets/bg_bell.webp',
@@ -1320,46 +1310,41 @@ window.RZ = window.RZ || {};
     chibi_abyss:     'assets/chibi_abyss.webp'
   };
 
-  // Web 端静态资源缓存版本：从 js/assets.js?v=NN 自动读取；小程序包内不加查询串
-  let REV = '';
-  try {
-    const cur = typeof document !== 'undefined' && document.currentScript;
-    const m = cur && String(cur.src || '').match(/[?&]v=(\d+)/);
-    if (m) REV = '?v=' + m[1];
-  } catch (e) {}
-
   const images = {};
-  let loaded = 0;
-  const total = Object.keys(PATHS).length;
+
 
   const Assets = {
     PATHS,
     images,
     loaded: false,
-    get(key) { const img = images[key]; return img && img.complete && img.naturalWidth > 0 ? img : null; },
-    // 详情 / HUD：v3_portrait → 旧 portrait → chibi
-    portrait(id) { return this.get('v3_portrait_' + id) || this.get('portrait_' + id) || this.get('chibi_' + id); },
-    // 选人卡 / 援护头像：v3_face → 旧 portrait → chibi
-    face(id) { return this.get('v3_face_' + id) || this.get('portrait_' + id) || this.get('chibi_' + id); },
-    // 战斗静态兜底：v3_full → chibi
-    full(id) { return this.get('v3_full_' + id) || this.get('chibi_' + id); },
+    get(key) { const img = this.request(key); return img && img.complete && img.naturalWidth > 0 ? img : null; },
+    // 详情 / HUD：v3_portrait → chibi
+    portrait(id) { return this.get('v3_portrait_' + id) || this.get('chibi_' + id); },
+    // 选人卡 / 援护头像：v3_face → chibi
+    face(id) { return this.get('v3_face_' + id) || this.get('chibi_' + id); },
+    // 战斗静态兜底：chibi
+    full(id) { return this.get('chibi_' + id); },
     chibi(id) { return this.get('chibi_' + id); },
     bg(theme) { return this.get('bg_' + theme); },
     load(cb) {
-      let done = false;
+      // 首屏只等待标题画面，战斗资源由后续场景按需读取。
+      for (const key of Object.keys(images)) delete images[key];
+      this.loaded = false;
+      const img = this.request('title_key');
       const finish = () => {
-        loaded++;
-        if (!done && loaded >= total) { done = true; this.loaded = true; if (cb) cb(); }
+        if (images.title_key !== img || this.loaded) return;
+        this.loaded = true;
+        if (cb) cb();
       };
-      Object.keys(PATHS).forEach(key => {
-        const img = new Image();
-        img.onload = () => { images[key] = img; finish(); };
-        img.onerror = () => { if (images[key] === img) images[key] = null; finish(); };
-        images[key] = img;
-        const u = PATHS[key];
-        img.src = (window.RZ.__abs ? window.RZ.__abs(u) : u) + (window.RZ.MP ? '' : REV);
-      });
-      if (cb) setTimeout(() => { if (!this.loaded) cb(); }, 2500);
+      img.onload = img.onerror = finish;
+      if (img.complete && img.naturalWidth) finish();
+    },
+    request(key) {
+      if (!PATHS[key]) return null;
+      if (images[key]) return images[key];
+      const img = images[key] = new Image();
+      img.src = RZ.__abs(PATHS[key]);
+      return img;
     }
   };
 
@@ -1941,6 +1926,7 @@ window.RZ = window.RZ || {};
   let frame = 0;
 
   const Input = {
+    pending: false,
     frame: () => frame,
     down: a => !!down[a],
     pressed: a => !!pressed[a],
@@ -1952,7 +1938,7 @@ window.RZ = window.RZ || {};
       if (ACTIONS.indexOf(action) < 0) return;
       if (on) {
         virtualOn[action] = true;
-        if (!down[action]) { pressed[action] = true; buffer[action] = frame; }
+        if (!down[action]) { Input.pending = true; pressed[action] = true; buffer[action] = frame; }
         down[action] = true;
       } else {
         virtualOn[action] = false;
@@ -1960,10 +1946,12 @@ window.RZ = window.RZ || {};
       }
     },
     endFrame: function () {
+      Input.pending = false;
       frame++;
       ACTIONS.forEach(a => { pressed[a] = false; released[a] = false; });
     },
     clear: function () {
+      Input.pending = false;
       ACTIONS.forEach(a => {
         down[a] = false;
         pressed[a] = false;
@@ -1999,6 +1987,7 @@ window.RZ = window.RZ || {};
   let master = null, comp = null, sfxBus = null, bgmBus = null, revBus = null;
   let noiseBuf = null;
   let muted = false;
+  try { muted = localStorage.getItem('rz_wechat_muted') === '1'; } catch (_) {}
   let bgmTimer = null, bgmName = null, bgmStep = 0, nextStepTime = 0;
 
   /* ------------------ 引擎初始化（用户手势时 resume） ------------------ */
@@ -2516,6 +2505,19 @@ window.RZ = window.RZ || {};
      ============================================================ */
   const Audio = {
     init: ensure,
+    background() {
+      if (bgmTimer) clearInterval(bgmTimer);
+      bgmTimer = null;
+      if (ctx && ctx.suspend) {
+        try {
+          const task = ctx.suspend();
+          if (task && task.catch) task.catch(() => {});
+        } catch (_) {}
+      }
+    },
+    foreground() {
+      if (ctx && bgmName && !bgmTimer) this.setBgm(bgmName);
+    },
 
     play: function (name, opt) {
       if (muted) return;
@@ -2547,6 +2549,7 @@ window.RZ = window.RZ || {};
 
     toggleMute: function () {
       muted = !muted;
+      try { localStorage.setItem('rz_wechat_muted', muted ? '1' : '0'); } catch (_) {}
       if (ctx && master) {
         master.gain.cancelScheduledValues(ctx.currentTime);
         master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
@@ -2574,6 +2577,102 @@ window.RZ = window.RZ || {};
   RZ.Audio = Audio;
 })(window.RZ);
 
+/* ==================== src/../../../js/runtime.js ==================== */
+// 共用帧调度、画质与触觉反馈。画质只影响渲染，战斗始终使用固定步长。
+(function (RZ) {
+  'use strict';
+  const key = 'rz_feedback_v1';
+  let mobile = !!RZ.MP, weak = false;
+  try {
+    if (RZ.MP) {
+      const device = wx.getDeviceInfo();
+      weak = device.benchmarkLevel > 0 && device.benchmarkLevel <= 10;
+    } else {
+      mobile = matchMedia('(pointer: coarse)').matches || /Android/.test(navigator.userAgent);
+      weak = mobile && (navigator.deviceMemory <= 3 || navigator.hardwareConcurrency <= 4);
+    }
+  } catch (_) {}
+  let mode = 0, vibration = true;
+  try {
+    const v = JSON.parse(localStorage.getItem(key));
+    if (v) { mode = v.low ? 1 : 0; vibration = v.vibration !== false; }
+  } catch (_) {}
+  function save() {
+    try { localStorage.setItem(key, JSON.stringify({low:mode, vibration})); } catch (_) {}
+  }
+  const initial = weak ? 2 : mobile ? 1 : 0;
+  let tier = mode ? 2 : initial;
+  let elapsed = 0, frames = 0, slow = 0, fast = 0, lastPulse = -Infinity;
+  const P = RZ.Perf = {
+    get tier() { return tier; },
+    get scale() { return tier === 2 ? .75 : tier === 1 ? .875 : 1; },
+    get cacheLimit() { return (tier === 2 ? 64 : mobile || tier === 1 ? 96 : 192) * 1048576; },
+    get low() { return !!mode; },
+    get vibration() { return vibration; },
+    get supportsVibration() {
+      return RZ.MP ? typeof wx !== 'undefined' && !!wx.vibrateShort :
+        !!window.RiftMotor || typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && (mobile || RZ.TOUCH);
+    },
+    memoryWarning() {
+      tier = 2;
+      fast = slow = elapsed = frames = 0;
+      if (RZ.Anim && RZ.Anim.trim) RZ.Anim.trim(24 * 1048576);
+    },
+    toggleLow() {
+      mode = 1 - mode;
+      tier = mode ? 2 : initial;
+      frames = elapsed = slow = fast = 0;
+      save();
+    },
+    toggleVibration() {
+      vibration = !vibration;
+      save();
+      if (vibration) P.pulse('medium');
+    },
+    pulse(kind) {
+      if (!vibration || !P.supportsVibration) return;
+      const now = Date.now();
+      if (now - lastPulse < 75) return;
+      lastPulse = now;
+      try {
+        if (RZ.MP) RZ.__mp.vibrate(kind);
+        else {
+          const ms = kind === 'heavy' ? 35 : kind === 'medium' ? 18 : 9;
+          if (window.RiftMotor) window.RiftMotor.pulse(ms);
+          else navigator.vibrate(ms);
+        }
+      } catch (_) {}
+    },
+    sample(dt) {
+      if (mode || dt <= 0 || dt > 150) return;
+      elapsed += dt;
+      frames++;
+      if (elapsed < 750) return;
+      const mean = elapsed / frames;
+      elapsed = frames = 0;
+      slow = mean > 21 ? slow + 1 : 0;
+      fast = mean < 17.6 ? fast + 1 : 0;
+      if (slow >= 2 && tier < 2) { tier++; slow = fast = 0; }
+      if (fast >= 10 && tier > (weak ? 1 : 0)) { tier--; slow = fast = 0; }
+    },
+    // 新按键在下一次刷新可提前半个逻辑帧采样，负余额由后续帧偿还。
+    advance(game, dt, active) {
+      const step = 1000 / RZ.FPS;
+      if (active) P.sample(dt);
+      game.acc += Math.min(120, Math.max(0, dt || 0));
+      let n = 0;
+      const early = active && RZ.Input.pending && game.acc >= step / 2;
+      while (n < 4 && (game.acc + .0001 >= step || (!n && early))) {
+        game.acc -= step;
+        game.step();
+        n++;
+      }
+      if (game.acc > step * 4) game.acc = 0;
+      return n;
+    }
+  };
+})(window.RZ);
+
 /* ==================== src/fx.js ==================== */
 /* ============================================================
    界痕·零式 / RIFT ZERO — 特效系统 V2
@@ -2589,7 +2688,9 @@ window.RZ = window.RZ || {};
   const lerp = (a, b, t) => a + (b - a) * t;
   const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
-  const MAX_PARTICLES = 600;
+  const tier = () => RZ.Perf ? RZ.Perf.tier : 0;
+  const particleLimit = () => tier() === 2 ? 72 : tier() === 1 ? 180 : 600;
+  const density = n => Math.ceil(n * (tier() === 2 ? .28 : tier() === 1 ? .58 : 1));
   const MAX_EFFECTS = 760;
   const PARTICLE_KINDS = { spark: 1, smoke: 1, crystal: 1, bolt: 1, ember: 1, debris: 1 };
   const isParticle = k => !!PARTICLE_KINDS[k];
@@ -2599,7 +2700,7 @@ window.RZ = window.RZ || {};
   let particleCount = 0;
 
   // 镜头状态
-  let shakeAmt = 0, shakeX = 0, shakeY = 0;
+  let shakeAmt = 0, shakeX = 0, shakeY = 0, pulse = 0;
   let dirX = 0, dirY = 0;
   let zoomTarget = 1, zoomCur = 1;
   let flashAlpha = 0, flashColor = '#ffffff';
@@ -2651,11 +2752,7 @@ window.RZ = window.RZ || {};
   }
 
   function pushParticle(e) {
-    if (particleCount >= MAX_PARTICLES) {
-      for (let i = 0; i < effects.length; i++) {
-        if (isParticle(effects[i].kind)) { effects.splice(i, 1); particleCount--; break; }
-      }
-    }
+    if (particleCount >= particleLimit()) return;
     FX.push(e);
   }
 
@@ -2663,10 +2760,11 @@ window.RZ = window.RZ || {};
      对外接口
      ============================================================ */
   const FX = {
+    get particleCount() { return particleCount; },
     clear: function () {
       effects.length = 0;
       particleCount = 0;
-      shakeAmt = shakeX = shakeY = dirX = dirY = 0;
+      pulse = shakeAmt = shakeX = shakeY = dirX = dirY = 0;
       zoomTarget = zoomCur = 1;
       flashAlpha = 0; flashColor = '#ffffff';
       speedPower = 0;
@@ -2698,7 +2796,7 @@ window.RZ = window.RZ || {};
       dirY += (dy || 0) / len * a;
       dirX = clamp(dirX, -26, 26);
       dirY = clamp(dirY, -26, 26);
-      shakeAmt = Math.max(shakeAmt, a * 0.35);
+      shakeAmt = Math.max(shakeAmt, a * .20);
     },
 
     getShake: function () { return { x: shakeX + dirX, y: shakeY + dirY }; },
@@ -2727,7 +2825,7 @@ window.RZ = window.RZ || {};
       const spd = opt.speed || 5;
       const spread = opt.spread || 1.6;
       const type = opt.type || 'spark';
-      const n = Math.min(count || 0, 90);
+      const n = Math.min(density(Math.min(count || 0, 90)), Math.max(0, particleLimit() - particleCount));
       for (let i = 0; i < n; i++) {
         const a = opt.angle != null
           ? opt.angle + (Math.random() - 0.5) * spread
@@ -2772,11 +2870,11 @@ window.RZ = window.RZ || {};
     },
 
     /* ---------- 多层命中冲击 ---------- */
-    impact: function (x, y, color, power) {
+    impact: function (x, y, color, power, angle) {
       const p = clamp(power || 1, 0.5, 3.5);
       color = color || '#ffffff';
       const rays = [];
-      const rayCount = Math.round(8 + p * 2 + Math.random() * 3);
+      const rayCount = Math.max(5, density(8 + p * 2 + Math.random() * 3));
       for (let i = 0; i < rayCount; i++) {
         rays.push({
           ang: (i / rayCount) * TAU + (Math.random() - 0.5) * 0.28,
@@ -2786,7 +2884,7 @@ window.RZ = window.RZ || {};
       }
       FX.push({
         kind: 'star', x, y, color, power: p, rays,
-        rot: Math.random() * 0.4, life: 9 + Math.round(p * 2), maxLife: 9 + Math.round(p * 2)
+        rot: angle == null ? Math.random() * .4 : angle, life: 9 + Math.round(p * 2), maxLife: 9 + Math.round(p * 2)
       });
 
       // 冲击气浪：椭圆形地面波 + 元素圆环
@@ -2794,7 +2892,7 @@ window.RZ = window.RZ || {};
       FX.push({ kind: 'ring', x, y, color: mixWhite(color, 0.65), r: 8 + p * 4, ry: 0.9, grow: 3.2 + p * 1.2, life: 11 + Math.round(p), maxLife: 11 + Math.round(p) });
 
       // 高速火花（带拖尾与重力）
-      const sparks = Math.round(10 + p * 7);
+      const sparks = density(10 + p * 7);
       for (let i = 0; i < sparks; i++) {
         const a = Math.random() * TAU;
         const s = (4.5 + Math.random() * 7.5) * (0.7 + p * 0.35);
@@ -2803,14 +2901,14 @@ window.RZ = window.RZ || {};
           11 + Math.random() * 14, { grav: 0.22, drag: 0.95, dragY: 0.98 }));
       }
       // 结晶/符文碎片
-      for (let i = 0; i < Math.round(3 + p * 2); i++) {
+      for (let i = 0; i < density(3 + p * 2); i++) {
         const a = Math.random() * TAU, s = 3 + Math.random() * 5 * p;
         pushParticle(makeParticle('crystal', x, y, Math.cos(a) * s, Math.sin(a) * s - 1,
           i % 2 ? mixWhite(color, 0.5) : color, 3 + Math.random() * 3, 18 + Math.random() * 12,
           { grav: 0.12, rot: Math.random() * TAU, spin: (Math.random() - 0.5) * 0.35, drag: 0.97 }));
       }
       // 烟尘
-      for (let i = 0; i < Math.round(3 + p * 2); i++) {
+      for (let i = 0; i < density(3 + p * 2); i++) {
         const a = Math.random() * TAU;
         pushParticle(makeParticle('smoke', x, y, Math.cos(a) * (1.4 + p * 0.5), Math.sin(a) * 1.1 - 0.5,
           color, 8 + Math.random() * 7, 18 + Math.random() * 12, { drag: 0.93, sizeGrow: 0.26 }));
@@ -2823,9 +2921,9 @@ window.RZ = window.RZ || {};
           { grav: -0.02, drag: 0.985, sway: Math.random() * TAU, swayAmp: 0.5 }));
       }
 
-      FX.shake(3.4 + p * 3.5);
+      FX.shake(Math.min(6, .55 + p * p * .4));
       FX.zoom(0.016 + p * 0.021);
-      FX.flash(0.09 + p * 0.07, mixWhite(color, 0.7));
+      FX.flash(Math.min(.32, .025 + p * .048), mixWhite(color, .55));
       if (p >= 1.8) FX.speedLines(0.28 + p * 0.16);
     },
 
@@ -2923,7 +3021,7 @@ window.RZ = window.RZ || {};
 
     /* ---------- 落地/冲刺烟尘 ---------- */
     dust: function (x, y, count) {
-      const n = clamp(count || 6, 1, 24);
+      const n = density(clamp(count || 6, 1, 24));
       for (let i = 0; i < n; i++) {
         const dir = i % 2 ? 1 : -1;
         const v = (0.8 + Math.random() * 2.8) * dir;
@@ -2944,7 +3042,8 @@ window.RZ = window.RZ || {};
        更新
        ============================================================ */
     update: function () {
-      for (let i = effects.length - 1; i >= 0; i--) {
+      let alive = 0;
+      for (let i = 0; i < effects.length; i++) {
         const e = effects[i];
         e.px = e.x; e.py = e.y;
         e.life--;
@@ -2978,17 +3077,18 @@ window.RZ = window.RZ || {};
 
         if (e.life <= 0) {
           if (isParticle(e.kind)) particleCount--;
-          effects.splice(i, 1);
-        }
+        } else effects[alive++] = e;
       }
+      effects.length = alive;
 
-      // 屏震衰减
+      // 方向冲击主导位移，余震按固定节拍衰减，避免连续命中时画面上下乱跳。
       if (shakeAmt > 0.15) {
-        shakeX = (Math.random() * 2 - 1) * shakeAmt;
-        shakeY = (Math.random() * 2 - 1) * shakeAmt;
-        shakeAmt *= 0.80;
-      } else { shakeAmt = 0; shakeX = shakeY = 0; }
-      dirX *= 0.76; dirY *= 0.76;
+        pulse = (pulse + 1) & 3;
+        shakeX = (pulse === 1 ? 1 : pulse === 3 ? -1 : 0) * shakeAmt;
+        shakeY = (pulse === 2 ? -.65 : pulse === 0 ? .65 : 0) * shakeAmt;
+        shakeAmt *= .67;
+      } else { pulse = shakeAmt = shakeX = shakeY = 0; }
+      dirX *= .63; dirY *= .63;
       if (Math.abs(dirX) < 0.08) dirX = 0;
       if (Math.abs(dirY) < 0.08) dirY = 0;
 
@@ -3043,18 +3143,19 @@ window.RZ = window.RZ || {};
 
       // 暗角：常驻轻微压边，高速/缩放时增强
       const vig = clamp(0.24 + speedPower * 0.12 + (zoomCur - 1) * 0.45, 0.15, 0.62);
-      const vg = ctx.createRadialGradient(cx, cy, diag * 0.42, cx, cy, diag * 1.12);
-      vg.addColorStop(0, 'rgba(0,0,0,0)');
-      vg.addColorStop(1, 'rgba(2,3,10,' + vig.toFixed(3) + ')');
-      ctx.fillStyle = vg;
-      ctx.fillRect(0, 0, W, H);
-
+      if (tier() < 2) {
+        const vg = ctx.createRadialGradient(cx, cy, diag * 0.42, cx, cy, diag * 1.12);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, 'rgba(2,3,10,' + vig.toFixed(3) + ')');
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, W, H);
+      }
       // 全屏径向速度线
       if (speedPower > 0.02) {
         ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
         const p = clamp(speedPower, 0, 1.6);
-        for (let i = 0; i < speedSeeds.length; i++) {
+        for (let i = 0; i < speedSeeds.length; i += 1 + tier()) {
           const s = speedSeeds[i];
           const phase = (s.off + t * (0.012 + p * 0.01)) % 1;
           const r0 = diag * (0.26 + phase * 0.52);
@@ -3119,6 +3220,13 @@ window.RZ = window.RZ || {};
 
   function drawSpark(ctx, e, a) {
     const vx = e.vx || 0, vy = e.vy || 0;
+    if (tier() === 2) {
+      ctx.globalAlpha *= a;
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = Math.max(1, e.size * a);
+      ctx.beginPath(); ctx.moveTo(e.x - vx * 2, e.y - vy * 2); ctx.lineTo(e.x, e.y); ctx.stroke();
+      return;
+    }
     const tx = e.x - vx * 1.7, ty = e.y - vy * 1.7;
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'round';
@@ -3137,6 +3245,12 @@ window.RZ = window.RZ || {};
 
   function drawSmoke(ctx, e, a) {
     const r = e.size * (0.65 + (1 - a) * 1.35);
+    if (tier() === 2) {
+      ctx.globalAlpha *= .17 * a;
+      ctx.fillStyle = e.color;
+      ctx.beginPath(); ctx.arc(e.x, e.y, r * .7, 0, TAU); ctx.fill();
+      return;
+    }
     const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
     g.addColorStop(0, rgba(e.color, a * 0.34));
     g.addColorStop(0.55, rgba(e.color, a * 0.14));
@@ -3300,6 +3414,19 @@ window.RZ = window.RZ || {};
     ctx.rotate(e.rot || 0);
     ctx.globalCompositeOperation = 'lighter';
 
+    // 重击在最初几帧沿打击方向拉出带暗边的楔形亮弧，浅色背景也能看清触点。
+    if (power >= 2 && p < .45) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha *= 1 - p / .45;
+      const length = (52 + 22 * power) * (.8 + grow);
+      ctx.beginPath(); ctx.moveTo(-length * .45, 0);
+      ctx.lineTo(0, -6 * a); ctx.lineTo(length, 0); ctx.lineTo(0, 6 * a); ctx.closePath();
+      ctx.strokeStyle = '#111936'; ctx.lineWidth = 6; ctx.stroke();
+      ctx.strokeStyle = e.color; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.restore();
+    }
     // 元素色放射速度线
     const rays = e.rays || [];
     for (let i = 0; i < rays.length; i++) {
@@ -5797,25 +5924,27 @@ window.RZ = window.RZ || {};
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy);
     if (img) drawBgAsset(ctx, img, camX, stageW, W, H, th);
 
-    // 大气光晕
-    const glow = ctx.createRadialGradient(W * 0.5, gy * 0.55, 20, W * 0.5, gy * 0.55, W * 0.68);
-    glow.addColorStop(0, rgba(th.fog, img ? 0.12 : 0.24));
-    glow.addColorStop(1, rgba(th.fog, 0));
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, gy);
+    if (!RZ.Perf || RZ.Perf.tier < 2) {
+      // 大气光晕
+      const glow = ctx.createRadialGradient(W * 0.5, gy * 0.55, 20, W * 0.5, gy * 0.55, W * 0.68);
+      glow.addColorStop(0, rgba(th.fog, img ? 0.12 : 0.24));
+      glow.addColorStop(1, rgba(th.fog, 0));
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, W, gy);
 
-    // 远景微光点（视差 0.07）
-    ctx.save();
-    for (let i = 0; i < 64; i++) {
-      const span = (stageW || 1800) + W;
-      const sx = (hash(i * 3.1) * span - camX * 0.07) % span;
-      const xx = (sx + span) % span - 100;
-      const yy = hash(i * 7.7) * gy * 0.72;
-      const tw = 0.3 + 0.55 * Math.abs(Math.sin(t * 0.025 + i));
-      ctx.fillStyle = rgba(i % 3 ? th.accent : '#ffffff', tw * (theme === 'forge' ? 0.32 : 0.58));
-      const s = theme === 'forge' ? 2.2 : 1.5;
-      ctx.fillRect(xx, yy, s, s);
+      // 远景微光点（视差 0.07）
+      ctx.save();
+      for (let i = 0; i < 64; i++) {
+        const span = (stageW || 1800) + W;
+        const sx = (hash(i * 3.1) * span - camX * 0.07) % span;
+        const xx = (sx + span) % span - 100;
+        const yy = hash(i * 7.7) * gy * 0.72;
+        const tw = 0.3 + 0.55 * Math.abs(Math.sin(t * 0.025 + i));
+        ctx.fillStyle = rgba(i % 3 ? th.accent : '#ffffff', tw * (theme === 'forge' ? 0.32 : 0.58));
+        const s = theme === 'forge' ? 2.2 : 1.5;
+        ctx.fillRect(xx, yy, s, s);
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
     // 主题远景与中景：只有缺少原画底图时才用程序层兜底。
     // 有底图时再叠一层半透明暗色方块/圆顶会与 AI 绘制的场景对不上，显得像背景破图（旧版 0.44 alpha 叠加）。
@@ -6968,7 +7097,15 @@ window.RZ = window.RZ || {};
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const images = {};
-  let started = false;
+  let allowed = new Set();
+  const recent = new Map();
+  let bytes = 0;
+
+  function release(key) {
+    bytes -= recent.get(key) || 0;
+    recent.delete(key);
+    delete images[key];
+  }
 
   // 给图集 URL 带上版本号，素材更新后浏览器不会继续用旧缓存
   function cacheUrl(u) {
@@ -6990,45 +7127,36 @@ window.RZ = window.RZ || {};
     return img;
   }
 
-  /* 预加载动作图集（缺图时该动作自动回退旧渲染）
-     - 不传参数：全量加载（Web 端模块加载时调用一次）
-     - 传角色 id 数组（如 ['rin']）：懒加载这些 id 前缀（id + '_'）的图集，
-       并释放范围外的图集；传 [] 时释放全部；再次传入时只补加载缺失的 */
+  // 分包就绪后只预热待机，其他图集首次出招时载入。范围外的角色立即释放。
   function preload(ids) {
     const meta = RZ.ANIM_META || {};
-    const keys = Object.keys(meta);
-    if (ids !== undefined && ids !== null) {
-      const want = (Array.isArray(ids) ? ids : [ids]).map(String);
-      keys.forEach(key => {
-        const keep = want.some(id => id && key.indexOf(id + '_') === 0);
-        if (!keep) {
-          if (images[key]) delete images[key];
-          return;
-        }
-        if (images[key] && images[key]._mpErr) delete images[key];
-        if (!images[key]) images[key] = makeImg(imgSrc(meta[key].src));
-      });
-      return;
+    const all = ids == null ? Object.keys(meta).map(k => k.split('_')[0]) : ids;
+    allowed = new Set(Array.isArray(all) ? all : [all]);
+    for (const key of Object.keys(images)) {
+      if (!allowed.has(key.split('_')[0]) || images[key]._mpErr) release(key);
     }
-    if (started) return;
-    started = true;
-    keys.forEach(key => {
-      if (!images[key]) images[key] = makeImg(imgSrc(meta[key].src));
-    });
+    for (const id of allowed) clip(id, 'idle');
+  }
+
+  function trim(limit) {
+    while (bytes > limit && recent.size > 1) release(recent.keys().next().value);
   }
 
   function clip(id, act) {
-    const meta = RZ.ANIM_META || {};
     const key = id + '_' + act;
-    const m = meta[key];
+    const m = (RZ.ANIM_META || {})[key];
     if (!m) return null;
     let img = images[key];
+    if (!img && !allowed.has(id)) return null;
+    const size = m.fw * m.fh * m.rows * m.cols * 4;
     if (!img) {
-      // 小程序端只由 preload 在分包就绪后创建，避免在分包未加载时误建失败图片
-      if (RZ.MP) return null;
-      img = makeImg(imgSrc(m.src));
-      images[key] = img;
+      img = images[key] = makeImg(imgSrc(m.src));
+      bytes += size;
     }
+    recent.delete(key);
+    recent.set(key, size);
+    const limit = RZ.Perf ? RZ.Perf.cacheLimit : 96 * 1048576;
+    trim(limit);
     if (img._mpErr || !img.complete || !img.naturalWidth) return null;
     return { m, img, key };
   }
@@ -7095,8 +7223,9 @@ window.RZ = window.RZ || {};
     if (st === 'hit' || st === 'stun') {
       // 受击：3 帧内快速后仰到受击峰值并定格，硬直期间由 poseOf 叠加颤抖
       const peak = Math.min(Math.round(last * 0.62), Math.max(4, Math.round(last * 0.45)));
-      const top = Math.min(peak, Math.floor(fr * 2.6));
-      if (f.state === 'stun' && fr < 6) return { fi: Math.min(Math.round(last * 0.70), Math.floor(fr * 2.8)) };
+      // 顿帧锁在受击姿势而非待机首帧。
+      const top = Math.min(peak, Math.floor((fr + 1) * 2.6));
+      if (f.state === 'stun' && fr < 6) return { fi: Math.min(Math.round(last * 0.70), Math.floor((fr + 1) * 2.8)) };
       return { fi: top };
     }
     if (st === 'down' || st === 'ko') {
@@ -7177,12 +7306,12 @@ window.RZ = window.RZ || {};
       rot = -0.05; sx = 1.03; sy = 0.955; ox = -4;
       if ((f.guardFlash || 0) > 0) { rot -= 0.04; ox -= 3; }
     } else if (st === 'hit' || st === 'stun') {
-      const k = Math.min(1, fr / 14);
-      // 受击后仰 + 硬直期颤抖（长硬直时仍在发抖，读起来就是「被打懵了」）
-      const tremble = (f.stunTimer > 12 || st === 'stun') ? Math.sin(fr * 2.1 + uid) * 0.034 : Math.sin(fr * 1.7) * 0.05 * (1 - k);
-      rot = -0.25 * (1 - k * 0.55) + tremble;
-      sx = 1.045; sy = 0.955;
-      ox = -5 * (1 - k);
+      const force = Math.min(3, f.hitGrade || 1);
+      const recoil = Math.max(0, 1 - fr / (6 + force * 2));
+      const shake = st === 'stun' ? Math.sin(fr * 1.5 + uid) * .026 : 0;
+      rot = -.075 - (.065 + .055 * force) * recoil + shake;
+      sx = 1 + .035 * recoil; sy = 1 - .035 * recoil;
+      ox = -(3 + 3 * force) * recoil;
       if (f.onGround) oy = 1;
     } else if (st === 'down' || st === 'ko') {
       const k = Math.min(1, fr / 9);
@@ -7197,6 +7326,11 @@ window.RZ = window.RZ || {};
       if (fr < su) sw = -0.5 * (fr / Math.max(1, su));            // 起手蓄势（后仰）
       else if (fr < su + ac) sw = 1;                              // 有效帧前压
       else sw = Math.max(0, 1 - (fr - su - ac) / Math.max(1, rec)); // 收招回位
+      // 连招沿用上一击的前倾，前几帧过渡到下一招蓄势。
+      if (A.linked && fr < su) {
+        const carry = Math.max(0, 1 - fr / Math.min(4, su));
+        sw += (.8 - sw) * carry * carry;
+      }
       rot = sw * 0.125; ox = sw * 10; oy = -Math.abs(sw) * 3;
       sy = 1 + sw * 0.035; sx = 1 - sw * 0.02;
       const kind = A.kind || '';
@@ -7316,7 +7450,7 @@ window.RZ = window.RZ || {};
       if (ghost) {
         try { ctx.filter = 'brightness(0) saturate(100%)'; } catch (e) {}
       } else if (flash) {
-        try { ctx.filter = 'brightness(0) invert(1)'; } catch (e) {}
+        try { ctx.filter = 'brightness(1.42) saturate(0.78)'; } catch (e) {}
       }
       ctx.drawImage(c.img, sx, sy, m.fw, m.fh, -axBase, -ay, frameW, frameH);
       ctx.restore();
@@ -7325,17 +7459,17 @@ window.RZ = window.RZ || {};
     ctx.globalAlpha *= alpha;
     // 有效帧动态残影：沿出招方向横向拉伸的两层半透明叠影，补足 Q 版图集缺失的速度线
     if (smears) {
-      blit(-9, 1.12, 0.24, false);
-      blit(-19, 1.24, 0.12, false);
+      blit(-9, 1.12, 0.16, false);
+      if (!f.battle || !f.battle.hitstop) blit(-19, 1.24, 0.09, false);
     }
     blit(0, 1, 1, false);
     // 击出瞬间一次加法高光，让命中帧更「亮」
-    if (!ghost && !flash && r.impact) blit(0, 1.03, 0.22, true);
+    if (!ghost && !flash && r.impact) blit(0, 1.02, 0.10, true);
     ctx.restore();
     return true;
   }
 
-  RZ.Anim = { preload, tryDraw, clip, poseOf, _pose: poseOf, _select: selectClip, _frame: frameIndex, _images: images };
+  RZ.Anim = { trim, preload, tryDraw, clip, poseOf, _pose: poseOf, _select: selectClip, _frame: frameIndex, _images: images };
 
 })(window.RZ);
 
@@ -7365,10 +7499,8 @@ window.RZ = window.RZ || {};
     const fn = RZ.FX && RZ.FX[name];
     return typeof fn === 'function' ? fn() : fallback;
   }
-  // 移动端命中振动（Web 端直接跳过；prelude 内做了节流与能力检测）
   function vibe(kind) {
-    if (!RZ.MP) return;
-    try { if (RZ.__mp && RZ.__mp.vibrate) RZ.__mp.vibrate(kind); } catch (e) {}
+    if (RZ.Perf) RZ.Perf.pulse(kind);
   }
 
   function overlap(a, b) {
@@ -7477,6 +7609,9 @@ window.RZ = window.RZ || {};
       // 完美防御：连续按住计时 / 松开后的再防御冷却
       this.guardHeld = 0;
       this.guardRest = 0;
+      this.pushWindow = 0;
+      this.techRolled = false;
+      this.airStunFrames = 0;
       this._wasGuard = false;
       // 受击挤压（沿受击方向压扁几帧，增强打击反馈）
       this.hitSquash = 0;
@@ -7545,6 +7680,9 @@ window.RZ = window.RZ || {};
       this.guardTimer = 0;
       this.guardHeld = 0;
       this.guardRest = 0;
+      this.pushWindow = 0;
+      this.techRolled = false;
+      this.airStunFrames = 0;
       this._wasGuard = false;
       this.guardGauge = this.maxGuard();
       this.awakenT = 0;
@@ -7582,10 +7720,18 @@ window.RZ = window.RZ || {};
       const stamp = this.battle ? this.battle.time : 0;
       for (let i = 0; i < INPUTS.length; i++) {
         const a = INPUTS[i];
-        if (this.input.pressed(a)) this.buf[a] = stamp;
+        if (this.input.pressed(a)) {
+          // 顿帧中先后按两种技能，只保留最后的明确指令。
+          if (a === 'skill1' || a === 'skill2' || a === 'skill3') {
+            for (const other of ['skill1','skill2','skill3']) {
+              if (other !== a && !this.input.pressed(other)) this.consume(other);
+            }
+          }
+          this.buf[a] = stamp;
+        }
       }
       // 按住「轻击」自动连打：每 9 帧视为一次新的按下（松开即停；自动连打不触发前冲攻击）
-      if (this.input.down('light')) {
+      if (this.input.down('light') && !this.input.down('guard')) {
         if (this._holdLightAt == null) {
           this._holdLightAt = stamp;
         } else if (stamp - this._holdLightAt >= 9) {
@@ -7595,6 +7741,7 @@ window.RZ = window.RZ || {};
         }
       } else {
         this._holdLightAt = null;
+        if (this.buf.light != null && this.buf.light === this._lightAutoStamp) this.buf.light = null;
       }
       // 双击同一方向 → 瞬步（只写缓冲，由 controlPlayer 消费；键盘端也可用）
       if (this.input.pressed('left') || this.input.pressed('right')) {
@@ -7649,11 +7796,14 @@ window.RZ = window.RZ || {};
         if (action.range) action.range = Math.round(action.range * 1.15);
         if (action.dashSpeed) action.dashSpeed *= 1.08;
       }
+      const linked = !!(this.currentAction && this.currentAction.connected);
       this.state = type;
       this.stateFrame = 0;
       this.currentAction = Object.assign({}, action, {
-        type, name: name || action.name, skillId: action.id
+        type, name: name || action.name, skillId: action.id, linked
       });
+      if (type === 'skill' && !this.onGround && this.char.passive && this.char.passive.airRefund)
+        this.currentAction.refund = { amount: this.char.passive.airRefund };
       this.hitDone = {};
       this.hitConfirmed = false;
       this.anchorX = this.x;
@@ -7765,6 +7915,18 @@ window.RZ = window.RZ || {};
       return this.startAction(A, 'attack', 'dive');
     }
 
+    // 追击只继承本次上挑的动量，不向其他目标瞬移。
+    chaseJump() {
+      const t = this.currentAction.chaseTarget;
+      if (!this.doJump()) return false;
+      if (t && t.alive && !t.onGround && Math.abs(t.x - this.x) < 240) {
+        this.vy = clamp(t.vy - 1.4, -20, -12);
+        this.vx = clamp(t.vx + (t.x - this.x - this.facing * 80) * .08, -7, 7);
+        fxCall('afterimage', [this, this.char.color, 10]);
+      }
+      return true;
+    }
+
     doJump() {
       if (!this.onGround) return false;
       const s = this.char.stats;
@@ -7785,6 +7947,22 @@ window.RZ = window.RZ || {};
       fxCall('burst', [this.x, this.y - 2, this.char.accent, 7, { speed: 2.4, lift: 1 }]);
       fxCall('dust', [this.x, RZ.GROUND_Y, 4]);
       return true;
+    }
+
+    // 中立、命中取消和收招取消共用同一判定。不可用的招式不扣气、不打断动作。
+    trySkill(win) {
+      for (let i = 0; i < 3; i++) {
+        const key = 'skill' + (i + 1);
+        if (!this.buffered(key, win)) continue;
+        const sk = this.char.skills[i];
+        if (!sk || this.qi < this.skillCost(sk) || this.cds[sk.id] > 0) continue;
+        if (!this.startSkill(i)) continue;
+        this.consume(key);
+        this.consume('light'); this.consume('heavy');
+        this.consume('aimUp'); this.consume('down'); this.consume('up');
+        return true;
+      }
+      return false;
     }
 
     startSkill(i) {
@@ -7822,13 +8000,46 @@ window.RZ = window.RZ || {};
       return true;
     }
 
+    canPush() {
+      return this.state === 'guard' && this.onGround && this.pushWindow > 0 && this.qi >= 25;
+    }
+
+    pushGuard(battle) {
+      this.consume('dash');
+      this.qi -= 25;
+      this.pushWindow = this.guardTimer = 0;
+      this.guardRest = 14;
+      this.invuln = Math.max(this.invuln, 9);
+      this.vx = -this.facing * 5;
+      battle.forEachEnemy(this, t => {
+        const dx = t.x - this.x;
+        if (Math.abs(dx) > 225 || Math.abs(t.y - this.y) > 135 || t.invuln > 0 || t.state === 'ult') return;
+        t.vx = (Math.sign(dx) || this.facing) * 12;
+      });
+      battle.hitstop = Math.max(battle.hitstop, 5);
+      fxCall('ring', [this.x, this.y - 65, '#72eaff', 116, 1, 15]);
+      fxCall('text', [this.x, this.y - 155, '推防', '#92faff', 23, 28]);
+      sfx('parry');
+      vibe('light');
+    }
+
+    techDir() {
+      return this.input ? Number(this.input.down('right')) - Number(this.input.down('left')) : 0;
+    }
+
+    canAirTech() {
+      return !this.onGround && !this.airTechUsed && !this.spikeFlag && this.bindTimer <= 0 &&
+        this.ultHitLock <= 0 && (this.state === 'hit' || this.state === 'stun') &&
+        (this.stateFrame >= 10 || this.airStunFrames >= 18);
+    }
+
     doUkemi() {
       this.state = 'idle';
       this.stateFrame = 0;
       this.stunTimer = 0;
       this.spinT = 0; this.spinAngle = 0; this.landSquash = 0;
       this.invuln = Math.max(this.invuln, 28);
-      this.vx = this.facing * 5.2;
+      this.vx = (this.techDir() || this.facing) * 5.2;
       this.vy = -4.2;
       this.onGround = false;
       this.dashTimer = 8;
@@ -7848,7 +8059,7 @@ window.RZ = window.RZ || {};
       this.spinT = 0; this.spinAngle = 0;
       this.hitFlash = 0;
       this.invuln = Math.max(this.invuln, 22);
-      this.vx *= 0.45;
+      this.vx = this.techDir() * 7 || this.vx * 0.45;
       this.vy = Math.min(this.vy, -3.4);
       this.onGround = false;
       this.armor = 0;
@@ -7859,6 +8070,15 @@ window.RZ = window.RZ || {};
       this.juggleGrav = 1;
       this.spikeFlag = false;
       this.airTechUsed = true;
+      this.buf.dashTap = null;
+      this.consume('light');
+      this.consume('heavy');
+      const combo = this.battle && this.battle.combo;
+      if (combo && combo.target === this) {
+        combo.owner.comboCount = 0;
+        combo.owner.trialLauncher = false;
+        this.battle.combo = null;
+      }
       fxCall('ring', [this.x, this.y - 52, this.char.accent, 46, 0.8, 18]);
       fxCall('ring', [this.x, this.y - 52, '#ffffff', 26, 1.25, 14]);
       fxCall('burst', [this.x, this.y - 48, this.char.accent, 12, { speed: 4 }]);
@@ -7925,40 +8145,45 @@ window.RZ = window.RZ || {};
       if (!A || A.type === 'ult') return false;
       const f = this.stateFrame;
       const total = A.startup + A.active + A.recovery;
-      const hasHit = Object.keys(this.hitDone).length > 0;
-      const hitCancel = hasHit && f >= Math.max(2, A.cancelFrom || A.startup + 1) && f < total - 1;
+      // 碰撞去重也会记录无敌和格挡，只有实际命中才能跳取消。
+      const hasHit = !!A.connected;
+      const hitCancel = A.type !== 'ult' && hasHit && f >= Math.max(2, A.cancelFrom || A.startup + 1) && f < total - 1;
       const whiffCancel = !hasHit && A.type === 'attack' &&
         (A.name || '').indexOf('light') >= 0 && f >= A.startup + A.active + 2;
 
       if (this.input) {
         const win = 8;
         const held = this.input ? this.input.down : null;
+        const lateCancel = A.type !== 'ult' && f >= Math.max(A.startup + A.active + 1, total - 7) && f < total;
+        if ((hitCancel || lateCancel) && A.type !== 'ult') {
+          if (this.qi >= 100 && this.buffered('ult', win)) {
+            this.consume('ult'); return this.startUlt();
+          }
+          if (this.trySkill(win)) return true;
+        }
         if (hitCancel) {
           // 方向派生：命中确认后接 ↑+攻击 上挑 / ↓+攻击 下段扫
           const upWant = this.buffered('aimUp', 6) || (held && held('aimUp')) || this.buffered('up', 6) || !!(held && held('up'));
           const downWant = this.buffered('down', 6) || !!(held && held('down'));
-          if (!A.jumpCancel && this.onGround && upWant && (this.buffered('light', win) || this.buffered('heavy', win))) {
+          // 方向派生不必等下一次 9 帧自动连打，短收招也能稳定接上。
+          const follow = this.buffered('light', win) || this.buffered('heavy', win) ||
+            (held('light') && A.type === 'attack' && !A.super);
+          if (!A.jumpCancel && this.onGround && upWant && follow) {
             this.consume('aimUp'); this.consume('up'); this.consume('light'); this.consume('heavy');
             return this.startLauncher();
           }
-          if (this.onGround && downWant && (this.buffered('light', win) || this.buffered('heavy', win))) {
+          if (!this.onGround && downWant && !A.dive && follow) {
+            this.consume('down'); this.consume('light'); this.consume('heavy');
+            return this.startDive();
+          }
+          if (this.onGround && downWant && follow) {
             this.consume('down'); this.consume('light'); this.consume('heavy');
             return this.startSweep();
           }
           // 上挑命中后：按住 / 再按跳跃可直接取消收招，接空中连段
           if (A.jumpCancel && this.onGround && ((held && held('aimUp')) || this.buffered('up', win) || (held && held('up')))) {
             this.consume('up');
-            if (this.doJump()) return true;
-          }
-          if (this.qi >= 100 && this.buffered('ult', win)) {
-            this.consume('ult'); return this.startUlt();
-          }
-          for (let i = 0; i < 3; i++) {
-            const sk = this.char.skills[i];
-            if (this.buffered('skill' + (i + 1), win) && sk &&
-                this.qi >= this.skillCost(sk) && (this.cds[sk.id] || 0) <= 0) {
-              this.consume('skill' + (i + 1)); return this.startSkill(i);
-            }
+            if (this.chaseJump()) return true;
           }
           if (this.buffered('heavy', win)) {
             this.consume('heavy'); return this.startHeavy();
@@ -7979,17 +8204,7 @@ window.RZ = window.RZ || {};
         }
         // 收招尾段取消：有效帧结束后的最后 7 帧内若已预输入下一招，可提前衔接（不必等收招完全结束）。
         // 这是键盘与移动端连招顺滑度的核心：上一招还在收招，下一招已经按出时不会「吃输入」。
-        if (A.type !== 'ult' && f >= Math.max(A.startup + A.active + 1, total - 7) && f < total) {
-          if (this.qi >= 100 && this.buffered('ult', win)) {
-            this.consume('ult'); return this.startUlt();
-          }
-          for (let i = 0; i < 3; i++) {
-            const sk = this.char.skills[i];
-            if (this.buffered('skill' + (i + 1), win) && sk &&
-                this.qi >= this.skillCost(sk) && (this.cds[sk.id] || 0) <= 0) {
-              this.consume('skill' + (i + 1)); return this.startSkill(i);
-            }
-          }
+        if (lateCancel) {
           const atkBuf = this.buffered('light', win) || this.buffered('heavy', win);
           if (atkBuf && this.onGround) {
             if (this.buffered('up', 6) || (held && held('aimUp'))) {
@@ -8003,7 +8218,7 @@ window.RZ = window.RZ || {};
           }
           if (this.buffered('heavy', win)) {
             this.consume('heavy');
-            return this.onGround ? this.startHeavy() : this.startLight();
+            return this.startHeavy();
           }
           if (this.buffered('light', win)) {
             this.consume('light');
@@ -8034,7 +8249,7 @@ window.RZ = window.RZ || {};
           this.aiLaunch = 0;
           if (Math.random() < 0.55 + 0.4 * rate) {
             this.aiChase = 46;
-            this.doJump();
+            this.chaseJump();
             return true;
           }
         }
@@ -8054,6 +8269,9 @@ window.RZ = window.RZ || {};
     update(battle) {
       const s = this.char.stats;
       this.stateFrame++;
+      // 连续受击不会无限刷新受身等待时间，停顿帧不计入。
+      this.airStunFrames = !this.onGround && (this.state === 'hit' || this.state === 'stun')
+        ? (this.airStunFrames || 0) + 1 : 0;
       // 防御按住帧数（用于完美防御窗口）；刚松开防御后的短时间内再防御不触发完美防御，避免连点取巧
       if (this.state === 'guard') {
         this.guardHeld = Math.min(999, this.guardHeld + 1);
@@ -8081,6 +8299,7 @@ window.RZ = window.RZ || {};
       if (this.dashCd > 0) this.dashCd--;
       if (this.atkCd > 0) this.atkCd--;
       if (this.guardTimer > 0) this.guardTimer--;
+      if (this.pushWindow > 0) this.pushWindow--;
       if (this.stunTimer > 0) this.stunTimer--;
       if (this.hitWallCd > 0) this.hitWallCd--;
       if (this.forwardAtkCd > 0) this.forwardAtkCd--;
@@ -8167,12 +8386,15 @@ window.RZ = window.RZ || {};
         // 空中受身：被击飞滞空 10 帧后按跳跃可挣脱（硬直中自然接不了，只能靠受身）；
         // 敌人按难度获得空中受身（被打浮空追击 ≥2 次后有概率挣脱）
         if (!this.onGround && !this.airTechUsed) {
-          if (this.input && this.stateFrame >= 10 && this.buffered('up', 8)) {
+          if (this.input && this.canAirTech() && this.buffered('up', 10)) {
             this.consume('up');
             this.doAirTech();
-          } else if (!this.input && !this.isAssist && !this.trialDummy && this.stateFrame >= 12 &&
+          } else if (!this.input && !this.isAssist && !this.trialDummy && !this.techRolled &&
+              !this.spikeFlag && this.stateFrame >= 12 &&
               (this.airHitCount || 0) >= 2 && this.bindTimer <= 0 && (this.ultHitLock || 0) <= 0) {
             const tech = battle && battle.difficulty && battle.difficulty.aiTech;
+            // 同一次浮空只掷一次，避免连续每帧判定造成几乎必定受身。
+            this.techRolled = true;
             const trate = tech ? (tech.airTech || 0) : 0;
             if (trate > 0 && Math.random() < trate) this.doAirTech();
           }
@@ -8241,6 +8463,10 @@ window.RZ = window.RZ || {};
       const aw = (this.awakenT > 0 && this.char.awaken) ? this.char.awaken : null;
 
       const win = 8;
+      if (this.canPush() && this.buffered('dash', 6)) {
+        this.pushGuard(battle);
+        return;
+      }
       // 防御硬直：格挡后的短暂恢复期内不能行动
       if (this.guardTimer > 0 && this.onGround) {
         this.state = 'guard';
@@ -8256,14 +8482,7 @@ window.RZ = window.RZ || {};
         this.consume('awaken');
         if (this.doAwaken()) return;
       }
-      // 技能
-      for (let i = 0; i < 3; i++) {
-        const sk = this.char.skills[i];
-        if (this.buffered('skill' + (i + 1), win) && sk &&
-            this.qi >= this.skillCost(sk) && (this.cds[sk.id] || 0) <= 0) {
-          this.consume('skill' + (i + 1)); this.startSkill(i); return;
-        }
-      }
+      if (this.trySkill(win)) return;
       // 双击方向瞬步（移动端常用手势；键盘同样可用）
       if (this.buffered('dashTap', 6) && this.dashTimer <= 0 && (this.onGround || this.airDashLeft > 0)) {
         this.buf.dashTap = null;
@@ -8330,7 +8549,8 @@ window.RZ = window.RZ || {};
       }
 
       // 防御
-      if (I.down('guard') && this.onGround && this.dashTimer <= 0) {
+      if ((I.down('guard') || this.buffered('guard', 4)) && this.onGround && this.dashTimer <= 0) {
+        this.consume('guard');
         if (this.state !== 'guard') {
           this.state = 'guard';
           this.stateFrame = 0;
@@ -8863,7 +9083,7 @@ window.RZ = window.RZ || {};
           vx: Math.cos(ang) * P.speed * dir,
           vy: Math.sin(ang) * P.speed,
           w: pw, h: ph,
-          owner: this, dir,
+          owner: this, dir, refund: A.refund,
           color: P.color || A.color || this.char.color,
           style: P.style || 'orb',
           life: P.life || 70, maxLife: P.life || 70,
@@ -9034,11 +9254,12 @@ window.RZ = window.RZ || {};
     /* ---------- 打击感分级 ---------- */
     impactFX(attacker, A, dmg, grade, blocked) {
       const col = A.color || attacker.char.color;
-      const dir = attacker.facing;
-      const hx = clamp(this.x + dir * 12, 0, attacker.battle.stageW);
-      const hy = this.y - 62;
+      const dir = Math.sign(A.vx || (this.x - attacker.x)) || attacker.facing;
+      const hx = clamp(this.x - dir * 16, 0, attacker.battle.stageW);
+      const hy = this.y - 39 * this.scale;
       const level = blocked ? 1 : grade;
-      fxCall('impact', [hx, hy, col, level]);
+      const slope = this.spikeFlag ? 1.45 : A.launch ? -1.1 : -.17;
+      fxCall('impact', [hx, hy, col, level, dir > 0 ? slope : Math.PI - slope]);
       fxCall('directionalShake', [dir, (A.kbY || 0) < -9 ? -0.35 : -0.05,
         blocked ? 3 : grade <= 1 ? 4.5 : grade === 2 ? 8.5 : grade === 3 ? 10 : 14]);
       if (!blocked) {
@@ -9047,7 +9268,10 @@ window.RZ = window.RZ || {};
           { speed: grade <= 1 ? 4.2 : grade === 2 ? 6.2 : 7.5 }]);
         fxCall('slash', [hx, hy, '#ffffff', dir === 1 ? 0.28 : Math.PI - 0.28,
           grade <= 1 ? 36 : grade === 2 ? 58 : 76, 7]);
-        if (grade >= 2 || A.launch || (A.kbY || 0) < -9) {
+        if (this.y < RZ.GROUND_Y - 48) {
+          const angle = this.spikeFlag ? Math.PI / 2 : A.launch ? -1.2 : -0.4;
+          fxCall('slash', [hx, hy, col, dir > 0 ? angle : Math.PI - angle, grade >= 2 ? 88 : 48, 9]);
+        } else if (grade >= 2 || A.launch || (A.kbY || 0) < -9) {
           fxCall('groundCrack', [this.x, RZ.GROUND_Y, col]);
           fxCall('dust', [this.x, RZ.GROUND_Y, grade >= 4 ? 14 : 8]);
         }
@@ -9055,8 +9279,9 @@ window.RZ = window.RZ || {};
         const heavy = grade >= 2;
         const label = crit ? String(dmg) + '!!' : heavy ? String(dmg) + '!' : String(dmg);
         const color = crit ? '#fff36b' : heavy ? '#ffd45c' : '#ffffff';
-        fxCall('text', [this.x + (Math.random() - 0.5) * 28,
-          this.y - 106 - Math.random() * 18, label, color, crit ? 34 : heavy ? 26 : 20, 34]);
+        // 数字放到受击一侧，给招式接触点留出空白。
+        const tx = clamp(this.x + dir * 73, 32, attacker.battle.stageW - 32);
+        fxCall('text', [tx, this.y - 73 * this.scale, label, color, crit ? 31 : heavy ? 23 : 19, 30]);
         if (A.counter) fxCall('text', [this.x, this.y - 134, 'COUNTER', '#ff8a5c', 18, 30]);
         if (A.guardBreak && this.guardFlash > 0) fxCall('text', [this.x, this.y - 134, '破防', '#ff6b8a', 20, 32]);
       }
@@ -9114,9 +9339,12 @@ window.RZ = window.RZ || {};
 
       if (blocked) {
         // 完美防御：刚按下防御的 8 帧内挡住攻击（且不是连点防御），不扣血、回气并震退近身敌人
-        if (this.input && this.guardHeld <= 7 && this.guardRest <= 0) {
+        if (this.input && this.guardHeld <= 7 + ((this.char.passive && this.char.passive.parryBonus) || 0) && this.guardRest <= 0) {
+          const haste = this.char.passive && this.char.passive.parryHaste || 0;
+          if (haste) for (const k of Object.keys(this.cds)) this.cds[k] = Math.max(0, this.cds[k] - haste);
           this.guardFlash = 16;
           this.guardTimer = 6;
+          this.pushWindow = 0;
           this.guardHeld = 99;
           this.hitSquashMax = 6;
           this.hitSquash = 6;
@@ -9163,7 +9391,7 @@ window.RZ = window.RZ || {};
         this.qi = clamp(this.qi + 5, 0, 100);
         // 防御槽：格挡消耗（重击 / 技能磨得更快；零的被动「镇界之盾」减耗 35%），磨空即「破防」长硬直
         const gmax = this.maxGuard();
-        const gdmg = dmg * ((this.char.passive && this.char.passive.guardDmg) || 1);
+        const gdmg = dmg * (attacker.char.passive && attacker.char.passive.guardPressure || 1) * ((this.char.passive && this.char.passive.guardDmg) || 1);
         this.guardGauge = Math.max(0, (this.guardGauge == null ? gmax : this.guardGauge) - (gdmg * 0.5 + 4));
         if (this.guardGauge <= 0 && this.hp > 0) {
           this.guardGauge = gmax;
@@ -9184,6 +9412,7 @@ window.RZ = window.RZ || {};
         }
         this.guardFlash = 12;
         this.guardTimer = 7;
+        this.pushWindow = 12;
         this.hitSquashMax = 4;
         this.hitSquash = 4;
         this.vx = attacker.facing * Math.min(3.4, (A.kbX || 4) * 0.28);
@@ -9192,6 +9421,7 @@ window.RZ = window.RZ || {};
         fxCall('ring', [this.x + this.facing * 26, this.y - 62, '#9fe8ff', 26, 0.8, 12]);
         fxCall('text', [this.x, this.y - 110, 'GUARD', '#9fe8ff', 17, 24]);
         sfx('block');
+        if (this.input) vibe('light');
         // 敌人防反：成功格挡近身攻击后按难度概率反击（投射物 / 雷柱 / 换人冲击不触发，且带冷却）
         if (!this.input && !this.isAssist && this.hp > 0 && this._counterCd <= 0 && attacker &&
             (A.type === 'attack' || !A.type) && !A.tagIn) {
@@ -9231,12 +9461,17 @@ window.RZ = window.RZ || {};
       const juggle = wasAir ? (this.airHitCount = (this.airHitCount || 0) + 1) : (this.airHitCount = 0);
       const prevAir = !!(battle.combo && battle.combo.owner === credit && battle.combo.life > 0 && battle.combo.air);
 
+      this.pushWindow = 0;
       this.lastDamage = dmg;
       if (A.type === 'ult') this.ultHitLock = Math.max(this.ultHitLock || 0, 36);
       this.hp = Math.max(0, this.hp - dmg);
       this.currentAction = null;
       this.armor = 0;
-      this.hitFlash = grade >= 3 ? 10 : 7;
+      const repeat = this.lastImpactSource === credit && battle.time - this.lastImpactTime <= 6;
+      this.lastImpactSource = credit;
+      this.lastImpactTime = battle.time;
+      this.hitGrade = grade;
+      this.hitFlash = repeat ? 2 : grade >= 3 ? 6 : 4;
       this.hitSquashMax = grade >= 4 ? 11 : grade >= 3 ? 9 : grade >= 2 ? 8 : 5;
       this.hitSquash = this.hitSquashMax;
       this.qi = clamp(this.qi + 5, 0, 100);
@@ -9244,9 +9479,13 @@ window.RZ = window.RZ || {};
         ((credit.char.passive && credit.char.passive.qiGain) || 1), 0, 100);
       credit.comboCount++;
       credit.comboTimer = 100;
+      if (A === attacker.currentAction) {
+        A.connected = true;
+        if (A.jumpCancel && !A.chaseTarget) A.chaseTarget = this;
+      }
       credit.hitConfirmed = true;
       credit.lastHitFrame = battle.time;
-      battle.combo = { owner: credit, count: credit.comboCount, life: 100, air: prevAir || wasAir };
+      battle.combo = { owner: credit, target: this, count: credit.comboCount, life: 100, air: prevAir || wasAir };
       battle.stats.maxCombo = Math.max(battle.stats.maxCombo, credit.comboCount);
       // 连段试炼：记录命中用于目标判定（上挑标记 / 空中追击 / 下劈 / 投技 / 奥义 / 连击数）
       if (battle.trial && credit === battle.player) {
@@ -9259,10 +9498,30 @@ window.RZ = window.RZ || {};
         if (credit.comboCount >= 8) battle.markTrial('combo8');
       }
 
+      const trait = attacker.char.passive || {};
+      const airLink = wasAir && !attacker.onGround && (A.name === 'airLight1' || A.name === 'airLight2');
+      if (airLink && trait.dashReset && A.name === 'airLight2') {
+        attacker.dashCd = 0;
+        attacker.airDashLeft = Math.max(1, attacker.airDashLeft);
+      }
+      // 同一次施法的多枚弹体共用一次返气。
+      if (A.refund && A.refund.amount) {
+        attacker.qi = Math.min(100, attacker.qi + A.refund.amount);
+        A.refund.amount = 0;
+      }
+      if (trait.chainQi && credit.comboCount % 3 === 0 && A.type !== 'ult')
+        credit.qi = Math.min(100, credit.qi + trait.chainQi);
       const w = this.char.stats.weight;
       const kbX = A.kbX || 4, kbY = -Math.abs(A.kbY || 0);
       this.vx = attacker.facing * kbX / w;
       this.vy = kbY / w;
+      // 前两次空中轻击共同减速，保留相对高度与惯性。连续追击仍受重力递增限制。
+      if (airLink && juggle <= 3) {
+        const lift = trait.airLift || 0;
+        attacker.vy = clamp(attacker.vy * .55, -7 - lift, -2 - lift);
+        this.vy = attacker.vy - 1 + clamp((attacker.y - this.y) * .07, -3, 3);
+        attacker.vx = clamp(this.vx + (this.x - attacker.x - attacker.facing * 85) * .06, -7, 7);
+      }
       this.onGround = kbY === 0 && this.onGround;
       this.state = A.stun ? 'stun' : 'hit';
       this.stateFrame = 0;
@@ -9293,7 +9552,7 @@ window.RZ = window.RZ || {};
         this.spinAngle = 0;
       }
       // 砸落（下劈）：把空中目标直接砸向地面，落地触发弹地
-      if (A.spike) {
+      if (A.spike || (trait.airSpike && wasAir && (A.name === 'airHeavy' || A.name === 'airLight3'))) {
         this.vy = Math.max(this.vy, 14);
         this.vx *= 0.4;
         this.onGround = false;
@@ -9304,22 +9563,25 @@ window.RZ = window.RZ || {};
       this.chainStep = 0;
       this.hitWallCd = 0;
 
-      // 分级 hitstop：轻4 / 重8 / 技能9~11 / 奥义终结14；破招额外 +2 帧强调打断
-      const hs = (A.finisher ? 14 :
-        A.type === 'ult' ? 8 :
-        A.type === 'skill' || A.style || A.proj ? (grade >= 3 ? 11 : 9) :
-        grade >= 2 ? 8 : 4) + (counterHit ? 2 : 0);
+      // 60 Hz。多段招式只在起手和收尾给足停顿，避免每颗弹都卡住整场。
+      const hs = (A.finisher ? 13 : A.type === 'ult' ? 3 :
+        repeat && (A.type === 'skill' || A.style || A.proj) && !A.launch && !A.spike ? 2 :
+        A.jumpCancel ? 6 : A.spike || this.spikeFlag ? 9 :
+        A.type === 'skill' || A.style || A.proj ? (grade >= 3 ? 9 : 6) :
+        grade >= 2 ? 7 : airLink ? 2 : 3) + (counterHit ? 2 : 0);
       battle.hitstop = Math.max(battle.hitstop, hs);
       // 终结一击的顿帧延伸：给一个极短的慢动作收束，强化「打在肉上」的重量感
       if (A.finisher || grade >= 4) battle.slowMo = Math.max(battle.slowMo || 0, 9);
 
-      this.impactFX(attacker, A, dmg, grade, false);
+      this.impactFX(attacker, A, dmg, repeat && hs <= 3 ? 1 : grade, false);
       sfx(grade >= 3 ? 'impact' : (A.sfx || 'hit'));
-      if (grade >= 2) vibe(grade >= 4 ? 'heavy' : 'medium');
+      if (this.hp > 0) {
+        if (grade >= 2 || counterHit) vibe(grade >= 3 || A.jumpCancel || this.spikeFlag ? 'heavy' : 'medium');
+        else if (credit.comboCount === 1 || airLink) vibe('light');
+      }
       if (counterHit) {
         if (battle && battle.stats) battle.stats.counters = (battle.stats.counters || 0) + 1;
         fxCall('text', [this.x, this.y - 140, '破招', '#fff2a8', 24, 36]);
-        fxCall('text', [this.x, this.y - 104, 'COUNTER', '#ffd45c', 13, 30]);
         fxCall('flash', [0.20, '#fff2c4']);
         fxCall('directionalShake', [attacker.facing, -0.2, 7]);
         fxCall('ring', [this.x, this.y - 64, '#ffe9a8', 44, 0.6, 14]);
@@ -9384,6 +9646,8 @@ window.RZ = window.RZ || {};
           this.airDashLeft = s.airDash || 0;
           this.airChain = 0;
           this.airTechUsed = false;
+          this.techRolled = false;
+          this.airStunFrames = 0;
           // 落地压缩缓冲：重摔更明显（短暂下压 + 横向展开，由 poseOf 读取）
           this.landSquash = Math.max(this.landSquash || 0, hardFall ? 8 : 5);
           this.spinT = 0; this.spinAngle = 0;
@@ -9761,7 +10025,7 @@ window.RZ = window.RZ || {};
         this.tips = [
           '上挑（↑+攻击）命中后按住 ↑ 跳跃取消，接空中追击',
           '被击飞时按跳跃可空中受身 · 空中 ↓+攻击 下劈把敌人砸落弹地',
-          (RZ.MP || RZ.TOUCH) ? '下拉 + 奥义爆气 · 下拉 + 援护换人 · 贴身向前 + 重击投技' : '气过半按 O 爆气觉醒 · 贴身按住朝向 + 重击 = 投技（无视防御）',
+          (RZ.MP || RZ.TOUCH) ? '下拉 + 奥义爆气 · 下拉 + 援护换人 · 贴身向前 + 重击投技' : '满 50 气按 B 爆气觉醒 · 贴身按住朝向 + 重击 = 投技（无视防御）',
           '打断对手起手触发「破招」· 收招末段可提前预输入下一招衔接'
         ];
       }
@@ -9941,11 +10205,11 @@ window.RZ = window.RZ || {};
       this.pillars.length = 0;
       const e = RZ.makeEnemy('wisp');
       e.stats = Object.assign({}, e.stats, { hp: 99999, def: 1, atk: 0, weight: 1 });
-      const f = new RZ.Fighter(e, false, 900, -1, this, { hpMul: 1 });
+      // 站在普攻与上挑可及范围内，避免首次练习原地挥空。
+      const f = new RZ.Fighter(e, false, this.player.x + 110, -1, this, { hpMul: 1 });
       f.maxHp = 99999;
       f.hp = 99999;
       f.trialDummy = true;
-      f.x = 900;
       f.y = RZ.GROUND_Y;
       f.onGround = true;
       f.state = 'idle';
@@ -10061,7 +10325,8 @@ window.RZ = window.RZ || {};
       }
       if (this.hitstop > 0) {
         this.hitstop--;
-        this.updateCamera();
+        // 接触点固定到停顿结束，只让冲击特效和短震动继续。
+        if (this.koFlash > 0) this.updateCamera();
         if (FX && FX.update) FX.update();
         return;
       }
@@ -10069,7 +10334,6 @@ window.RZ = window.RZ || {};
       if (this.slowMo > 0) { this.slowMo--; dt = 0.34; }
       this.slowAcc += dt;
       if (this.slowAcc < 1) {
-        this.time++;
         this.updateCamera();
         if (FX && FX.update) FX.update();
         return;
@@ -10237,75 +10501,64 @@ window.RZ = window.RZ || {};
     }
 
     updateCamera() {
-      const zFx = clamp(fxGet('getZoom', 1) || 1, 1, 1.45);
       const p = this.player;
-      const nearest = this.nearestEnemy(p);
-
-      // 《死神vs火影》式取景：常态拉远，把玩家与最近敌人一起框进画面；
-      // 两人越远镜头越拉远（0.88 → 0.68），贴身时略近但仍比旧版宽
-      const sep = nearest ? Math.hypot(nearest.x - p.x, (nearest.y - p.y) * 0.55) : 0;
-      const fit = clamp(1 - sep * 0.00021, 0.68, 0.88);
-
-      // 事件推近：奥义 / 高连击 / KO / 胜利，以倍率叠在基础取景上（不再把基准硬抬回 1）
-      let evt = Math.max(1, this.ultZoomTarget || 1);
-      if (this.combo && this.combo.count >= 5 && this.combo.owner === p) {
-        evt = Math.max(evt, 1 + Math.min(0.05, (this.combo.count - 4) * 0.006));
-      }
-      if (this.koFlash > 0 || this.state === 'defeat') evt = Math.max(evt, this.koZoomTarget || 1.16);
-      if (this.state === 'victory') evt = Math.max(evt, 1.05);
-      const padX = Math.max(0, this.viewPadX || 0);
-      // 宽屏手机：两侧多出视野后（横向视野更大），略微抬高缩放避免整关一览无余、镜头失去跟随感
-      const wideK = 1 + (padX / W) * 0.55;
-      const target = clamp(fit * evt * wideK, 0.64, 1.10);
-      this.camZoomTarget = target;
-      // 推近快、拉远缓：命中/奥义推近有冲劲，平时跟随与拉远保持顺滑不晃眼
-      const zoomK = target > this.camZoom ? 0.13 : 0.06;
-      this.camZoom += (target - this.camZoom) * zoomK;
-      if (Math.abs(target - this.camZoom) < 0.0006) this.camZoom = target;
-
-      // 镜头位移与绘制共用同一帧的倍率，限制特写时双方出画。
-      const width = W + padX * 2;
-      const left = nearest ? Math.min(p.x, nearest.x) : p.x;
-      const right = nearest ? Math.max(p.x, nearest.x) : p.x;
-      const margin = 106;
-      const head = f => RZ.GROUND_Y - f.y + 112 * f.scale + 12;
-      const height = Math.max(head(p), nearest ? head(nearest) : 0, 1);
-      const limit = Math.min(width / (right - left + margin * 2), (RZ.GROUND_Y - 116) / height);
-      this.viewZoom = clamp(Math.min(this.camZoom * zFx, limit), 0.55, 1.45);
+      const pad = Math.max(0, this.viewPadX || 0);
+      const width = W + pad * 2;
+      // 同一套连招锁定交手对象，避免杂兵穿过时切换焦点。
+      const combo = this.combo;
+      const engaged = combo && combo.life > 70 &&
+        (combo.owner === p ? combo.target : combo.target === p ? combo.owner : null);
+      let other = engaged && engaged.alive && !engaged.isAssist ? engaged : this.nearestEnemy(p);
+      if (this.duel) other = this.enemies[0];
+      const left = other ? Math.min(p.x, other.x) : p.x;
+      const right = other ? Math.max(p.x, other.x) : p.x;
+      const distance = right - left;
+      // 近身留出稳定区，中远距离平滑拉开。普通命中的反馈交给短促位移。
+      const u = clamp((distance - 250) / 1040, 0, 1);
+      const base = .90 - .23 * u * u * (3 - 2 * u) + pad / 2400;
+      const event = this.koFlash > 0 ? 1.13 : Math.min(1.1, this.ultZoomTarget || 1);
+      const gy = RZ.GROUND_Y;
+      const rise = f => Math.max(0, gy - f.y);
+      const head = f => rise(f) + 112 * f.scale + 12;
+      // 两人共同升空时向上跟拍。单人跳跃时仍保留地面和防守方。
+      const shared = other ? Math.min(rise(p), rise(other)) : 0;
+      const lift = clamp((shared - 36) * .72, 0, 164);
+      const prev = this.camLift || 0;
+      this.camLift = Math.min(prev + (lift - prev) * (lift > prev ? .19 : .105), 44 + shared * .85);
+      const height = Math.max(head(p), other ? head(other) : 0);
+      const limit = Math.min(width / (distance + 224), (gy + this.camLift - 119) / height);
+      const target = this.camZoomTarget = Math.min(base * event, limit);
+      // 防止急速位移出画，拉远快于推近。
+      this.camZoom += (target - this.camZoom) * (target < this.camZoom ? .18 : .065);
+      this.viewZoom = Math.min(this.camZoom, limit);
       const half = width / (2 * this.viewZoom);
-
-      // 水平取景：玩家与最近敌人的加权中点（两人都留在画面内，略偏向敌人）
-      let focus = p.x;
-      if (nearest) {
-        const w = (p.state === 'ult' || this.ultZoomTarget > 1) ? 0.48 : 0.42;
-        focus = p.x * (1 - w) + nearest.x * w;
+      let focus = (left + right) / 2;
+      const velocity = (p.vx + (other ? other.vx : 0)) / 2;
+      focus += clamp(velocity * 3, -28, 28);
+      if (this.koFocusT > 0 && this.koFocusX != null)
+        focus += (this.koFocusX - focus) * Math.min(.32, this.koFocusT / 80);
+      // 按键布局变化后，近战镜头为最靠左的操作键及角色脚下留空。
+      const mobile = this.game.touch && (!this.duel || this.duel.cpu);
+      const shift = this.game.pad ? this.game.pad() : (this.game.buttonPad == null ? Math.min(pad, 110) : this.game.buttonPad);
+      const spare = Math.max(0, pad - shift);
+      const inset = Math.max(556, this.game.controls && this.game.controls.rightInset || 0);
+      const rightRoom = mobile ? (inset + spare) / this.viewZoom : 0;
+      const leftRoom = mobile ? (340 + spare) / this.viewZoom : 0;
+      if (mobile) {
+        const bias = clamp((rightRoom - leftRoom) / 2, 0, half - 106);
+        const safe = Math.max(0, half - distance / 2 - 106);
+        const shiftRight = Math.min(safe, Math.max(bias, rightRoom - half + distance/2 + 22));
+        focus += shiftRight;
       }
-      // KO 瞬间镜头短暂偏向被击倒者
-      if (this.koFocusT > 0 && this.koFocusX != null) {
-        const k = Math.min(1, this.koFocusT / 28) * 0.5;
-        focus = focus * (1 - k) + this.koFocusX * k;
-      }
-      // 朝向前瞻：向面朝方向多留一点视野，贴边时也能看清前方
-      const lunge = p.state === 'run' ? 40 : (p.state === 'attack' || p.state === 'skill' ? 26 : 16);
-      focus += (p.facing || 1) * lunge;
-      focus = clamp(focus, half, Math.max(half, this.stageW - half));
-
-      // 死区 + 自适应平滑：焦点小幅移动时镜头不动（不抖），大幅移动时跟得更紧
-      if (this.camCX == null) this.camCX = focus;
       const dx = focus - this.camCX;
-      const dead = 18;
-      let want = this.camCX;
-      if (Math.abs(dx) > dead) want = focus - (dx > 0 ? dead : -dead);
-      const k = clamp(0.07 + Math.abs(dx) * 0.0005, 0.07, 0.17);
-      this.camCX += (want - this.camCX) * k;
-
-      // 世界镜头：cx 为画面中心的世界坐标；视野比关卡还宽时居中显示整个关卡
-      const span = half * 2;
-      let cx;
-      if (span >= this.stageW) cx = this.stageW / 2;
-      else cx = clamp(this.camCX, half, this.stageW - half);
-      cx = clamp(cx, right + margin - half, left - margin + half);
-      this.camX = cx - half;
+      if (Math.abs(dx) > 22)
+        this.camCX += (dx - Math.sign(dx) * 22) * clamp(.085 + Math.abs(dx) / 2400, .085, .22);
+      // 横屏近战给双手留白，边界线随舞台移动。拉开距离后逐渐收回留白。
+      const edgeL = Math.min(half - leftRoom, this.stageW / 2);
+      const edgeR = Math.max(this.stageW - half + rightRoom, this.stageW / 2);
+      const center = clamp(this.camCX, edgeL, edgeR);
+      this.camCX = clamp(center, right + 106 - half, left - 106 + half);
+      this.camX = this.camCX - half;
     }
 
     updateProjectiles() {
@@ -10440,9 +10693,12 @@ window.RZ = window.RZ || {};
 
       // ---- 背景层：以地面线为锚点缩放（拉远时背景不缩小，始终铺满不露边）；
       //      宽屏手机两侧多出的视野同样铺满 ----
-      const bz = Math.max(1, z) * Math.max(1, vw / W);
+      const lift = this.camLift || 0;
+      const bz = Math.max(1.04 + lift / GY, (vw + 48) / W, z);
+      sh.x = clamp(sh.x, -12, 12);
+      sh.y = clamp(sh.y, -8, 8);
       ctx.save();
-      ctx.translate(W / 2 + sh.x, GY + sh.y);
+      ctx.translate(W / 2 + sh.x * .4, GY + lift + sh.y * .4);
       ctx.scale(bz, bz);
       ctx.translate(-W / 2, -GY);
       Art.drawBackground(ctx, theme, this.camX, this.stageW, t, W, H);
@@ -10465,7 +10721,8 @@ window.RZ = window.RZ || {};
 
       // 统一世界镜头变换：以地面线为锚点缩放，拉远时角色脚底仍踩在背景地面线上
       ctx.save();
-      ctx.translate(sh.x, GY + sh.y);
+      // camX 对应整张画布的左沿，当前原点却已在 16:9 安全区左沿。
+      ctx.translate(sh.x - padX, GY + lift + sh.y);
       ctx.scale(z, z);
       ctx.translate(-this.camX, -GY);
 
@@ -10518,7 +10775,7 @@ window.RZ = window.RZ || {};
         const sq = (f.hitSquash > 0 && f.hitSquashMax > 0) ? f.hitSquash / f.hitSquashMax : 0;
         if (sq > 0) {
           // 受击挤压：以脚底为原点短暂压扁并纵向拉长，e 二次方衰减回弹
-          const e = sq * sq;
+          const e = sq * sq * (f.hitGrade >= 3 ? 1 : f.hitGrade === 2 ? .76 : .43);
           ctx.save();
           ctx.translate(f.x, f.y);
           ctx.scale(1 - 0.16 * e, 1 + 0.12 * e);
@@ -10531,6 +10788,24 @@ window.RZ = window.RZ || {};
       }
 
       if (this.duel) this.drawMarkers(ctx);
+      // 键盘玩家在角色脚下看受身和推防时机，触屏端直接高亮对应按钮。
+      if (!this.game.touch || (this.duel && !this.duel.cpu)) {
+        for (const f of units) {
+          if (!f.input || !f.alive) continue;
+          const tech = f.canAirTech() || (f.state === 'down' && f.stateFrame >= 6);
+          if (!tech && !f.canPush()) continue;
+          const key = f === this.player ? (tech ? (RZ.Input.classic ? 'K' : 'W') : 'L') : (tech ? '↑' : '9');
+          const y = Math.min(f.y + 12, RZ.GROUND_Y - 32);
+          ctx.save();
+          ctx.fillStyle = '#071526';
+          ctx.fillRect(f.x - 48, y, 96, 28);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#85ffec';
+          ctx.font = '900 18px "Microsoft YaHei",sans-serif';
+          ctx.fillText(key + (tech ? ' 受身' : ' 推防'), f.x, y + 21);
+          ctx.restore();
+        }
+      }
       for (const p of this.projectiles) Art.drawProjectile(ctx, p, t);
       if (FX && FX.drawLayer) FX.drawLayer(ctx, t, 'normal');
 
@@ -10591,57 +10866,14 @@ window.RZ = window.RZ || {};
 
     drawBounds(ctx, theme, t) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(255,77,141,0.38)';
-      ctx.shadowColor = '#ff4d8d'; ctx.shadowBlur = 18;
+      // 只在地面附近标出版边，避免竖线贯穿角色。
+      const glow = ctx.createLinearGradient(0, RZ.GROUND_Y-160, 0, RZ.GROUND_Y);
+      glow.addColorStop(0,'rgba(255,95,139,0)');
+      glow.addColorStop(1,'rgba(255,95,139,.72)');
+      ctx.strokeStyle = glow;
       ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, RZ.GROUND_Y); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(this.stageW, 0); ctx.lineTo(this.stageW, RZ.GROUND_Y); ctx.stroke();
-      ctx.restore();
-    }
-
-    /* ---------- 斜切血条 ---------- */
-    slantBar(ctx, x, y, w, h, ratio, col1, col2, delayRatio, lowFlash) {
-      const cut = Math.min(14, h * 0.7);
-      const path = (ww) => {
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + ww, y);
-        ctx.lineTo(x + ww - cut, y + h);
-        ctx.lineTo(x, y + h);
-        ctx.closePath();
-      };
-      ctx.save();
-      // 外框
-      ctx.fillStyle = 'rgba(4,7,16,0.92)';
-      path(w + 3); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.30)'; ctx.lineWidth = 1.4;
-      path(w + 3); ctx.stroke();
-      // 底槽
-      ctx.save(); path(w); ctx.clip();
-      ctx.fillStyle = '#232a3c'; ctx.fillRect(x, y, w, h);
-      // 延迟白条
-      if (delayRatio != null && delayRatio > ratio + 0.002) {
-        ctx.fillStyle = 'rgba(255,244,220,0.82)';
-        ctx.fillRect(x, y, w * clamp(delayRatio, 0, 1), h);
-      }
-      if (ratio > 0) {
-        const ww = w * clamp(ratio, 0, 1);
-        const g = ctx.createLinearGradient(x, y, x, y + h);
-        g.addColorStop(0, col2); g.addColorStop(0.45, col1); g.addColorStop(1, col1);
-        ctx.fillStyle = lowFlash && lowFlash % 2 === 0 ? '#ff3355' : g;
-        ctx.fillRect(x, y, ww, h);
-        ctx.fillStyle = 'rgba(255,255,255,0.30)';
-        ctx.fillRect(x, y, ww, h * 0.32);
-        ctx.fillStyle = 'rgba(0,0,0,0.22)';
-        ctx.fillRect(x, y + h - 3, ww, 3);
-      }
-      // 斜纹刻度
-      ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1;
-      for (let i = 1; i < 10; i++) {
-        const sx = x + w * i / 10;
-        ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx - cut * 0.6, y + h); ctx.stroke();
-      }
-      ctx.restore();
+      ctx.beginPath(); ctx.moveTo(0, RZ.GROUND_Y-160); ctx.lineTo(0, RZ.GROUND_Y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(this.stageW, RZ.GROUND_Y-160); ctx.lineTo(this.stageW, RZ.GROUND_Y); ctx.stroke();
       ctx.restore();
     }
 
@@ -10724,470 +10956,107 @@ window.RZ = window.RZ || {};
 
     /* ---------- HUD ---------- */
     drawHUD(ctx, t) {
-      const p = this.player;
-      const c = p.char;
-      const lowHp = p.hp < p.maxHp * 0.28;
-      const padX = Math.max(0, this.viewPadX || 0);
-      const vw = W + padX * 2;
       ctx.save();
-
-      // 奥义演出：画面只保留电影黑边横幅，隐藏常规 HUD（旧版黑边压住头像/血条与技能栏）
-      if (this.ultBanner) {
+      if (this.ultBanner && !this.finished) {
         this.drawUltBanner(ctx);
         this.drawKoText(ctx);
         ctx.restore();
         return;
       }
-
-      // 顶部暗幕（保证文字对比；宽屏向两侧铺满）
-      const tg = ctx.createLinearGradient(0, 0, 0, 158);
-      tg.addColorStop(0, 'rgba(4,6,15,0.92)');
-      tg.addColorStop(0.7, 'rgba(4,6,15,0.52)');
-      tg.addColorStop(1, 'rgba(4,6,15,0)');
-      ctx.fillStyle = tg; ctx.fillRect(-padX, 0, vw, 158);
-
-      // 玩家头像（斜切框）
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(22, 14); ctx.lineTo(104, 14); ctx.lineTo(94, 96); ctx.lineTo(22, 96);
-      ctx.closePath(); ctx.clip();
-      Art.drawPortrait(ctx, c, 18, 12, 88, 88, t, { selected: p.qi >= 100 });
-      ctx.restore();
-      ctx.strokeStyle = p.qi >= 100 ? '#ffd45c' : c.color;
-      ctx.lineWidth = p.qi >= 100 ? 2.6 : 2;
-      ctx.beginPath();
-      ctx.moveTo(22, 14); ctx.lineTo(104, 14); ctx.lineTo(94, 96); ctx.lineTo(22, 96);
-      ctx.closePath(); ctx.stroke();
-      if (lowHp) {
-        ctx.fillStyle = `rgba(255,40,70,${0.12 + Math.sin(t * 0.26) * 0.10})`;
-        ctx.fillRect(-padX, 0, vw, H);
-      }
-
-      // 名称
-      ctx.font = '900 20px "Segoe UI", "Microsoft YaHei", sans-serif';
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
-      ctx.fillText(c.name, 114, 34);
-      ctx.font = '700 10px "Segoe UI", sans-serif';
-      ctx.fillStyle = c.color;
-      ctx.fillText(c.en + '  /  ' + c.element, 114, 50);
-
-      // 玩家血条（延迟白条 + 低血红闪）
-      this.slantBar(ctx, 114, 58, 360, 20, p.hp / p.maxHp,
-        lowHp ? '#c1183c' : '#1687c6', lowHp ? '#ff6b81' : '#8beeff',
-        this.hudDelayHp / p.maxHp, lowHp ? this.hudLowFlash : 0);
-      ctx.font = '800 12px "Segoe UI", sans-serif';
-      ctx.fillStyle = lowHp ? '#ff8fa3' : '#d9f6ff';
-      ctx.fillText(Math.ceil(p.hp) + ' / ' + p.maxHp, 482, 74);
-
-      // 气槽（分段刻度 + 满气脉冲）
-      const qiFull = p.qi >= 100;
-      ctx.save();
-      if (qiFull) {
-        ctx.shadowColor = '#ffd45c';
-        ctx.shadowBlur = 10 + Math.sin(t * 0.22) * 8;
-      }
-      this.slantBar(ctx, 114, 84, 360, 11, p.qi / 100,
-        qiFull ? '#e8951c' : '#9a5c14', qiFull ? '#fff2a8' : '#ffd45c');
-      ctx.restore();
-      for (let i = 1; i < 5; i++) {
-        const sx = 114 + 360 * i / 5;
-        ctx.fillStyle = 'rgba(4,7,16,0.72)';
-        ctx.fillRect(sx, 84, 2, 11);
-      }
-      ctx.font = '800 11px "Segoe UI", sans-serif';
-      ctx.fillStyle = qiFull ? '#ffe680' : 'rgba(220,232,255,0.7)';
-      ctx.fillText('QI ' + Math.floor(p.qi), 482, 94);
-      // 防御槽（破防）：格挡消耗，磨空即破防硬直；脱手后自动回复（上限按角色被动，零为 125）
-      const ggMax = p.maxGuard ? p.maxGuard() : 100;
-      const ggv = p.guardGauge == null ? ggMax : p.guardGauge;
-      this.slantBar(ctx, 114, 99, 360, 4, ggv / ggMax,
-        ggv < ggMax * 0.34 ? '#9a3a22' : '#1c6f5e', ggv < ggMax * 0.34 ? '#ffb37a' : '#8ff0c0');
-      // 状态提示放在技能槽右侧的空白区（x 284 起），避免与技能图标重叠
-      if (p.awakenT > 0) {
-        // 觉醒进行中：显示剩余时间与进度条
-        const awp = p.char.awaken || {};
-        const left = (p.awakenT / 60).toFixed(1);
-        ctx.save();
-        ctx.font = '900 14px "Segoe UI", "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = awp.color || '#ffe066';
-        ctx.shadowColor = awp.aura || '#ffd35c'; ctx.shadowBlur = 12;
-        ctx.fillText('爆气 · ' + (awp.name || '觉醒'), 284, 121);
-        ctx.shadowBlur = 0;
-        ctx.font = '900 13px "Segoe UI", sans-serif';
-        ctx.fillStyle = '#ffe066';
-        ctx.textAlign = 'right';
-        ctx.fillText(left + 's', 468, 121);
-        ctx.textAlign = 'left';
-        const bw = 184, r = clamp(p.awakenT / (p.awakenMax || 600), 0, 1);
-        ctx.fillStyle = 'rgba(4,7,16,0.72)';
-        ctx.fillRect(284, 128, bw, 6);
-        ctx.fillStyle = awp.aura || '#ffd35c';
-        ctx.fillRect(284, 128, bw * r, 6);
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
-        ctx.fillRect(284, 128, bw * r, 2);
-        ctx.restore();
-      } else if (qiFull) {
-        ctx.save();
-        const pulse = 0.75 + Math.sin(t * 0.24) * 0.25;
-        ctx.globalAlpha = pulse;
-        ctx.font = '900 14px "Segoe UI", "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = '#ffe066';
-        ctx.shadowColor = '#ffd35c'; ctx.shadowBlur = 14;
-        ctx.fillText((RZ.MP || RZ.TOUCH) ? '★ 奥义就绪' : '★ 奥义就绪 [ I ]', 284, 121);
-        ctx.shadowBlur = 0; ctx.globalAlpha = 0.82;
-        ctx.font = '800 12px "Segoe UI", "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = 'rgba(255,224,102,0.9)';
-        ctx.fillText((RZ.MP || RZ.TOUCH) ? '↓ + 奥义  爆气' : '爆气觉醒 [ O ]', 284, 140);
-        ctx.restore();
-      } else if (p.qi >= (RZ.AWAKEN_COST || 50)) {
-        ctx.save();
-        ctx.font = '800 13px "Segoe UI", "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = 'rgba(255,224,102,0.88)';
-        ctx.fillText((RZ.MP || RZ.TOUCH) ? '↓ + 奥义  爆气' : '气过半 [ O ] 爆气觉醒', 284, 128);
-        ctx.restore();
-      }
-
-      // 技能图标（冷却倒数 / 耗气 / 高亮）
-      for (let i = 0; i < 3; i++) {
-        const sk = c.skills[i];
-        if (!sk) continue;
-        const sx = 24 + i * 62, sy = 106;
-        const cd = p.cds[sk.id] || 0;
-        const cost = p.skillCost ? p.skillCost(sk) : sk.cost;
-        const ready = p.qi >= cost && cd <= 0;
-        ctx.save();
-        ctx.fillStyle = ready ? 'rgba(22,40,66,0.94)' : 'rgba(16,20,32,0.82)';
-        ctx.fillRect(sx, sy, 56, 40);
-        if (ready) {
-          ctx.shadowColor = c.color; ctx.shadowBlur = 10;
-        }
-        ctx.strokeStyle = ready ? c.color : 'rgba(255,255,255,0.22)';
-        ctx.lineWidth = ready ? 2 : 1.2;
-        ctx.strokeRect(sx, sy, 56, 40);
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = ready ? '#ffffff' : 'rgba(255,255,255,0.42)';
-        ctx.font = '900 18px "Microsoft YaHei", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(sk.icon, sx + 28, sy + 24);
-        ctx.font = '800 10px "Segoe UI", sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillStyle = ready ? c.color : 'rgba(255,255,255,0.45)';
-        ctx.fillText(RZ.MP || RZ.TOUCH ? ['技','↑技','↓技'][i] : '[' + (i + 1) + ']', sx + 4, sy + 12);
-        ctx.fillStyle = ready ? '#ffe066' : 'rgba(255,255,255,0.45)';
-        ctx.textAlign = 'right';
-        ctx.fillText(cost + '气', sx + 52, sy + 12);
-        ctx.textAlign = 'left';
-        if (cd > 0) {
-          ctx.fillStyle = 'rgba(3,5,12,0.72)';
-          ctx.fillRect(sx, sy, 56, 40 * clamp(cd / sk.cd, 0, 1));
-          ctx.textAlign = 'center';
-          ctx.font = '900 17px "Segoe UI", sans-serif';
-          ctx.fillStyle = '#ffb4b4';
-          ctx.fillText((cd / 60).toFixed(1), sx + 28, sy + 34);
-          ctx.textAlign = 'left';
-        }
-        ctx.restore();
-      }
-
-      // 援护槽（队友头像 + 冷却；就绪时高亮，入场中显示「援护中」）
-      {
-        const ac = this.assistChar;
-        if (ac) {
-          const ax = 24 + 3 * 62, ay = 106;
-          const cd = this.assistCd || 0;
-          const cdMax = this.assistCdMax || 780;
-          const ready = cd <= 0 && !this.assist && p.alive;
-          ctx.save();
-          ctx.beginPath(); ctx.rect(ax, ay, 56, 40); ctx.clip();
-          Art.drawPortrait(ctx, ac, ax, ay + 2, 56, 40, t, { selected: ready });
-          ctx.restore();
-          ctx.fillStyle = ready ? 'rgba(12,34,58,0.22)' : 'rgba(6,10,20,0.58)';
-          ctx.fillRect(ax, ay, 56, 40);
-          ctx.save();
-          if (ready) { ctx.shadowColor = ac.color; ctx.shadowBlur = 10; }
-          ctx.strokeStyle = ready ? ac.color : 'rgba(255,255,255,0.22)';
-          ctx.lineWidth = ready ? 2 : 1.2;
-          ctx.strokeRect(ax, ay, 56, 40);
-          ctx.restore();
-          ctx.textAlign = 'left';
-          ctx.font = '800 10px "Segoe UI", "Microsoft YaHei", sans-serif';
-          ctx.fillStyle = ready ? '#ffe066' : 'rgba(255,255,255,0.5)';
-          ctx.fillText((RZ.MP || RZ.TOUCH) ? '援护' : '[H] 援护', ax + 4, ay + 12);
-          if (cd > 0) {
-            ctx.fillStyle = 'rgba(3,5,12,0.72)';
-            ctx.fillRect(ax, ay, 56, 40 * clamp(cd / cdMax, 0, 1));
-            ctx.textAlign = 'center';
-            ctx.font = '900 16px "Segoe UI", sans-serif';
-            ctx.fillStyle = '#ffb4b4';
-            ctx.fillText((cd / 60).toFixed(1), ax + 28, ay + 34);
-            ctx.textAlign = 'left';
-          } else if (this.assist) {
-            ctx.textAlign = 'center';
-            ctx.font = '800 10px "Segoe UI", "Microsoft YaHei", sans-serif';
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText('援护中', ax + 28, ay + 34);
-            ctx.textAlign = 'left';
+      const gold = '#ffcc60', blue = '#63e3f3', pink = '#ff7985';
+      const match = this.duel;
+      const touch = this.game.touch || RZ.MP;
+      const pad = this.viewPadX || 0;
+      const rect = (x,y,w,h,color) => { ctx.fillStyle=color; ctx.fillRect(x,y,w,h); };
+      const text = (str,x,y,size,color='#fff',align='center') => {
+        ctx.textAlign=align;
+        ctx.font='bold '+size+'px "Microsoft YaHei",sans-serif';
+        ctx.fillStyle=color;
+        ctx.fillText(String(str),x,y);
+      };
+      const grad = ctx.createLinearGradient(0,0,0,124);
+      grad.addColorStop(0,'rgba(4,8,18,.96)');
+      grad.addColorStop(.65,'rgba(4,8,18,.72)');
+      grad.addColorStop(1,'rgba(4,8,18,0)');
+      rect(-pad,0,W+2*pad,124,grad);
+      const p = this.player;
+      const boss = this.enemies.find(e => e.alive && e.char.boss);
+      const rival = match ? this.enemies[0] : boss || this.nearestEnemy(p);
+      const drawSide = (f,i) => {
+        if (!f) return;
+        const color = i ? pink : blue, dir = i ? -1 : 1;
+        const x = i ? 1250 : 30, align = i ? 'right' : 'left';
+        const tag = match ? this.names[i] : i ? (f.rage ? '二阶段' : '') : '';
+        text(f.char.name,x,33,24,'#fff',align);
+        if (tag) text(tag,x+dir*151,32,17,color,align);
+        const delayed = i ? f.hudDelayHp : this.hudDelayHp;
+        const bar = (y,w,h,ratio,tint,trail=0) => {
+          rect(x,y,dir*w,h,'#364052');
+          if (trail > ratio) rect(x,y,dir*w*clamp(trail,0,1),h,'#fff3ce');
+          rect(x,y,dir*w*clamp(ratio,0,1),h,tint);
+        };
+        bar(44,493,16,f.hp/f.maxHp,color,delayed/f.maxHp);
+        bar(64,493,3,f.guardGauge/f.maxGuard(),'#e4eef5');
+        if (match || !i) {
+          bar(78,186,8,f.qi/100,gold);
+          text(f.awakenT>0 ? '觉醒 '+Math.ceil(f.awakenT/60)+'s' : f.qi>=100 ? '奥义' : Math.floor(f.qi),x+dir*200,90,17,gold,align);
+          if (!touch && f.input) {
+            const keys = i ? ['5','6','−'] : RZ.Input.skillKeys ? RZ.Input.skillKeys() : ['Q','E','R'];
+            f.char.skills.forEach((sk,k)=>{
+              const cd = Math.ceil((f.cds[sk.id] || 0)/60);
+              text(cd ? cd+'s' : keys[k],x+dir*(365+50*k),91,16,cd || f.qi<f.skillCost(sk) ? '#92a0b2' : color);
+            });
           }
         }
-      }
-
-      // 换人 · 小队条（3 人头像 + 各自体力 + 当前出战高亮 + 下一位与冷却）
-      if (this.team && this.team.length > 1) {
-        const tx0 = 570, ty0 = 58, tw = 58, th = 44, tgap = 6;
-        ctx.save();
-        ctx.textAlign = 'left';
-        ctx.font = '800 10px "Segoe UI", "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = 'rgba(160,215,255,0.78)';
-        ctx.fillText((RZ.MP || RZ.TOUCH) ? '小队' : '小队 [T 换人]', tx0, ty0 - 6);
-        for (let i = 0; i < this.team.length; i++) {
-          const ch = this.team[i];
-          const x = tx0 + i * (tw + tgap), y = ty0;
-          const active = i === this.teamIdx;
-          const hp = this.teamHp[i] || 0;
-          const ratio = clamp(hp / Math.max(1, Math.round(ch.stats.hp)), 0, 1);
-          ctx.save();
-          ctx.beginPath(); ctx.rect(x, y, tw, th); ctx.clip();
-          Art.drawPortrait(ctx, ch, x, y, tw, th, t, { selected: active });
-          ctx.restore();
-          ctx.fillStyle = active ? 'rgba(10,24,44,0.12)' : (hp > 0 ? 'rgba(6,10,20,0.52)' : 'rgba(6,8,14,0.78)');
-          ctx.fillRect(x, y, tw, th);
-          // 体力细条
-          ctx.fillStyle = 'rgba(4,7,16,0.72)';
-          ctx.fillRect(x, y + th - 5, tw, 5);
-          ctx.fillStyle = hp <= 0 ? '#5a6072' : (ratio < 0.28 ? '#ff6b81' : (active ? '#8beeff' : '#7fbfe0'));
-          ctx.fillRect(x, y + th - 5, tw * (hp <= 0 ? 0 : ratio), 5);
-          ctx.save();
-          if (active) { ctx.shadowColor = ch.color; ctx.shadowBlur = 12; }
-          ctx.strokeStyle = active ? ch.color : (hp > 0 ? 'rgba(160,215,255,0.34)' : 'rgba(120,130,150,0.28)');
-          ctx.lineWidth = active ? 2.4 : 1.2;
-          ctx.strokeRect(x, y, tw, th);
-          ctx.restore();
-          if (active) {
-            ctx.fillStyle = ch.color;
-            ctx.fillRect(x, y, tw, 3);
-          }
-          if (hp <= 0) {
-            ctx.textAlign = 'center';
-            ctx.font = '900 14px "Segoe UI", sans-serif';
-            ctx.fillStyle = 'rgba(255,120,140,0.9)';
-            ctx.fillText('KO', x + tw / 2, y + th / 2 + 5);
-            ctx.textAlign = 'left';
-          } else if (!active) {
-            ctx.textAlign = 'right';
-            ctx.font = '800 9px "Segoe UI", "Microsoft YaHei", sans-serif';
-            ctx.fillStyle = 'rgba(210,232,255,0.72)';
-            ctx.fillText(String(ch.name).split('·').pop(), x + tw - 3, y + th - 8);
-            ctx.textAlign = 'left';
-          }
-          // 候补就绪小点：冷却完毕的队友右上角亮起
-          if (!active && hp > 0 && this.tagCd <= 0) {
-            ctx.fillStyle = '#ffe680';
-            ctx.beginPath(); ctx.arc(x + tw - 6, y + 7, 3, 0, Math.PI * 2); ctx.fill();
-          }
+        if (match) {
+          for(let k=0;k<2;k++) rect(x+dir*(450+k*25),21,dir*18,8,k<match.wins[i]?gold:'#536177');
+        } else if (i) {
+          text(Math.ceil(100*f.hp/f.maxHp)+'%',x-490,32,16,color,'left');
+        } else if (this.team && !this.trial) {
+          const team = this.team.filter((_,k)=>k!==this.teamIdx && this.teamHp[k]>0);
+          const reserve = team.map(ch=>ch.name.split('·').pop()).join('  ');
+          const cooldown = (label, cd) => cd > 0 ? '  '+label+Math.ceil(cd/RZ.FPS)+'s' : '';
+          if (reserve) text(reserve + cooldown('援',this.assistCd) + cooldown('换',this.tagCd),x+490,32,17,'#b9c8d9','right');
         }
-        // 换人冷却 / 状态文字
-        ctx.font = '800 11px "Segoe UI", "Microsoft YaHei", sans-serif';
-        if (this.tagCd > 0) {
-          ctx.fillStyle = 'rgba(200,220,250,0.72)';
-          ctx.fillText('换人冷却 ' + (this.tagCd / 60).toFixed(1) + 's', tx0 + 3 * (tw + tgap) + 6, ty0 + 22);
-        } else if (this.nextTeamChar()) {
-          ctx.fillStyle = 'rgba(255,230,128,0.9)';
-          ctx.fillText('可换人 ▸ ' + this.nextTeamChar().name.split('·').pop(), tx0 + 3 * (tw + tgap) + 6, ty0 + 22);
-        } else {
-          ctx.fillStyle = 'rgba(160,175,200,0.6)';
-          ctx.fillText('无候补', tx0 + 3 * (tw + tgap) + 6, ty0 + 22);
-        }
-        ctx.restore();
-      }
-
-      // 连段试炼目标面板（右上角）
+      };
+      drawSide(p,0);
       if (this.trialState) {
-        const items = RZ.TRIAL_ITEMS || [];
-        const px = W - 24 - 290, py = 26, pw = 290, lh = 22;
-        const ph = 34 + items.length * lh;
-        ctx.save();
-        ctx.fillStyle = 'rgba(6,12,26,0.72)';
-        ctx.fillRect(px, py, pw, ph);
-        ctx.strokeStyle = 'rgba(255,214,110,0.5)';
-        ctx.lineWidth = 1.4;
-        ctx.strokeRect(px, py, pw, ph);
-        ctx.textAlign = 'left';
-        ctx.font = '900 15px "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = '#ffe680';
-        ctx.fillText('连段试炼  ' + this.trialState.count + ' / ' + this.trialState.total, px + 14, py + 23);
-        ctx.font = '800 12px "Microsoft YaHei", sans-serif';
-        for (let i = 0; i < items.length; i++) {
-          const it = items[i];
-          const done = !!this.trialState.done[it.id];
-          const yy = py + 44 + i * lh;
-          ctx.fillStyle = done ? '#ffe680' : 'rgba(150,170,200,0.55)';
-          ctx.fillText(done ? '✔' : '○', px + 14, yy);
-          ctx.fillStyle = done ? '#fff6cf' : 'rgba(196,214,238,0.8)';
-          ctx.fillText(it.name, px + 34, yy);
-          if (done) {
-            ctx.fillStyle = 'rgba(255,230,128,0.28)';
-            ctx.fillRect(px + 8, yy - 15, pw - 16, 20);
-          }
-        }
-        ctx.restore();
-      }
-
-      // 敌人血条（连段试炼为木桩，不显示血条）
-      const alive = this.trial ? [] : this.enemies.filter(e => e.alive);
-      const boss = alive.find(e => e.char.boss);
-      if (boss) {
-        const bw = 500, bx = (W - bw) / 2;
-        ctx.textAlign = 'center';
-        ctx.font = '900 16px "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = boss.rage ? '#ff5c8a' : '#fff';
-        ctx.shadowColor = boss.rage ? '#ff4d8d' : 'transparent'; ctx.shadowBlur = boss.rage ? 14 : 0;
-        ctx.fillText((boss.rage ? '【二阶段 · 狂暴】 ' : 'BOSS  ') + boss.char.name, W / 2, 26);
-        ctx.shadowBlur = 0;
-        this.slantBar(ctx, bx, 34, bw, 18, boss.hp / boss.maxHp, '#a11642', '#ff6b9d',
-          (boss.hudDelayHp != null ? boss.hudDelayHp : boss.hp) / boss.maxHp);
-        // 半血狂暴刻度
-        ctx.fillStyle = 'rgba(255,255,255,0.85)';
-        ctx.fillRect(bx + bw * 0.5 - 1, 31, 2, 24);
-        ctx.textAlign = 'left';
+        const trial = this.trialState;
+        const next = RZ.TRIAL_ITEMS.find(item=>!trial.done[item.id]);
+        text('连段试炼',640,49,25,gold);
+        text('目标  '+trial.count+' / '+trial.total,1250,35,19,gold,'right');
+        text(next ? next.name : '全部达成',1250,71,22,'#fff','right');
       } else {
-        alive.slice(0, 3).forEach((e, i) => {
-          const ey = 18 + i * 38;
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(W - 24, ey); ctx.lineTo(W - 66, ey);
-          ctx.lineTo(W - 74, ey + 38); ctx.lineTo(W - 24, ey + 38);
-          ctx.closePath(); ctx.clip();
-          Art.drawPortrait(ctx, e.char, W - 76, ey, 54, 40, t, {});
-          ctx.restore();
-          ctx.strokeStyle = e.char.color; ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(W - 24, ey); ctx.lineTo(W - 66, ey);
-          ctx.lineTo(W - 74, ey + 38); ctx.lineTo(W - 24, ey + 38);
-          ctx.closePath(); ctx.stroke();
-          ctx.font = '800 12px "Microsoft YaHei", sans-serif';
-          ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
-          ctx.fillText(e.char.name, W - 82, ey + 13);
-          this.slantBar(ctx, W - 272, ey + 19, 188, 12, e.hp / e.maxHp, '#8c1e38', '#ff7070',
-            (e.hudDelayHp != null ? e.hudDelayHp : e.hp) / e.maxHp);
-          ctx.textAlign = 'left';
-        });
-      }
-
-      // 关卡 / 波次 / 计时
-      ctx.textAlign = 'center';
-      ctx.font = '800 12px "Segoe UI", "Microsoft YaHei", sans-serif';
-      ctx.fillStyle = 'rgba(230,240,255,0.78)';
-      if (boss) {
-        // Boss 关：居中的 BOSS 血条占用了顶部，本行靠右对齐，避免压到玩家 HP 数字
-        ctx.textAlign = 'right';
-        ctx.fillText('STAGE ' + this.stage.id + '  ' + this.stage.name +
-          '   ·   WAVE ' + (this.waveIndex + 1) + '/' + this.stage.waves.length +
-          '   ·   ' + Math.floor(this.time / 60) + 's' +
-          '   ·   SCORE ' + this.totalScore, W - 26, 74);
-      } else {
-        ctx.fillText('STAGE ' + this.stage.id + '  ' + this.stage.name +
-          '   ·   WAVE ' + (this.waveIndex + 1) + '/' + this.stage.waves.length +
-          '   ·   ' + Math.floor(this.time / 60) + 's' +
-          '   ·   SCORE ' + this.totalScore, W / 2, 126);
-      }
-      ctx.textAlign = 'left';
-
-      // 连击计数（弹跳缩放 + 颜色升级）
-      if (this.combo && this.combo.count >= 2) {
-        const n = this.combo.count;
-        const pop = 1 + Math.max(0, (this.combo.life - 86) / 86) * 0.45;
-        const col = n >= 15 ? '#ff5c8a' : n >= 10 ? '#ffd45c' : '#7ce9ff';
-        ctx.save();
-        ctx.translate(96, 312);
-        ctx.rotate(-0.06);
-        ctx.scale(pop, pop);
-        ctx.textAlign = 'center';
-        ctx.font = '900 72px "Segoe UI", sans-serif';
-        ctx.strokeStyle = '#070a12'; ctx.lineWidth = 8;
-        ctx.strokeText(String(n), 0, 0);
-        ctx.fillStyle = col;
-        ctx.shadowColor = col; ctx.shadowBlur = 20;
-        ctx.fillText(String(n), 0, 0);
-        ctx.shadowBlur = 0;
-        ctx.font = '900 19px "Segoe UI", sans-serif';
-        ctx.fillStyle = '#fff';
-        ctx.fillText(n >= 10 ? 'HITS  !!' : 'HITS', 0, 26);
-        if (this.combo.air) {
-          // 浮空追击标记：本套连段里至少一段是打在空中目标身上
-          ctx.font = '800 13px "Microsoft YaHei", sans-serif';
-          ctx.fillStyle = '#9fe8ff';
-          ctx.shadowColor = '#57d8ff'; ctx.shadowBlur = 10;
-          ctx.fillText('AERIAL · 浮空追击', 0, 46);
-          ctx.shadowBlur = 0;
-        }
-        ctx.restore();
-        ctx.textAlign = 'left';
-      }
-
-      // 底部操作提示条（小程序端由画布虚拟按键替代键盘，不绘制；Web 触屏模式不显示键位）
-      if (!RZ.MP && !RZ.TOUCH) {
-        ctx.fillStyle = 'rgba(4,6,14,0.70)';
-        ctx.fillRect(-padX, H - 34, vw, 34);
-        ctx.fillStyle = c.color;
-        ctx.fillRect(-padX, H - 34, vw, 2);
-        if (!RZ.TOUCH) {
-          ctx.font = '600 13px "Microsoft YaHei", sans-serif';
-          ctx.fillStyle = 'rgba(224,236,255,0.86)';
-          ctx.textAlign = 'center';
-          ctx.fillText('A/D 移动  W 跳/受身  S 蹲  J 轻  K 重  ↑+攻 上挑  ↓+攻 下段  朝向+K 前冲/投技  L 瞬步  U 防御  1/2/3 技能  O 爆气  I 奥义  H 援护  T 换人', W / 2, H - 11);
-          ctx.textAlign = 'left';
+        drawSide(rival,1);
+        if (match) {
+          text(Math.ceil(this.remaining/RZ.FPS),640,54,45,this.remaining<=600?pink:'#fff');
+          text('第 '+match.round+' 局',640,83,17,'#c8d2df');
+        } else {
+          text('第 '+this.stage.id+' 关',640,42,24);
+          text('第 '+Math.max(1,this.waveIndex+1)+' / '+this.stage.waves.length+' 波',640,72,17,'#c8d2df');
+          text('得分  '+this.totalScore,1250,91,17,'#c8d2df','right');
         }
       }
-
-      // 场景横幅（奥义演出期间让位给黑边横幅；高度按有无副标题自适应，副标题不再掉出横幅外）
-      if (this.banner && !this.ultBanner) {
-        const b = this.banner;
-        const a = clamp(Math.min(b.life / 25, (b.max - b.life) / 16), 0, 1);
-        const bh = b.small ? 88 : 120;
-        const by = b.small ? 222 : 238;
-        ctx.save();
-        ctx.globalAlpha = a;
-        ctx.fillStyle = 'rgba(5,8,18,0.84)';
-        ctx.fillRect(-padX, by, vw, bh);
-        ctx.fillStyle = c.color;
-        ctx.fillRect(-padX, by, vw, 3); ctx.fillRect(-padX, by + bh - 3, vw, 3);
-        ctx.textAlign = 'center';
-        ctx.font = b.small ? '900 30px "Microsoft YaHei", sans-serif' : '900 42px "Microsoft YaHei", sans-serif';
-        ctx.fillStyle = '#fff'; ctx.shadowColor = c.color; ctx.shadowBlur = 16;
-        const ty = b.sub ? by + (b.small ? 42 : 64) : by + Math.round(bh / 2 + (b.small ? 11 : 15));
-        ctx.fillText(b.text, W / 2, ty);
-        if (b.sub) {
-          ctx.shadowBlur = 0;
-          ctx.font = '500 15px "Microsoft YaHei", sans-serif';
-          ctx.fillStyle = 'rgba(220,235,255,0.88)';
-          ctx.fillText(b.sub, W / 2, by + bh - 13);
+      if (this.combo && this.combo.count>1) {
+        const left = this.combo.owner===p;
+        text(this.combo.count+(this.combo.air ? ' 空连' : ' 连击'),left?34:1246,166,34,left?blue:pink,left?'left':'right');
+      }
+      if (match && (this.ready || this.finished) && !this.finishHold) {
+        const status = this.ready ? (this.ready>25?'第 '+match.round+' 局':'开战！') : this.verdict;
+        text(status,640,258,50,gold);
+        if (this.finished) text(match.wins.join('  :  '),640,306,30);
+      } else if (!this.dialogue && !match) {
+        const banner = this.banner && (!this.trial || this.trialState.all);
+        const message = banner ? this.banner.text : this.toast && this.toast.text;
+        if (message && (!this.combo || this.combo.life<65) && !(this.camLift>8)) {
+          const size = banner ? 26 : 18;
+          ctx.font = 'bold '+size+'px "Microsoft YaHei",sans-serif';
+          const w = Math.min(870,ctx.measureText(message).width+42);
+          rect(640-w/2,111,w,42,'rgba(6,12,24,.76)');
+          text(message,640,141,size,banner?gold:'#fff');
         }
-        ctx.restore();
-        ctx.textAlign = 'left';
       }
-
-      // 战斗提示条
-      if (this.toast) {
-        const a = clamp(Math.min(this.toast.life / 25, (this.toast.max - this.toast.life) / 8), 0, 1);
-        ctx.save();
-        ctx.globalAlpha = a;
-        ctx.font = '900 20px "Microsoft YaHei", sans-serif';
-        const tw = Math.max(400, Math.min(W - 60, (ctx.measureText(this.toast.text).width || 0) + 76));
-        ctx.fillStyle = 'rgba(10,6,18,0.86)';
-        ctx.fillRect(W / 2 - tw / 2, 148, tw, 40);
-        ctx.fillStyle = '#ff4d8d';
-        ctx.fillRect(W / 2 - tw / 2, 148, 5, 40);
-        ctx.fillRect(W / 2 + tw / 2 - 5, 148, 5, 40);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#ffd9e6';
-        ctx.fillText(this.toast.text, W / 2, 175);
-        ctx.restore();
-        ctx.textAlign = 'left';
-      }
-
-      // KO 大字
       this.drawKoText(ctx);
-
       ctx.restore();
     }
 
@@ -11214,6 +11083,98 @@ window.RZ = window.RZ || {};
 
   RZ.Battle = Battle;
   RZ.W = W; RZ.H = H;
+})(window.RZ);
+
+/* ==================== src/../../../js/duel-battle.js ==================== */
+// 自由对战共享战斗物理与判定，局分只保存在本场比赛内。
+(function (RZ) {
+  'use strict';
+  const colors = ['#62edff', '#ff7995'];
+  const labels = cpu => ['1P', cpu ? 'CPU' : '2P'];
+  class Duel extends RZ.Battle {
+    constructor(game, match) {
+      const [left, right] = match.picks.map(i => RZ.ROSTER[i]);
+      super(game, left.id, match.stage, RZ.DIFFICULTIES[1], 1, 0, null, false, match);
+      this.state = 'fight';
+      this.stageW = 1480;
+      this.player.x = 500;
+      this.enemies.push(new RZ.Fighter(right, false, 980, -1, this, {
+        input: match.cpu ? null : RZ.Input.second
+      }));
+      this.player.qi = this.enemies[0].qi = 40;
+      this.camCX = this.stageW / 2;
+      this.updateCamera();
+      this.ready = 78;
+      this.remaining = 99 * RZ.FPS;
+      this.finished = 0;
+      this.names = labels(match.cpu);
+    }
+
+    // 同帧伤害全部结算后再判定双 KO。
+    onFighterKO(f) {
+      this.knockout = true;
+      f.onGround = false;
+    }
+
+    update() {
+      if (this.ready) {
+        this.ready--;  // 保留倒计时期间按住的摇杆和键盘方向
+        return;
+      }
+      const match = this.duel;
+      if (this.finished) {
+        // 决胜帧先停住接触姿势，再放开击飞和胜负提示。
+        if (this.finishHold > 0) {
+          this.finishHold--;
+          RZ.FX.update();
+          this.updateCamera();
+          return;
+        }
+        // 结算期间只推进倒地演出，避免出招、投射物继续结算伤害。
+        for (const f of [this.player, this.enemies[0]]) {
+          if (!f.alive) f.update(this);
+        }
+        this.ultDark *= 0.9;
+        this.ultZoomTarget = 1;
+        RZ.FX.update();
+        if (this.koFlash > 0) this.koFlash--;
+        this.updateCamera();
+        if (--this.finished === 0) {
+          if (match.wins.includes(2)) match.menu(this.verdict + '　' + match.wins.join(' : '));
+          else match.next();
+        }
+        return;
+      }
+      const prev = this.time;
+      super.update();
+      if (this.time !== prev) this.remaining--;
+      if (!this.knockout && this.remaining > 0) return;
+      const a = this.player, b = this.enemies[0];
+      const diff = a.hp * b.maxHp - b.hp * a.maxHp;
+      const winner = diff > 0 ? 0 : 1;
+      if (diff) match.wins[winner]++;
+      this.verdict = diff ? this.names[winner] + ' 胜利' : '平局 · 加赛';
+      this.finishHold = this.knockout ? 8 : 0;
+      this.finished = 105 - this.finishHold;
+      RZ.Audio.play(diff && winner === 1 && match.cpu ? 'lose' : 'select');
+    }
+
+    drawMarkers(ctx) {
+      // 颜色与血条一致，仅在人影接近时标记双方。
+      const pair = [this.player, this.enemies[0]];
+      if (Math.abs(pair[0].x - pair[1].x) > 230) return;
+      ctx.save();
+      pair.forEach((f,i) => {
+        const y = f.y - 112 * f.scale - 12;
+        ctx.fillStyle = colors[i];
+        ctx.beginPath();
+        ctx.moveTo(f.x-10,y-12);ctx.lineTo(f.x+10,y-12);ctx.lineTo(f.x,y);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+  }
+  RZ.Duel = Duel;
 })(window.RZ);
 
 window.RZ.__mpReady = true;

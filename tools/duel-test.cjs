@@ -8,7 +8,8 @@ const {chromium}=require('playwright-core');
     const errors=[];
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
     page.on('pageerror',e=>errors.push(e.message));
-    await page.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href);
+    const url=require('url').pathToFileURL(process.env.RZ_INDEX || process.cwd()+'/index.html').href;
+    await page.goto(url);
     const shot=async name=>{
       if(!process.env.RZ_SHOTS)return;
       await page.waitForTimeout(450);
@@ -29,11 +30,11 @@ const {chromium}=require('playwright-core');
     await page.waitForFunction(()=>RZ.game.battle?.ready===0);
     await shot('fight');
     await page.waitForFunction(()=>RZ.Anim.clip('rin','run') && RZ.Anim.clip('rengai','idle'));
-    for(const [width,height] of [[375,812],[844,390],[1920,1080],[1280,720]]){
+    for(const [width,height] of [[375,812],[844,390],[2560,1080],[1024,768],[1920,1080],[1280,720]]){
       await page.setViewportSize({width,height});
       await page.waitForFunction(()=>{
         const r=RZ.game.canvas.getBoundingClientRect();
-        return Math.abs(r.width-Math.min(innerWidth,innerHeight*16/9))<1 &&
+        return Math.abs(r.width-Math.min(innerWidth,innerHeight*1800/720))<3 &&
           Math.abs(r.left*2+r.width-innerWidth)<1 && Math.abs(r.top*2+r.height-innerHeight)<1;
       });
     }
@@ -68,6 +69,37 @@ const {chromium}=require('playwright-core');
       key('Digit0',true);step(2);key('Digit0',false);
       check(b.ultBanner?.charId===c.char.id && b.player.qi===40,'2P ultimate');
       g.render();step(150);
+      for (const [classic,dir,btn,idx] of [
+        [true,null,'KeyU',0],[true,'KeyW','KeyU',1],[true,'KeyS','KeyU',2],
+        [true,null,'KeyR',2],[false,null,'KeyE',1]
+      ]) {
+        RZ.Input.setLayout(classic);
+        m.start();step(80);
+        const f=g.battle.player;
+        if(dir)key(dir,true);
+        key(btn,true);
+        if(dir)key(dir,false);
+        key(btn,false);step(1);
+        check(f.currentAction?.skillId===f.char.skills[idx].id,'skill '+dir+' '+btn);
+        check(!RZ.Input.down('skill'+(idx+1)),'released skill');
+      }
+      RZ.Input.setLayout(true);
+      m.start();step(80);g.togglePause();g.togglePause();
+      key('KeyK',true);step(1);key('KeyK',false);
+      check(!g.battle.player.onGround,'classic jump after pause');
+      for(const side of [0,1]){
+        m.picks=[4,0];m.start();step(80);
+        b=g.battle;a=b.player;c=b.enemies[0];c.x=a.x+70;
+        const actor=side?c:a;
+        const atk=side?'Digit7':'KeyJ', up=side?'ArrowUp':'KeyW';
+        key(atk,true);
+        for(let n=0;n<130 && actor.comboCount<6;n++){
+          if(actor.comboCount===2)key(up,true);
+          step(1);
+        }
+        check(actor.comboCount===6,'keyboard launcher chain '+side);
+        key(atk,false);key(up,false);
+      }
       m.cpu=true;const dmg=[];
       for(let i=0;i<8;i++){
         m.picks[1]=i;m.stage=i%5;m.start();b=g.battle;step(600);g.render();
@@ -95,17 +127,67 @@ const {chromium}=require('playwright-core');
       const canvas=g.canvas,r=canvas.getBoundingClientRect();
       if(Math.abs(r.width-innerWidth)>2)throw Error("mobile width");
       function touch(type,id,x,y){
-        const point=new Touch({identifier:id,target:canvas,clientX:r.left+(x+g.viewPad+(id===2?g.buttonPad:0))*r.width/canvas.width,clientY:r.top+y*r.height/720});
+        const point=new Touch({identifier:id,target:canvas,clientX:r.left+(x+g.viewPad+(id===2?g.buttonPad:0))*r.width/g.viewWidth,clientY:r.top+y*r.height/720});
         canvas.dispatchEvent(new TouchEvent('touch'+type,{cancelable:true,bubbles:true,changedTouches:[point]}));
       }
       touch('start',1,140,540);touch('move',1,140,472);
       for(let i=0;i<20;i++)g.step();
       touch('start',2,1188,612);g.step();
       if(RZ.Anim._select(g.battle.player)?.key!=='rin_launcher')throw Error('touch launcher');
+      for(let n=0;n<100 && g.battle.player.comboCount<4;n++)g.step();
+      if(g.battle.player.comboCount<4)throw Error('touch launcher chain');
       touch('end',2,1188,612);touch('cancel',1,140,472);
       if(RZ.Input.down('aimUp')||RZ.Input.down('light'))throw Error('touch release');
     });
+    await page.evaluate(()=>{
+      const g=RZ.game, key=(type,code)=>window.dispatchEvent(new KeyboardEvent(type,{code}));
+      key('keydown','KeyD');key('keydown','ArrowRight');key('keyup','KeyD');
+      if(!RZ.Input.down('right'))throw Error('keyboard aliases');
+      window.dispatchEvent(new Event('blur'));
+      if(!g.paused || RZ.Input.down('right') || RZ.Input.buffered('right'))throw Error('suspend');
+      g.togglePause();
+    });
     await shot('mobile');
+    const phone=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
+    phone.on('pageerror',e=>errors.push(e.message));
+    phone.on('requestfailed',r=>errors.push(r.url()));
+    await phone.goto(url);
+    await phone.tap('#btn-duel');
+    await phone.tap('[data-swap="0"][data-dir="1"]');
+    await phone.tap('[data-map="3"]');
+    await phone.tap('#vs-start');
+    await phone.waitForFunction(()=>RZ.game.battle?.ready===0);
+    await phone.evaluate(()=>{
+      const g=RZ.game;
+      if(!g.touch || g.stageIdx!==3 || g.versus.picks[0]!==1)throw Error('touch menu');
+    });
+    await phone.setViewportSize({width:390,height:844});
+    await phone.waitForFunction(()=>RZ.game.paused);
+    await phone.setViewportSize({width:844,height:390});
+    await phone.tap('#btn-touch-layout');
+    const tapCanvas = async (x,y) => {
+      const xy=await phone.evaluate(([x,y])=>{
+        const g=RZ.game,r=g.canvas.getBoundingClientRect();
+        return [r.left+(x+g.viewPad)*r.width/g.viewWidth,r.top+y*r.height/720];
+      },[x,y]);
+      await phone.touchscreen.tap(...xy);
+    };
+    await tapCanvas(265,332);
+    await tapCanvas(1120,68);
+    await phone.evaluate(()=>{
+      if (!RZ.game.paused || RZ.game.controls.editing ||
+        JSON.parse(localStorage.getItem('rz.touch.v1')).opacity > 42) throw Error('layout save');
+    });
+    await phone.tap('#btn-quality');
+    await phone.tap('#btn-resume');
+    await phone.waitForFunction(()=>!RZ.game.paused);
+    await phone.evaluate(()=>{
+      const g=RZ.game;
+      if(g.canvas.height!==540)throw Error('economy scale');
+      const r=g.canvas.getBoundingClientRect();
+      const t=g.touchXY(r.left+(1188+g.buttonPad+g.viewPad)*r.width/g.viewWidth,r.top+612*r.height/720);
+      if(Math.abs(t.x-1188-g.buttonPad)>1 || Math.abs(t.y-612)>1)throw Error('scaled touch');
+    });
     if(errors.length)throw Error(errors.join('\n'));
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

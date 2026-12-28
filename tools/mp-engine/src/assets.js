@@ -9,7 +9,7 @@ window.RZ = window.RZ || {};
   'use strict';
 
   const PATHS = {
-    // v3 新立绘（3:4 上半身裁切 / 透明全身格斗家；缺失时自动回退旧素材）
+    // 头像与半身立绘
     v3_face_rin:      'assets/v3_face_rin.webp',
     v3_face_rengai:   'assets/v3_face_rengai.webp',
     v3_face_yalan:    'assets/v3_face_yalan.webp',
@@ -26,19 +26,6 @@ window.RZ = window.RZ || {};
     v3_portrait_forge:  'assets/v3_portrait_forge.webp',
     v3_portrait_moon:   'assets/v3_portrait_moon.webp',
     v3_portrait_abyss:  'assets/v3_portrait_abyss.webp',
-    v3_full_rin:      'assets/v3_full_rin.webp',
-    v3_full_rengai:   'assets/v3_full_rengai.webp',
-    v3_full_yalan:    'assets/v3_full_yalan.webp',
-    v3_full_zero:     'assets/v3_full_zero.webp',
-    v3_full_shade:    'assets/v3_full_shade.webp',
-    v3_full_forge:    'assets/v3_full_forge.webp',
-    v3_full_moon:     'assets/v3_full_moon.webp',
-    v3_full_abyss:    'assets/v3_full_abyss.webp',
-    // 旧半身立绘（二级兜底）
-    portrait_rin:    'assets/portrait_rin.webp',
-    portrait_rengai: 'assets/portrait_rengai.webp',
-    portrait_yalan:  'assets/portrait_yalan.webp',
-    portrait_zero:   'assets/portrait_zero.webp',
     // 场景与标题
     bg_street:       'assets/bg_street.webp',
     bg_bell:         'assets/bg_bell.webp',
@@ -60,46 +47,41 @@ window.RZ = window.RZ || {};
     chibi_abyss:     'assets/chibi_abyss.webp'
   };
 
-  // Web 端静态资源缓存版本：从 js/assets.js?v=NN 自动读取；小程序包内不加查询串
-  let REV = '';
-  try {
-    const cur = typeof document !== 'undefined' && document.currentScript;
-    const m = cur && String(cur.src || '').match(/[?&]v=(\d+)/);
-    if (m) REV = '?v=' + m[1];
-  } catch (e) {}
-
   const images = {};
-  let loaded = 0;
-  const total = Object.keys(PATHS).length;
+
 
   const Assets = {
     PATHS,
     images,
     loaded: false,
-    get(key) { const img = images[key]; return img && img.complete && img.naturalWidth > 0 ? img : null; },
-    // 详情 / HUD：v3_portrait → 旧 portrait → chibi
-    portrait(id) { return this.get('v3_portrait_' + id) || this.get('portrait_' + id) || this.get('chibi_' + id); },
-    // 选人卡 / 援护头像：v3_face → 旧 portrait → chibi
-    face(id) { return this.get('v3_face_' + id) || this.get('portrait_' + id) || this.get('chibi_' + id); },
-    // 战斗静态兜底：v3_full → chibi
-    full(id) { return this.get('v3_full_' + id) || this.get('chibi_' + id); },
+    get(key) { const img = this.request(key); return img && img.complete && img.naturalWidth > 0 ? img : null; },
+    // 详情 / HUD：v3_portrait → chibi
+    portrait(id) { return this.get('v3_portrait_' + id) || this.get('chibi_' + id); },
+    // 选人卡 / 援护头像：v3_face → chibi
+    face(id) { return this.get('v3_face_' + id) || this.get('chibi_' + id); },
+    // 战斗静态兜底：chibi
+    full(id) { return this.get('chibi_' + id); },
     chibi(id) { return this.get('chibi_' + id); },
     bg(theme) { return this.get('bg_' + theme); },
     load(cb) {
-      let done = false;
+      // 首屏只等待标题画面，战斗资源由后续场景按需读取。
+      for (const key of Object.keys(images)) delete images[key];
+      this.loaded = false;
+      const img = this.request('title_key');
       const finish = () => {
-        loaded++;
-        if (!done && loaded >= total) { done = true; this.loaded = true; if (cb) cb(); }
+        if (images.title_key !== img || this.loaded) return;
+        this.loaded = true;
+        if (cb) cb();
       };
-      Object.keys(PATHS).forEach(key => {
-        const img = new Image();
-        img.onload = () => { images[key] = img; finish(); };
-        img.onerror = () => { if (images[key] === img) images[key] = null; finish(); };
-        images[key] = img;
-        const u = PATHS[key];
-        img.src = (window.RZ.__abs ? window.RZ.__abs(u) : u) + (window.RZ.MP ? '' : REV);
-      });
-      if (cb) setTimeout(() => { if (!this.loaded) cb(); }, 2500);
+      img.onload = img.onerror = finish;
+      if (img.complete && img.naturalWidth) finish();
+    },
+    request(key) {
+      if (!PATHS[key]) return null;
+      if (images[key]) return images[key];
+      const img = images[key] = new Image();
+      img.src = RZ.__abs(PATHS[key]);
+      return img;
     }
   };
 

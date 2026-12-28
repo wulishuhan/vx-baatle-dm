@@ -37,12 +37,23 @@ window.RZ = window.RZ || {};
   for (const [action, code] of Object.entries(second)) {
     MAP['p2_' + action] = [code, code.replace('Digit', 'Numpad').replace('Minus', 'NumpadSubtract').replace('Equal', 'NumpadAdd')];
   }
+  // 方向技在按键按下的瞬间确定，先松开方向也不会改招。
+  const original = Object.assign({}, MAP);
+  const arcade = {
+    aimUp: ['KeyW','ArrowUp'], up: ['KeyK'], heavy: ['KeyH','KeyX'],
+    guard: ['ShiftLeft','ShiftRight'], assist: ['KeyO','Semicolon'], awaken: ['KeyB']
+  };
+  const chords = new Map();
+  let inBattle = false, classic = true;
+  try { classic = localStorage.getItem('rz.layout') !== 'direct'; } catch (_) {}
   let split = false;
   function matches(a, code) {
     if (split && !a.startsWith('p2_') && (code.startsWith('Arrow') || code === 'Digit0')) return false;
+    if (chords.has(code)) return chords.get(code) === a;
     return MAP[a].includes(code);
   }
   const ACTIONS = Object.keys(MAP);
+  const keys = new Set();
   const down = {};       // 键盘按住
   const virtualOn = {};  // 虚拟按键（触屏）按住
   const pressed = {};
@@ -58,30 +69,42 @@ window.RZ = window.RZ || {};
     const code = codeOf(e);
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].indexOf(code) >= 0) e.preventDefault();
     if (e.repeat) return;
+    if (inBattle && !keys.has(code)) {
+      const p2 = split && (code === 'Digit5' || code === 'Numpad5');
+      if (p2 || (classic && code === 'KeyU')) {
+        const up = p2 ? held('p2_up') : held('aimUp');
+        const low = held(p2 ? 'p2_down' : 'down');
+        chords.set(code, (p2 ? 'p2_' : '') + 'skill' + (low ? 3 : up ? 2 : 1));
+      }
+    }
+    keys.add(code);
     ACTIONS.forEach(a => {
       if (matches(a, code)) {
         const was = held(a);
         down[a] = true;
-        if (!was) { pressed[a] = true; buffer[a] = frame; }
+        if (!was) { Input.pending = true; pressed[a] = true; buffer[a] = frame; }
       }
     });
   });
 
   window.addEventListener('keyup', function (e) {
     const code = codeOf(e);
+    keys.delete(code);
     ACTIONS.forEach(a => {
-      if (matches(a, code)) {
+      if (down[a] && matches(a, code) && ![...keys].some(k => matches(a, k))) {
         down[a] = false;
         if (!virtualOn[a]) released[a] = true;
       }
     });
+    chords.delete(code);
   });
 
   window.addEventListener('blur', function () {
-    ACTIONS.forEach(a => { down[a] = false; pressed[a] = false; });
+    Input.clear();
   });
 
   const Input = {
+    pending: false,
     frame: () => frame,
     down: held,
     pressed: a => !!pressed[a],
@@ -94,19 +117,35 @@ window.RZ = window.RZ || {};
       if (on) {
         const was = held(action);
         virtualOn[action] = true;
-        if (!was) { pressed[action] = true; buffer[action] = frame; }
+        if (!was) { Input.pending = true; pressed[action] = true; buffer[action] = frame; }
       } else {
         virtualOn[action] = false;
         if (!down[action]) released[action] = true;
       }
     },
     endFrame: function () {
+      Input.pending = false;
       frame++;
       ACTIONS.forEach(a => { pressed[a] = false; released[a] = false; });
     },
     clear: function () {
+      Input.pending = false;
+      keys.clear();
+      chords.clear();
       ACTIONS.forEach(a => { down[a] = false; virtualOn[a] = false; pressed[a] = false; released[a] = false; buffer[a] = null; });
     },
+    get classic() { return classic; },
+    setLayout(value) {
+      classic = !!value;
+      try { localStorage.setItem('rz.layout', classic ? 'classic' : 'direct'); } catch (_) {}
+      this.setBattle(inBattle);
+    },
+    setBattle(active) {
+      inBattle = active;
+      this.clear();
+      Object.assign(MAP, original, active && classic ? arcade : {});
+    },
+    skillKeys: () => classic ? ['U','W+U','S+U'] : ['Q','E','R'],
     MAP: MAP
   };
 

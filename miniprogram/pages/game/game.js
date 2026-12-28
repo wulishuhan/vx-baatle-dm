@@ -126,7 +126,7 @@ function bindPreviewInput(canvas, game) {
       const r = canvas.getBoundingClientRect();
       x -= r.left; y -= r.top;
     } catch (e) {}
-    return { changedTouches: [{ identifier: 'preview-pointer', x: x, y: y }] };
+    return { changedTouches: [{ identifier: ev.pointerId == null ? 'preview-pointer' : ev.pointerId, x: x, y: y }] };
   };
   const down = function (ev) {
     if (ev.button != null && ev.button !== 0) return;
@@ -148,8 +148,10 @@ function bindPreviewInput(canvas, game) {
 
 Page({
   data: {
-    scene: 'title',
+    scene: 'title', editing:false,
+    assistOpen: false, detailsOpen: false, advanced: false,
     ready: false,
+    bootError: false,
     preview: false,
     em: 3.9,
     frameL: 0,
@@ -170,6 +172,7 @@ Page({
   },
 
   onLoad() {
+    this._disposed = false;
     this._game = null;
     this._resizeTimer = null;
     this._cleanupPreview = null;
@@ -177,12 +180,23 @@ Page({
   },
 
   onReady() {
+    if (typeof wx !== 'undefined' && wx.onMemoryWarning) {
+      this._onMemoryWarning = () => RZ.Perf.memoryWarning();
+      wx.onMemoryWarning(this._onMemoryWarning);
+    }
     const win = getWin();
+    this._bootTimer = setTimeout(() => {
+      if (!this._disposed && !this.data.ready) this.setData({ bootError: true });
+    }, 5000);
     const winW = win.windowWidth || 844;
     const winH = win.windowHeight || 390;
 
     const attach = (canvas, cssW, cssH) => {
-      if (this._game) return;
+      if (this._game || this._disposed) return;
+      if (!canvas || !canvas.getContext || !canvas.requestAnimationFrame || !canvas.getContext('2d')) {
+        this.setData({ bootError: true });
+        return;
+      }
       const game = createGame(this, RZ);
       this._game = game;
       game.attach(canvas, cssW, cssH);
@@ -190,7 +204,7 @@ Page({
 
     // 3) 预览宿主：直接取 DOM 里的 <canvas id="game">
     const bootDom = () => {
-      if (this._game) return false;
+      if (this._game || this._disposed) return false;
       const found = findDomCanvas();
       if (!found || typeof found.getContext !== 'function') return false;
       patchDomCanvas(found);
@@ -234,7 +248,7 @@ Page({
       try {
         q.select('#game').fields({ node: true, size: true }).exec((res) => {
           const r = res && res[0];
-          if (this._game) return;
+          if (this._game || this._disposed) return;
           if (r && r.node) {
             tried = true;
             const info = getWin();
@@ -273,12 +287,21 @@ Page({
   },
 
   onHide() {
+    try { if (wx.setKeepScreenOn) wx.setKeepScreenOn({ keepScreenOn: false }); } catch (_) {}
     if (this._game) this._game.onHide();
   },
 
+  onRetryBoot() {
+    if (typeof wx !== 'undefined' && wx.reLaunch) wx.reLaunch({ url: '/pages/game/game' });
+    else if (typeof location !== 'undefined' && location.reload) location.reload();
+  },
+
   onUnload() {
+    this._disposed = true;
+    clearTimeout(this._bootTimer);
+    if (this._onMemoryWarning && wx.offMemoryWarning) wx.offMemoryWarning(this._onMemoryWarning);
     if (this._resizeTimer) clearTimeout(this._resizeTimer);
-    if (wx.offWindowResize && this._onResize) {
+    if (typeof wx !== 'undefined' && wx.offWindowResize && this._onResize) {
       try { wx.offWindowResize(this._onResize); } catch (e) {}
     }
     if (this._onPreviewResize && typeof window !== 'undefined' && window.removeEventListener) {
@@ -293,10 +316,22 @@ Page({
   },
 
   /* ---------------- 界面按钮 ---------------- */
-  onStart() { if (this._game) this._game.tapStart(); },
+  onDuel() { this._game.openDuel(); },
+  onDuelPick(e) {
+    const d = e.currentTarget.dataset;
+    this._game.chooseDuel(+d.side, +d.delta);
+  },
+  onDuelGo() { this._game.startDuel(); },
+  onDetails() { this.setData({detailsOpen: !this.data.detailsOpen}); },
+  onAssistToggle() { this.setData({assistOpen: !this.data.assistOpen}); },
+  onStart() { this.setData({assistOpen:false, detailsOpen:false}); if (this._game) this._game.tapStart(); },
+  onHelpMore() { this.setData({advanced: !this.data.advanced}); },
   onHelp() { if (this._game) this._game.tapHelp(); },
   onHelpBack() { if (this._game) this._game.tapHelpBack(); },
   onMute() { if (this._game) this._game.toggleMute(); },
+  onTouchLayout() { if (this._game && this._game.paused) this._game.controls.edit(true); },
+  onQuality() { this._game.toggleQuality(); },
+  onVibration() { this._game.toggleVibration(); },
   onMutePause() { if (this._game) this._game.toggleMute(); },
   onSelectBack() { if (this._game) this._game.tapSelectBack(); },
   onPickChar(e) {
@@ -306,9 +341,10 @@ Page({
     if (this._game) this._game.pickDiff(e.currentTarget.dataset.idx);
   },
   onPickAssist(e) {
+    this.setData({assistOpen:false});
     if (this._game) this._game.pickAssist(e.currentTarget.dataset.idx);
   },
-  /* 新立绘未同步时按 v3_face / v3_portrait → 旧 portrait / chibi 链降级，不白屏 */
+  /* 立绘加载失败时回退到主包内的 Q 版角色。 */
   onPortraitError(e) {
     const d = (e && e.currentTarget && e.currentTarget.dataset) || {};
     const chain = d.fb ? String(d.fb).split('|') : [];
@@ -332,5 +368,5 @@ Page({
   onCanvasTouchStart(e) { if (this._game) this._game.touchStart(e); },
   onCanvasTouchMove(e) { if (this._game) this._game.touchMove(e); },
   onCanvasTouchEnd(e) { if (this._game) this._game.touchEnd(e); },
-  onCanvasTouchCancel(e) { if (this._game) this._game.touchEnd(e); }
+  onCanvasTouchCancel(e) { if (this._game) this._game.touchEnd(e,true); }
 });

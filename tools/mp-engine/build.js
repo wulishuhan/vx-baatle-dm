@@ -25,12 +25,14 @@ const ORDER = [
   'anim_trim.js',
   'input.js',
   'audio.js',
+  '../../../js/runtime.js',
   'fx.js',
   'art.js',
   'chibi_render.js',
   'anim_render.js',
   'fighter.js',
-  'battle.js'
+  'battle.js',
+  '../../../js/duel-battle.js'
 ];
 
 function readClean(file) {

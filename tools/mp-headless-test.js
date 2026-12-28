@@ -110,7 +110,7 @@ ok(page.data.scene === 'battle' && game.battle, 'tapGo → battle 且创建 Batt
 }
 
 // ---- 左侧浮动摇杆（左半屏任意位置按住拖动） ----
-function toTouch(lx, ly) { const a = game.layout; return { x: (lx + a.offX) / a.r, y: (ly + a.offY) / a.r }; }
+function toTouch(lx, ly) { const a = game.layout; return { x: (lx * a.scale + a.offX) * a.winW / a.bw, y: (ly * a.scale + a.offY) * a.winH / a.bh }; }
 function stickDown(id, lx, ly) { const p = toTouch(lx, ly); game.touchStart({ changedTouches: [{ identifier: id, x: p.x, y: p.y }] }); }
 function stickMove(id, lx, ly) { const p = toTouch(lx, ly); game.touchMove({ changedTouches: [{ identifier: id, x: p.x, y: p.y }] }); }
 function stickUp(id) { game.touchEnd({ changedTouches: [{ identifier: id }] }); }
@@ -229,15 +229,15 @@ for (let i = 0; i < 12; i++) { game.step(); if (tgt.hitSquash > 0) sawSquash = t
 ok(tgt.hp < ehp0, '自动转身后攻击命中敌人（HP ' + ehp0 + ' → ' + tgt.hp + '）');
 ok(sawSquash, '命中后敌人出现受击挤压');
 function camCenterOK(b) {
-  const zf = (RZ.FX && RZ.FX.getZoom) ? RZ.FX.getZoom() : 1;
-  const z = Math.max(0.5, b.camZoom * (zf || 1));
+  const z = b.viewZoom;
   const span = (1280 + 2 * Math.max(0, b.viewPadX || 0)) / z;
   const cx = b.camX + span / 2;
-  if (span >= b.stageW) return Math.abs(cx - b.stageW / 2) < 1;
-  return cx >= span / 2 - 1 && cx <= b.stageW - span / 2 + 1;
+  const extra = Math.max(0,b.viewPadX-b.game.pad());
+  const margin = px => Math.min(b.stageW/2, span/2 - (b.game.touch ? (px+extra)/z : 0));
+  return cx >= margin(340)-1 && cx <= b.stageW-margin(Math.max(556,b.game.controls.rightInset))+1;
 }
 ok(Number.isFinite(game.battle.camX) && camCenterOK(game.battle),
-  '镜头视野始终钳在关卡内: camX=' + game.battle.camX.toFixed(1) + ' zoom=' + game.battle.camZoom.toFixed(2));
+  '镜头视野保持在场地及触控留白范围: camX=' + game.battle.camX.toFixed(1) + ' zoom=' + game.battle.camZoom.toFixed(2));
 stepN(30);
 
 // 4) 镜头：参考《死神vs火影》的拉远取景（基准 <1，双人越远越拉远），平滑跟随不瞬移
@@ -252,7 +252,7 @@ ok(Math.abs((b4.camX) - camStart) < 260, '镜头平滑跟随（单帧位移 ' + 
 stepN(90);
 const camEnd = b4.camX;
 ok(Math.abs(camEnd - camStart) < 500 && Number.isFinite(camEnd), '镜头 90 帧内稳定收敛（camX=' + camEnd.toFixed(1) + '）');
-ok(camCenterOK(b4), '跟随收敛后视野仍在关卡内');
+ok(camCenterOK(b4), '跟随收敛后视野仍在允许留白范围内');
 
 // 4b) 双人距离 → 自动缩放：贴近时较近，拉开时更远（都在画面里）
 resetMobs(); resetPlayer();
@@ -281,7 +281,7 @@ let wideRenderOK = false;
 try { game.scene = 'battle'; game.render(); wideRenderOK = true; } catch (e) { console.error(e); }
 ok(wideRenderOK, '宽屏战斗渲染不抛错（铺满整屏）');
 stepN(30);
-ok(camCenterOK(bw), '宽屏下镜头视野仍在关卡内');
+ok(camCenterOK(bw), '宽屏下镜头视野仍在允许留白范围内');
 game.resize(1280, 720);
 
 // ================= 本轮修复回归：开场免战 / 波次站位 / AI 轮换与摩擦 / 雷柱目标 / 评级 / 奥义 HUD / Web 触屏 =================
@@ -425,7 +425,7 @@ function readyFight(b) {
   b.draw(capCtx, 12);
   ok(logs.indexOf(name) >= 0 && !logs.some(t => /SCORE|STAGE |HITS/.test(t)), '奥义横幅期间隐藏常规 HUD（不叠字）');
   logs.length = 0; b.ultBanner = null; b.draw(capCtx, 12);
-  ok(logs.some(t => /SCORE/.test(t)), '非奥义时 HUD 正常绘制');
+  ok(logs.some(t => /得分/.test(t)), '非奥义时 HUD 正常绘制');
   let nanOK = true;
   try { b.draw(makeCtx(), NaN); RZ.Art.drawFighter(makeCtx(), b.player, NaN, {}); } catch (e) { nanOK = false; }
   ok(nanOK, 't=NaN 时渲染不抛错（不冻结主循环）');
@@ -474,10 +474,10 @@ function readyFight(b) {
   });
   ok(!syntaxBad, 'Web 端 js/*.js 全部语法正确' + (syntaxBad ? '（' + syntaxBad + '）' : ''));
   const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  ok(/js\/controls\.js\?v=25/.test(indexHtml) && !/\?v=24/.test(indexHtml), 'index.html 引入 controls.js 且缓存版本升级到 v=25');
+  ok(/js\/controls\.js\?v=31/.test(indexHtml) && !/\?v=30/.test(indexHtml), 'index.html 引入 controls.js 且缓存版本升级到 v=31');
   const webBattleSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'battle.js'), 'utf8');
-  ok(webBattleSrc.indexOf('跳/受身') >= 0 && webBattleSrc.indexOf('L 瞬步') >= 0 && webBattleSrc.indexOf('O 爆气') >= 0 && webBattleSrc.indexOf('H 援护') >= 0 && webBattleSrc.indexOf('W 空中连段') < 0,
-    'Web 底部提示条文案已修正（跳/受身、瞬步、爆气、援护）');
+  ok(!webBattleSrc.includes('A/D 移动  W 跳/受身') && webBattleSrc.includes(' 受身') && webBattleSrc.includes(' 推防'),
+    '对战只给出受身和推防时机，不常驻整张按键表');
 }
 
 // ================= 设计与实机一致性回归（描述 ⇄ 真实行为 / 面板数值 ⇄ 配置） =================
@@ -845,7 +845,7 @@ function freezeMobs(b, x0, gap) {
   const idxHtml2 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   ok(idxHtml2.indexOf('id="assist-row"') >= 0 && idxHtml2.indexOf('撞墙反弹') >= 0 && idxHtml2.indexOf('H</kbd> <b>援护</b>') >= 0,
     'Web 选人页含援护选择，帮助含方向技 / 撞墙 / 援护');
-  ok(/\?v=25/.test(idxHtml2) && !/\?v=24/.test(idxHtml2), 'index.html 资源缓存版本升到 v=25');
+  ok(/\?v=31/.test(idxHtml2) && !/\?v=30/.test(idxHtml2), 'index.html 资源缓存版本升到 v=31');
   const mpCtl = require(path.join(ROOT, 'utils', 'mp-controls.js')).create(RZ, {});
   ok(!!mpCtl.BTN.find(b => b.act === 'assist') && !!RZ.Input.MAP.assist && RZ.Input.MAP.assist.indexOf('KeyH') >= 0,
     '小程序：虚拟按键含「援护」键，输入映射含 H 键');
@@ -972,12 +972,12 @@ function freezeMobs(b, x0, gap) {
 
   // 11.6 两端文案与引擎产物
   const idxHtml3 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  ok(idxHtml3.indexOf('浮空追击') >= 0 && idxHtml3.indexOf('空中受身') >= 0 && idxHtml3.indexOf('参考连段') >= 0 && idxHtml3.indexOf('破招') >= 0 && /\?v=25/.test(idxHtml3) && !/\?v=24/.test(idxHtml3),
-    'Web 帮助含浮空追击 / 空中受身 / 参考连段 / 破招，资源版本升到 v=25');
+  ok(idxHtml3.indexOf('浮空追击') >= 0 && idxHtml3.indexOf('空中受身') >= 0 && idxHtml3.indexOf('参考连段') >= 0 && idxHtml3.indexOf('破招') >= 0 && /\?v=31/.test(idxHtml3) && !/\?v=30/.test(idxHtml3),
+    'Web 帮助含浮空追击 / 空中受身 / 参考连段 / 破招，资源版本升到 v=31');
   const wxml2 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.wxml'), 'utf8');
   ok(wxml2.indexOf('浮空追击') >= 0 && wxml2.indexOf('空中受身') >= 0 && wxml2.indexOf('弹地') >= 0, '小程序帮助含浮空追击 / 空中受身 / 弹地');
   const bundleSrc = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');
-  ok(bundleSrc.indexOf('AERIAL') >= 0 && bundleSrc.indexOf('doAirTech') >= 0 && bundleSrc.indexOf('落地弹地') >= 0 && bundleSrc.indexOf('airHitCount') >= 0,
+  ok(bundleSrc.indexOf('空连') >= 0 && bundleSrc.indexOf('doAirTech') >= 0 && bundleSrc.indexOf('落地弹地') >= 0 && bundleSrc.indexOf('airHitCount') >= 0,
     '引擎 bundle 含浮空标识 / 空中受身 / 落地弹地 / 浮空计数');
   const metaSrc = RZ.ROSTER.map(c => c.id + ':dive.spike=' + !!c.normals.dive.spike);
   ok(RZ.ROSTER.every(c => c.normals.dive && c.normals.dive.spike), '四名角色下劈均带砸落（' + metaSrc.join(' ') + '）');
@@ -1418,7 +1418,7 @@ function freezeMobs(b, x0, gap) {
   const idxHtml4 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const webCss4 = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   ok(idxHtml4.indexOf('id="btn-trial"') >= 0 && idxHtml4.indexOf('id="d-passive"') >= 0 && idxHtml4.indexOf('连段试炼') >= 0 &&
-     idxHtml4.indexOf('换人 · 协战') >= 0 && idxHtml4.indexOf('专属被动') >= 0 && /\.btn-trial/.test(webCss4) && /\.detail-passive/.test(webCss4),
+     idxHtml4.indexOf('换人 · 协战') >= 0 && idxHtml4.indexOf('id="more-stats"') >= 0 && /\.btn-trial/.test(webCss4) && /\.detail-passive/.test(webCss4),
     'Web 选人页含「连段试炼」入口与专属被动面板，帮助补换人 / 试炼 / 被动');
   const wxml4 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.wxml'), 'utf8');
   const wjs4 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.js'), 'utf8');
@@ -1502,7 +1502,7 @@ function freezeMobs(b, x0, gap) {
   const wjs5 = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
   const css5 = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
   const html5 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  ok(/Digit\[1-8\]/.test(wjs5) && /chibi_/.test(wjs5) && /repeat\(4, 1fr\)/.test(css5) && /aspect-ratio/.test(css5),
+  ok(/Digit\[1-8\]/.test(wjs5) && /chibi_/.test(wjs5) && /\.roster\s*\{[^}]*repeat\(4,\s*1fr\)/.test(css5),
     'Web 选人页适配 8 卡（数字键 1-8、4×2 网格、宿敌 Q 版头像路径）');
 
   // 14.3 宿敌 4 人可实战：三技能 + 奥义都能命中木桩
@@ -1657,11 +1657,11 @@ function freezeMobs(b, x0, gap) {
 
   // 14.6 帮助文案 / bundle 同步
   {
-    ok(html5.indexOf('卍解形态') >= 0 && html5.indexOf('宿敌 4 人') >= 0 && html5.indexOf('8 名刻印者') >= 0,
-      'Web 帮助文案更新：卍解觉醒强化 / 宿敌阵容 / 8 名刻印者');
+    ok(html5.includes('下拉 + 奥义') && html5.includes('下拉 + 援护') && html5.includes('上推摇杆 + 攻击'),
+      'Web 触屏帮助包含觉醒、换人和上挑');
     const wxml5 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.wxml'), 'utf8');
-    ok(wxml5.indexOf('卍解形态') >= 0 && wxml5.indexOf('宿敌 4 人') >= 0 && wxml5.indexOf('8 名刻印者') >= 0,
-      '小程序帮助文案同步宿敌阵容 / 卍解 / 8 名刻印者');
+    ok(wxml5.includes('下拉 + 奥义') && wxml5.includes('下拉 + 援护') && wxml5.includes('上推摇杆 + 攻击'),
+      '小程序帮助同步触屏觉醒、换人和上挑');
     const bundle5 = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');
     ok(bundle5.indexOf('残影·朔') >= 0 && bundle5.indexOf('铁骸·铸神') >= 0 && bundle5.indexOf('月蚀·绫') >= 0 && bundle5.indexOf('裂界·渊') >= 0 &&
        bundle5.indexOf('initDialogue') >= 0 && bundle5.indexOf('drawAwakenForm') >= 0 && bundle5.indexOf('forge_ult') >= 0 && bundle5.indexOf('RZ.STORY') >= 0,
@@ -1834,7 +1834,8 @@ function freezeMobs(b, x0, gap) {
     let { p, d } = resetPair(b, 66);
     p.chainStep = 0;
     p.startAction(Object.assign({}, p.char.normals.light[0]), 'attack', 'light1');
-    p.hitDone[d.uid] = true;
+    p.checkHit(p.currentAction, b);
+    ok(p.currentAction.connected, '方向缓冲测试先确认轻击实际命中');
     for (let i = 0; i < 5; i++) { p.update(b); RZ.Input.endFrame(); }
     RZ.Input.virtual('down', true); p.update(b); RZ.Input.endFrame(); RZ.Input.virtual('down', false);
     RZ.Input.virtual('light', true); p.update(b); RZ.Input.endFrame(); RZ.Input.virtual('light', false);
@@ -1887,8 +1888,8 @@ function freezeMobs(b, x0, gap) {
     const wxml6 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.wxml'), 'utf8');
     const wjs6 = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
     const mui6 = fs.readFileSync(path.join(ROOT, 'utils', 'mp-ui.js'), 'utf8');
-    ok(html6.indexOf('破招') >= 0 && html6.indexOf('二阶段') >= 0 && html6.indexOf('提前按下一招') >= 0 && /js\/controls\.js\?v=25/.test(html6) && !/\?v=24/.test(html6),
-      'Web 帮助文案补充破招 / 收招预输入 / Boss 二阶段（资源 v=24）');
+    ok(html6.indexOf('破招') >= 0 && html6.indexOf('二阶段') >= 0 && html6.indexOf('提前按下一招') >= 0 && /js\/controls\.js\?v=31/.test(html6) && !/\?v=30/.test(html6),
+      'Web 帮助文案补充破招 / 收招预输入 / Boss 二阶段（资源 v=31）');
     ok(wxml6.indexOf('破招') >= 0 && wxml6.indexOf('二阶段') >= 0 && wxml6.indexOf('提前按下一招') >= 0, '小程序帮助文案同步破招 / 收招预输入 / Boss 二阶段');
     ok(/counters/.test(wjs6) && /counters/.test(mui6), '两端结算文案读取破招次数（破招 n 次）');
     const bundle6 = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');
@@ -1980,12 +1981,13 @@ function freezeMobs(b, x0, gap) {
     const aMP = fs.readFileSync(path.join(__dirname, 'mp-engine', 'src', 'anim_render.js'), 'utf8');
     const cWeb = fs.readFileSync(path.join(__dirname, '..', 'js', 'chibi_render.js'), 'utf8');
     const bWeb = fs.readFileSync(path.join(__dirname, '..', 'js', 'battle.js'), 'utf8');
-    ok(/const smears =/.test(aWeb) && /blit\(-9, 1\.12, 0\.24/.test(aWeb) && /r\.impact/.test(aWeb) &&
-       /const smears =/.test(aMP) && /blit\(-9, 1\.12, 0\.24/.test(aMP),
+    ok([aWeb,aMP].every(src => /const smears =/.test(src) && /r\.impact/.test(src) &&
+      /blit\(-9,/.test(src) && /hitstop\) blit\(-19,/.test(src) &&
+      !src.includes("brightness(0) invert(1)")),
       '两端动作渲染层接入有效帧双层动态残影与命中高光');
     ok(/外层宽幅刀气/.test(cWeb) && /尾随速度线/.test(cWeb) && /刃尖亮点/.test(cWeb),
       '刀光升级为收尖月牙刃 + 尾随速度线 + 重招刃尖亮点');
-    ok(/en\.hudDelayHp/.test(bWeb) && /boss\.hudDelayHp/.test(bWeb) && /this\.hudDelayHp/.test(bWeb),
+    ok(/en\.hudDelayHp/.test(bWeb) && /f\.hudDelayHp/.test(bWeb) && /this\.hudDelayHp/.test(bWeb),
       '玩家与全部敌人血条共用延迟白条');
     const bundle16 = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');
     ok(['const smears =', 'r.impact', '外层宽幅刀气', 'en.hudDelayHp', 'r.be + span * e'].every(k => bundle16.indexOf(k) >= 0),
@@ -2203,6 +2205,51 @@ const subNames = (appJson.subPackages || []).map(s => s.name);
 ok(PACKS.packs.every(n => subNames.indexOf(n) >= 0), 'app.json subPackages 覆盖 packs 清单: ' + subNames.join(','));
 ok(Object.keys(RZ.Anim._images).length > 0, '首关动作图集已预载: ' + Object.keys(RZ.Anim._images).length + ' 条');
 
+// 自由对战与横屏安全区
+wx.getWindowInfo = () => ({ screenWidth: 844, screenHeight: 390, safeArea: { left: 47, right: 797, top: 0, bottom: 369 } });
+wx.getMenuButtonBoundingClientRect = () => ({ left: 733, bottom: 38 });
+game.resize(844, 390);
+ok(game.layout.frameT >= 38 && game.layout.frameT + game.layout.frameH <= 369, '避开胶囊和底部手势区');
+game.openDuel();
+game.chooseDuel(0, -1);
+game.chooseDuel(2, 4);
+game.startDuel();
+ok(game.battle.duel.picks[0] === 7 && game.stageIdx === 4 && tryRender('battle'), '自由对战选人和场地');
+const L = game.layout;
+const evt = (x,y) => ({changedTouches:[{identifier:33,x:(x*L.scale+L.offX)*844/L.bw,y:(y*L.scale+L.offY)*390/L.bh}]});
+game.togglePause();
+game.controls.edit(true);
+ok(page.data.editing && game.paused && tryRender('pause'), '微信安全区内打开触控布局，战斗保持暂停');
+const beforeEdit = game.battle.time;
+game.touchStart(evt(490,332));
+game.touchMove(evt(263,332));
+game.touchEnd(evt(263,332));
+game.touchStart(evt(1150,68));
+game.touchEnd(evt(1150,68));
+ok(!page.data.editing && game.battle.time === beforeEdit && JSON.parse(store['rz.touch.v1']).opacity===40,
+  '触控滑条保存到微信本机，不推进战斗');
+game.togglePause();
+game.touchStart(evt(100,500));
+game.touchMove(evt(180,500));
+stepN(81);
+ok(RZ.Input.down('right'), '开局保留摇杆方向');
+game.onHide();
+ok(page.data.pause.duel && !RZ.Input.down('right'), '切后台自动暂停并释放摇杆');
+game.tapRetryPause();
+for (let i=0;i<2;i++) {
+  stepN(80);
+  game.battle.remaining = 1;
+  game.battle.enemies[0].hp -= 10;
+  stepN(106);
+}
+ok(game.scene === 'duel' && page.data.vs.result.includes('2 : 0'), '两胜后返回自由对战');
+game.startDuel();
+game.togglePause();
+game.tapQuit();
+ok(game.scene === 'duel' && !game.battle, '暂停退出回到自由对战');
+delete wx.getWindowInfo;
+delete wx.getMenuButtonBoundingClientRect;
+
 // ---- 异步分包加载 / 失败降级 / 重试（独立控制器） ----
 function report() {
   console.log(out.join('\n'));
@@ -2313,7 +2360,7 @@ function previewHostTest() {
     inst.onReady && inst.onReady();
     ok(!!pageDef && inst._game && inst._game.canvas === domCanvas, '预览宿主：onReady 不依赖 selectorQuery 也能拿到 DOM canvas');
     ok(inst.data.preview === true, '预览宿主：data.preview=true（根容器切到 preview-page）');
-    ok(domCanvas.width === 1280 && domCanvas.height >= 700, '预览宿主：canvas 位图按视口尺寸设置 (' + domCanvas.width + 'x' + domCanvas.height + ')');
+    ok(domCanvas.width === 1280 * RZ.Perf.scale && domCanvas.height >= 700 * RZ.Perf.scale, '预览宿主：canvas 位图按视口尺寸设置 (' + domCanvas.width + 'x' + domCanvas.height + ')');
     ok(typeof domCanvas.createImage === 'function' && typeof domCanvas.requestAnimationFrame === 'function', '预览宿主：补齐 createImage / requestAnimationFrame');
     ok(RZ.__abs('assets/bg_street.webp') === '/preview/tok123/assets/bg_street.webp', '预览宿主：资源路径带 /preview/<token> 前缀');
     inst._game.running = false;

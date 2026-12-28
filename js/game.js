@@ -58,6 +58,13 @@ window.RZ = window.RZ || {};
       this.touch = false;      // 触屏模式（首次触摸或粗指针设备自动开启）
       this.controls = RZ.Controls ? RZ.Controls.create(RZ, {
         isDuel: () => !!(this.battle && this.battle.duel),
+        loadLayout: key => localStorage.getItem(key),
+        saveLayout: (key,value) => localStorage.setItem(key,value),
+        onEditor: open => {
+          $('screen-pause').classList.toggle('active', !open);
+          this.touchRect = null;
+          this.render();
+        },
         onPause: () => { if (this.scene === 'battle' && !this.paused) this.togglePause(); }
       }) : null;
       this.charIdx = 0;
@@ -95,14 +102,22 @@ window.RZ = window.RZ || {};
     }
 
     resize() {
-      const s = Math.min(window.innerWidth / W, window.innerHeight / H);
+      const style = getComputedStyle($('app'));
+      const side = Math.max(parseFloat(style.paddingLeft), parseFloat(style.paddingRight));
+      const h = window.innerHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      const s = Math.max(.01, Math.min((window.innerWidth - side * 2) / W, h / H));
       $('stage-wrap').style.transform = `scale(${s})`;
       // 战斗铺满横屏，菜单与 HUD 仍用居中的 1280 × 720 安全区。
-      const wide = this.touch && this.scene === 'battle' && this.battle;
+      const wide = this.scene === 'battle' && this.battle;
       this.viewPad = wide ? Math.min(260, Math.max(0, Math.floor((window.innerWidth / s - W) / 2))) : 0;
-      this.buttonPad = Math.min(110, this.viewPad);
+      this.buttonPad = Math.max(0, Math.min(110, this.viewPad - side / s));
       const width = W + this.viewPad * 2;
-      if (this.canvas.width !== width) this.canvas.width = width;
+      this.viewWidth = width;
+      this.pixelScale = wide ? RZ.Perf.scale : 1;
+      const bw = Math.round(width * this.pixelScale), bh = Math.round(H * this.pixelScale);
+      if (this.canvas.width !== bw) this.canvas.width = bw;
+      if (this.canvas.height !== bh) this.canvas.height = bh;
+      this.touchRect = null;
       this.canvas.style.width = width + 'px';
       this.canvas.style.left = -this.viewPad + 'px';
       if (wide) {
@@ -130,7 +145,10 @@ window.RZ = window.RZ || {};
 
     /* ---------------- 场景切换 ---------------- */
     show(name) {
+      RZ.Input.setBattle(name === 'battle');
       this.scene = name;
+      $('assist-row').hidden = true;
+      $('assist-toggle').setAttribute('aria-expanded', 'false');
       if (name !== 'pause') this.resize();
       document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
       if (name !== 'battle') {
@@ -139,6 +157,12 @@ window.RZ = window.RZ || {};
       }
       $('app').dataset.scene = name;
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    }
+
+    refreshOptions() {
+      $('btn-quality').textContent = RZ.Perf.low ? '画质：流畅' : '画质：自动';
+      $('btn-vibrate').hidden = !RZ.Perf.supportsVibration;
+      $('btn-vibrate').textContent = RZ.Perf.vibration ? '震动：开' : '震动：关';
     }
 
     refreshTitle() {
@@ -168,16 +192,46 @@ window.RZ = window.RZ || {};
         if (!el) return;
         el.onclick = () => { if (el.blur) el.blur(); fn(); };
       };
+      bind('btn-practice', () => this.startTrial());
+      document.addEventListener('pointerdown', e => {
+        if (!$('assist-row').hidden && !e.target.closest('#assist-toggle, #assist-row')) {
+          $('assist-row').hidden = true;
+          $('assist-toggle').setAttribute('aria-expanded', 'false');
+        }
+      });
+      bind('assist-toggle', () => {
+        const row = $('assist-row');
+        row.hidden = !row.hidden;
+        $('assist-toggle').setAttribute('aria-expanded', String(!row.hidden));
+      });
+      bind('more-stats', () => {
+        const open = $('detail').classList.toggle('expanded');
+        $('more-stats').textContent = open ? '返回招式 －' : '角色资料 ＋';
+        $('more-stats').setAttribute('aria-expanded', String(open));
+      });
       bind('btn-duel', () => this.versus.menu());
       bind('btn-start', () => { RZ.Audio.init(); RZ.Audio.play('select'); this.show('select'); this.refreshSelect(); });
+      const syncLayout = () => {
+        $('app').classList.toggle('classic', RZ.Input.classic);
+        $('btn-layout').textContent = RZ.Input.classic ? '按键方案 · 方向技 ⇄' : '按键方案 · 直出 ⇄';
+      };
+      syncLayout();
+      bind('btn-layout', () => { RZ.Input.setLayout(!RZ.Input.classic); syncLayout(); });
+      bind('btn-help-more', () => {
+        const advanced = document.querySelector('.help-panel').classList.toggle('advanced');
+        $('btn-help-more').textContent = advanced ? '基础操作' : '进阶技巧';
+      });
       bind('btn-help', () => { RZ.Audio.play('ui'); this.show('help'); });
       bind('btn-help-back', () => { RZ.Audio.play('ui'); this.refreshTitle(); this.show('title'); });
       bind('btn-mute', () => this.toggleMute());
+      bind('btn-quality', () => { RZ.Perf.toggleLow(); this.refreshOptions(); });
+      bind('btn-vibrate', () => { RZ.Perf.toggleVibration(); this.refreshOptions(); });
       bind('btn-mute-pause', () => this.toggleMute());
       bind('btn-mute-global', () => this.toggleMute());
       bind('btn-select-back', () => { RZ.Audio.play('ui'); this.refreshTitle(); this.show('title'); });
       bind('btn-go', () => this.startRun());
       bind('btn-trial', () => this.startTrial());
+      bind('btn-touch-layout', () => { if (this.paused) this.controls.edit(true); });
       bind('btn-resume', () => this.togglePause());
       bind('btn-retry-pause', () => this.retryStage());
       bind('btn-quit-pause', () => this.backToSelect());
@@ -202,12 +256,13 @@ window.RZ = window.RZ || {};
       if (sh) sh.textContent = '点击卡片切换角色 · 点击难度 · 连段试炼先热身 · 点击开始闯关';
       const ht = $('help-touch');
       if (ht) ht.style.display = '';
+      if (this.scene === 'select') this.refreshSelect();
     }
 
     touchXY(clientX, clientY) {
-      const r = this.canvas.getBoundingClientRect();
+      const r = this.touchRect || (this.touchRect = this.canvas.getBoundingClientRect());
       if (!r.width || !r.height) return { x: 0, y: 0 };
-      return { x: (clientX - r.left) / r.width * this.canvas.width - this.viewPad, y: (clientY - r.top) / r.height * H };
+      return { x: (clientX - r.left) / r.width * this.viewWidth - this.viewPad, y: (clientY - r.top) / r.height * H };
     }
 
     bindTouch() {
@@ -215,7 +270,7 @@ window.RZ = window.RZ || {};
       window.addEventListener('touchstart', () => this.enableTouch(), { passive: true });
       const cv = this.canvas;
       cv.addEventListener('touchstart', e => {
-        if (this.scene !== 'battle' || this.paused) return;
+        if (this.scene !== 'battle' || (this.paused && !this.controls.editing)) return;
         e.preventDefault();
         this.enableTouch();
         RZ.Audio.init();
@@ -227,7 +282,7 @@ window.RZ = window.RZ || {};
         }
       }, { passive: false });
       cv.addEventListener('touchmove', e => {
-        if (this.scene !== 'battle' || this.paused) return;
+        if (this.scene !== 'battle' || (this.paused && !this.controls.editing)) return;
         e.preventDefault();
         const list = e.changedTouches || [];
         for (let i = 0; i < list.length; i++) {
@@ -238,11 +293,20 @@ window.RZ = window.RZ || {};
       }, { passive: false });
       const end = e => {
         const list = e.changedTouches || [];
-        for (let i = 0; i < list.length; i++) this.controls.up(list[i].identifier);
+        for (let i = 0; i < list.length; i++) this.controls.up(list[i].identifier, e.type==='touchcancel');
       };
       cv.addEventListener('touchend', end, { passive: true });
       cv.addEventListener('touchcancel', end, { passive: true });
-      window.addEventListener('blur', () => { if (this.controls) this.controls.reset(); });
+      const suspend = () => {
+        this.controls.reset();
+        RZ.Input.clear();
+        if (this.scene === 'battle' && !this.paused) this.togglePause();
+      };
+      window.addEventListener('blur', suspend);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
+      window.addEventListener('resize', () => {
+        if (this.touch && innerHeight > innerWidth) suspend();
+      });
     }
 
     bindExtraKeys() {
@@ -254,11 +318,12 @@ window.RZ = window.RZ || {};
           return;
         }
         if (this.scene === 'duel') this.versus.key(code);
+        if (code === 'KeyT' && this.scene === 'title') { this.startTrial(); return; }
         if (code === 'KeyV' && this.scene === 'title') this.versus.menu();
         if (code === 'KeyH' && this.scene === 'title') {
           RZ.Audio.play('ui'); this.show('help'); return;
         }
-        if (code === 'KeyR' && this.scene === 'battle' && this.paused) {
+        if (code === 'KeyR' && this.scene === 'battle' && this.paused && !this.controls.editing) {
           this.retryStage(); return;
         }
         if (this.scene === 'select' && /^Digit[1-8]$/.test(code)) {
@@ -316,6 +381,8 @@ window.RZ = window.RZ || {};
         chipImg.src = chain[0];
         b.onclick = () => {
           if (b.blur) b.blur();
+          $('assist-row').hidden = true;
+          $('assist-toggle').setAttribute('aria-expanded','false');
           if (i === this.charIdx || i === this.assistIdx) return;
           this.assistIdx = i;
           this.refreshSelect();
@@ -369,10 +436,11 @@ window.RZ = window.RZ || {};
       });
       const c = RZ.ROSTER[this.charIdx];
       const s = c.stats;
+      $('assist-toggle').textContent = '援护　' + RZ.ROSTER[this.assistIdx].name + '  ▾';
       const detail = $('detail');
       if (detail) detail.style.setProperty('--el', c.color);
       $('d-name').textContent = c.name;
-      $('d-en').textContent = c.en + '  /  ' + c.title;
+      $('d-en').textContent = c.element;
       $('d-quote').textContent = c.tagline;
       $('d-tag').textContent = c.element + '   ·   上手难度 ' + '★'.repeat(c.difficulty) + '☆'.repeat(4 - c.difficulty) +
         '   ·   空中瞬步 ×' + (s.airDash || 0);
@@ -386,8 +454,8 @@ window.RZ = window.RZ || {};
       $('d-stats').innerHTML = statRows(s)
         .map(([label, pct, val]) => `<div class="stat-row"><span>${label}</span><div class="stat-bar"><i style="width:${pct}%"></i></div><em>${val}</em></div>`).join('');
       $('d-skills').innerHTML = c.skills.map((sk, i) =>
-        `<div class="skill-item"><span class="sk-key">${i + 1}</span><b>${sk.icon} ${sk.name}</b><em>${sk.cost} 气 / ${(sk.cd / 60).toFixed(1)}s</em><span>${sk.desc}</span></div>`
-      ).concat(`<div class="skill-item ult"><span class="sk-key">I</span><b>${c.ult.name}</b><em>100 气</em><span>${c.ult.desc}</span></div>`).join('');
+        `<div class="skill-item"><span class="sk-key">${(this.touch ? ['技','↑技','↓技'] : RZ.Input.skillKeys())[i]}</span><b>${sk.name}</b><em>${sk.cost} 气 / ${(sk.cd / 60).toFixed(1)}s</em><span>${sk.desc}</span></div>`
+      ).concat(`<div class="skill-item ult"><span class="sk-key">${this.touch ? '奥义' : 'I'}</span><b>${c.ult.name}</b><em>100 气</em><span>${c.ult.desc}</span></div>`).join('');
     }
 
     /* ---------------- 流程 ---------------- */
@@ -445,6 +513,7 @@ window.RZ = window.RZ || {};
 
     togglePause() {
       if (this.scene !== 'battle') return;
+      if (this.controls && this.controls.editing) { this.controls.edit(false); return; }
       this.paused = !this.paused;
       RZ.Audio.play('ui');
       if (this.controls) this.controls.reset();
@@ -457,6 +526,7 @@ window.RZ = window.RZ || {};
         if (pz) pz.textContent = this.battle.duel ? '自由对战 · ' + st.name + ' / 第 ' + this.versus.round + ' 局' : this.trialMode
           ? `连段试炼 · 自由练习  /  ${RZ.ROSTER[this.charIdx].name}`
           : `STAGE ${st.id} · ${st.name}  /  ${RZ.DIFFICULTIES[this.diffIdx].name}`;
+        this.refreshOptions();
         this.show('pause');
         // 战斗画面保留在底层，暂停层半透明覆盖
         this.scene = 'battle';
@@ -572,7 +642,11 @@ window.RZ = window.RZ || {};
         if (this.scene === 'battle') this.togglePause();
         else if (this.scene === 'help') { RZ.Audio.play('ui'); this.show('title'); }
         else if (this.scene === 'duel') { this.refreshTitle(); this.show('title'); }
-        else if (this.scene === 'select') { RZ.Audio.play('ui'); this.show('title'); }
+        else if (this.scene === 'select') {
+          RZ.Audio.play('ui');
+          if (!$('assist-row').hidden) $('assist-toggle').click();
+          else this.show('title');
+        }
         else if (this.scene === 'defeat') this.backToSelect();
         else if (this.scene === 'ending') { RZ.Audio.play('ui'); this.refreshTitle(); this.show('title'); }
         return;
@@ -612,14 +686,10 @@ window.RZ = window.RZ || {};
       let dt = now - this.last;
       this.last = now;
       if (!Number.isFinite(dt) || dt < 0) dt = 0;
-      if (dt > 120) dt = 120;
-      this.acc += dt;
-      const stepMs = 1000 / RZ.FPS;
-      // 单帧异常不应打断 rAF 循环（否则画面会永久冻结在异常帧）；同一错误只记录一次
       try {
-        let n = 0;
-        while (this.acc >= stepMs && n < 4) { this.step(); this.acc -= stepMs; n++; }
-        if (this.acc > stepMs * 4) this.acc = 0;
+        const active = this.scene === 'battle' && !this.paused;
+        const n = RZ.Perf.advance(this, dt, active);
+        if (active && this.scene === 'battle' && this.pixelScale !== RZ.Perf.scale) this.resize();
         // 高刷新率屏幕上跳过重复逻辑帧的整场重绘。
         if (n || this.t !== this.tick) {
           this.t = this.tick;
@@ -628,7 +698,7 @@ window.RZ = window.RZ || {};
       } catch (e) {
         // 异常中断 save/restore 时清掉残留变换与裁剪，下一帧从默认状态重绘。
         if (this.ctx.reset) this.ctx.reset();
-        else this.canvas.width = W;
+        else this.canvas.width = this.canvas.width;
         const msg = String(e && e.message || e);
         if (this._loopErr !== msg) { this._loopErr = msg; console.error('[RZ] frame error:', e); }
       }
@@ -723,21 +793,7 @@ window.RZ = window.RZ || {};
         this.drawFeatheredPortrait(ctx, RZ.ROSTER[1], 900, 210, 230, 330, t);
         this.drawFeatheredPortrait(ctx, RZ.ROSTER[0], 745, 140, 270, 390, t);
       }
-      // 动态视差几何层：旋转环 + 光带 + 粒子
-      ctx.save();
-      ctx.translate(960, 340);
-      ctx.rotate(t * 0.0025);
-      ctx.strokeStyle = this.rgba('#5fe2ff', 0.20);
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(0, 0, 215, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([12, 22]);
-      ctx.strokeStyle = this.rgba('#ff4d8d', 0.28);
-      ctx.beginPath(); ctx.arc(0, 0, 258, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-      this.drawLightBands(ctx, t, '#5fe2ff', '#ff4d8d');
-      this.drawParticles(ctx, t, ['#5fe2ff', '#ff4d8d', '#ffd45c', '#ffffff'], 72);
-      this.drawVignette(ctx, 0.62);
+      this.drawVignette(ctx, 0.24);
     }
 
     drawSelectScene(ctx, t) {
@@ -818,11 +874,11 @@ window.RZ = window.RZ || {};
     render() {
       const ctx = this.ctx, t = this.t;
       if (this.scene === 'battle' && this.battle) {
-        ctx.setTransform(1, 0, 0, 1, this.viewPad, 0);
+        ctx.setTransform(this.pixelScale, 0, 0, this.pixelScale, this.viewPad * this.pixelScale, 0);
         this.battle.draw(ctx, this.paused ? this.pausedT : t);
-        if (!this.paused && this.touch && this.controls) {
+        if (this.touch && this.controls && (!this.paused || this.controls.editing)) {
           ctx.save();
-          ctx.setTransform(1, 0, 0, 1, this.viewPad, 0);
+          ctx.setTransform(this.pixelScale, 0, 0, this.pixelScale, this.viewPad * this.pixelScale, 0);
           ctx.globalAlpha = 1;
           ctx.globalCompositeOperation = 'source-over';
           this.controls.draw(ctx, this.battle, t, this.buttonPad);

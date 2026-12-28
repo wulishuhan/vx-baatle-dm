@@ -102,7 +102,10 @@ assert.deepStrictEqual(Object.keys(RZ.Anim._images), [], '模块加载时不应�
 const rinMetaKeys = Object.keys(RZ.ANIM_META).filter((k) => k.indexOf('rin_') === 0);
 RZ.Anim.preload(['rin']);
 let clipKeys = Object.keys(RZ.Anim._images);
-assert.strictEqual(clipKeys.length, rinMetaKeys.length, 'preload([rin]) 应只加载 rin 的 ' + rinMetaKeys.length + ' 个图集，实际 ' + clipKeys.length);
+assert.deepStrictEqual(clipKeys, ['rin_idle'], '只预热待机');
+for (const key of rinMetaKeys) RZ.Anim.clip('rin', key.slice(4));
+clipKeys = Object.keys(RZ.Anim._images);
+assert.deepStrictEqual(clipKeys.sort(), rinMetaKeys.sort(), '请求后可加载全部凛的图集');
 assert.ok(clipKeys.every((k) => k.indexOf('rin_') === 0), 'preload([rin]) 后只应有 rin_ 前缀图集');
 const packManifest = require(path.join(MP_ROOT, 'utils', 'anim_packs.js'));
 assert.ok(clipKeys.every((k) => /^\/packs\/[a-z0-9_]+\/anim\/[a-z0-9_]+\.webp$/.test(RZ.Anim._images[k].src)),
@@ -128,11 +131,10 @@ assert.deepStrictEqual(Object.keys(RZ.Anim._images), [], 'clip() 不应在小程
 
 RZ.Anim.preload(['rin', 'zero']);
 const rzKeys = Object.keys(RZ.Anim._images);
-assert.strictEqual(rzKeys.length,
-  Object.keys(RZ.ANIM_META).filter((k) => k.indexOf('rin_') === 0 || k.indexOf('zero_') === 0).length,
-  'preload([rin, zero]) 应加载两名角色图集');
+assert.deepStrictEqual(rzKeys.sort(), ['rin_idle','zero_idle']);
+RZ.Anim.clip('rin','run');
 RZ.Anim.preload(['rin']);
-assert.strictEqual(Object.keys(RZ.Anim._images).length, rinMetaKeys.length, '再次 preload([rin]) 应释放 zero 图集');
+assert.deepStrictEqual(Object.keys(RZ.Anim._images).sort(), ['rin_idle','rin_run'], '保留已使用的动作，释放离场角色');
 
 // 静态资源加载（假 Image 不触发 onload，不等待回调）
 RZ.Assets.load(() => {});
@@ -164,15 +166,20 @@ battle.draw(ctx, 0);
 assert.strictEqual(typeof battle.drawHUD, 'function');
 battle.drawHUD(ctx, 0);
 
-/* ---------------- 全量预载（不传参数） ---------------- */
+/* ---------------- 全角色按需加载 ---------------- */
 RZ.Anim.preload();
-const allKeys = Object.keys(RZ.Anim._images);
-assert.strictEqual(allKeys.length, metaCount, 'preload() 应全量加载 ' + metaCount + ' 个图集');
+const allKeys = Object.keys(RZ.ANIM_META);
+for (const key of allKeys) {
+  const [id, ...act] = key.split('_');
+  RZ.Anim.clip(id, act.join('_'));
+  assert.ok(RZ.Anim._images[key], '请求后应有 ' + key);
+}
+assert.ok(Object.keys(RZ.Anim._images).length < metaCount, '缓存不驻留所有图集');
 
 /* ---------------- 汇总输出 ---------------- */
 console.log('[smoke-test] OK');
 console.log('  RZ.ANIM_META 条目: ' + metaCount);
-console.log('  已加载图集(全量): ' + allKeys.length + '（懒加载 rin: ' + rinMetaKeys.length + '）');
+console.log('  已验证按需加载图集: ' + allKeys.length + '（懒加载 rin: ' + rinMetaKeys.length + '）');
 console.log('  RZ.CHIBI_META 角色: ' + Object.keys(RZ.CHIBI_META || {}).length);
 console.log('  RZ.ROSTER / STAGES: ' + (RZ.ROSTER || []).length + ' / ' + (RZ.STAGES || []).length);
 console.log('  Battle 状态: ' + battle.state + '，帧数 time=' + battle.time + '，敌人=' + battle.enemies.length);

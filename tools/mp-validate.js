@@ -1,7 +1,7 @@
 /* 小程序工程静态自检：配置 / 引用 / 数据绑定 / 分包体积 / 资源完整性 */
 const fs = require('fs');
 const path = require('path');
-const ROOT = path.join(__dirname, '..', 'miniprogram');
+const ROOT = process.env.RZ_MP_ROOT || path.join(__dirname, '..', 'miniprogram');
 const problems = [];
 const warns = [];
 function read(p) { return fs.readFileSync(path.join(ROOT, p), 'utf8'); }
@@ -49,8 +49,8 @@ if (/\{\{[^}]*\?\./.test(wxml)) problems.push('WXML 表达式使用了 ?.');
 if (/\{\{[^}]*\?\?/.test(wxml)) problems.push('WXML 表达式使用了 ??');
 if (/wx:for="\{\{[^}]*\.(map|filter|slice|concat)\(/.test(wxml)) problems.push('WXML 表达式含函数调用');
 // 关键绑定字段
-['scene', 'ready', 'em', 'frameL', 'frameT', 'frameW', 'frameH', 'muted', 'title.best', 'title.clears', 'title.bestChar',
-  'roster', 'diffs', 'sel.name', 'sel.quote', 'sel.bio', 'sel.stats', 'sel.skills', 'sel.charIdx', 'sel.diffIdx',
+['scene', 'ready', 'em', 'frameL', 'frameT', 'frameW', 'frameH', 'muted', 'title.best', 'title.clears', 'assistOpen', 'detailsOpen',
+  'roster', 'diffs', 'sel.name', 'sel.passiveDesc', 'sel.assistName', 'sel.stats', 'sel.skills', 'sel.charIdx', 'sel.diffIdx',
   'pause.stage', 'clear.rank', 'clear.score', 'clear.story', 'clear.heal', 'defeat.stage', 'defeat.scoreLine',
   'ending.text', 'ending.score', 'ending.meta'].forEach(k => {
   if (wxml.indexOf('{{' + k) < 0 && wxml.indexOf(k) < 0) warns.push('WXML 未使用字段 ' + k);
@@ -72,10 +72,17 @@ if (bundle.indexOf("require(") >= 0) problems.push('rz-bundle.js 含 require 调
 const engineExtra = fs.readdirSync(path.join(ROOT, 'engine')).filter(n => n !== 'rz-bundle.js');
 if (engineExtra.length) problems.push('miniprogram/engine 内存在非产物文件（应仅 rz-bundle.js）: ' + engineExtra.join(', '));
 ['assets/title_key.webp', 'assets/bg_street.webp', 'assets/bg_apex.webp', 'assets/bg_moon.webp', 'assets/bg_bell.webp',
-  'assets/portrait_rin.webp', 'assets/portrait_zero.webp', 'assets/portrait_rengai.webp', 'assets/portrait_yalan.webp',
+  'assets/bg_forge.webp',
   'assets/chibi_rin.webp'].forEach(f => {
   if (!exists(f)) problems.push('资源缺失 ' + f);
 });
+const ignored = new Set(pc.packOptions.ignore.filter(x => x.type === 'file').map(x => x.value));
+const declared = require(path.join(ROOT,'engine','rz-bundle.js')).Assets.PATHS;
+for (const f of Object.values(declared)) {
+  if (ignored.has(f) || !exists(f)) problems.push('引擎引用的图片未打包 ' + f);
+}
+if (pc.appid === 'touristappid') warns.push('游客 AppID，仅供开发预览');
+if (read('app.js').includes('__WORKBUDDY_APPLICATION_ID__')) problems.push('残留统计占位符');
 // 5b. 分包注册与占位页
 const subPackages = Array.isArray(app.subPackages) ? app.subPackages : [];
 const packDirs = exists('packs') ? fs.readdirSync(path.join(ROOT, 'packs')).filter(n => fs.statSync(path.join(ROOT, 'packs', n)).isDirectory()) : [];
@@ -84,6 +91,7 @@ const subNames = {};
 subPackages.forEach(sp => {
   if (!sp.root || !sp.name || !Array.isArray(sp.pages) || !sp.pages.length) { problems.push('subPackages 条目字段不全: ' + JSON.stringify(sp)); return; }
   subNames[sp.name] = sp.root;
+  if (!exists(sp.root + '/ready.js')) problems.push('缺少分包异步入口 ' + sp.root);
   sp.pages.forEach(pg => {
     ['js', 'wxml', 'json', 'wxss'].forEach(ext => {
       if (!exists(sp.root + '/' + pg + '.' + ext)) problems.push('分包页面文件缺失 ' + sp.root + '/' + pg + '.' + ext);
@@ -148,7 +156,7 @@ function walk(dir, out) {
   }
   return out;
 }
-const files = walk(ROOT, []);
+const files = walk(ROOT, []).filter(f => !ignored.has(f.rel));
 const LIMIT_MAIN = 2 * 1024 * 1024, LIMIT_TOTAL = 20 * 1024 * 1024;
 const KB = 1024, MB = 1024 * 1024;
 const subRoots = subPackages.map(sp => sp.root + '/');

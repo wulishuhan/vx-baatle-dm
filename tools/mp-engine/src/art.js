@@ -2365,25 +2365,27 @@ window.RZ = window.RZ || {};
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy);
     if (img) drawBgAsset(ctx, img, camX, stageW, W, H, th);
 
-    // 大气光晕
-    const glow = ctx.createRadialGradient(W * 0.5, gy * 0.55, 20, W * 0.5, gy * 0.55, W * 0.68);
-    glow.addColorStop(0, rgba(th.fog, img ? 0.12 : 0.24));
-    glow.addColorStop(1, rgba(th.fog, 0));
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, gy);
+    if (!RZ.Perf || RZ.Perf.tier < 2) {
+      // 大气光晕
+      const glow = ctx.createRadialGradient(W * 0.5, gy * 0.55, 20, W * 0.5, gy * 0.55, W * 0.68);
+      glow.addColorStop(0, rgba(th.fog, img ? 0.12 : 0.24));
+      glow.addColorStop(1, rgba(th.fog, 0));
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, W, gy);
 
-    // 远景微光点（视差 0.07）
-    ctx.save();
-    for (let i = 0; i < 64; i++) {
-      const span = (stageW || 1800) + W;
-      const sx = (hash(i * 3.1) * span - camX * 0.07) % span;
-      const xx = (sx + span) % span - 100;
-      const yy = hash(i * 7.7) * gy * 0.72;
-      const tw = 0.3 + 0.55 * Math.abs(Math.sin(t * 0.025 + i));
-      ctx.fillStyle = rgba(i % 3 ? th.accent : '#ffffff', tw * (theme === 'forge' ? 0.32 : 0.58));
-      const s = theme === 'forge' ? 2.2 : 1.5;
-      ctx.fillRect(xx, yy, s, s);
+      // 远景微光点（视差 0.07）
+      ctx.save();
+      for (let i = 0; i < 64; i++) {
+        const span = (stageW || 1800) + W;
+        const sx = (hash(i * 3.1) * span - camX * 0.07) % span;
+        const xx = (sx + span) % span - 100;
+        const yy = hash(i * 7.7) * gy * 0.72;
+        const tw = 0.3 + 0.55 * Math.abs(Math.sin(t * 0.025 + i));
+        ctx.fillStyle = rgba(i % 3 ? th.accent : '#ffffff', tw * (theme === 'forge' ? 0.32 : 0.58));
+        const s = theme === 'forge' ? 2.2 : 1.5;
+        ctx.fillRect(xx, yy, s, s);
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
     // 主题远景与中景：只有缺少原画底图时才用程序层兜底。
     // 有底图时再叠一层半透明暗色方块/圆顶会与 AI 绘制的场景对不上，显得像背景破图（旧版 0.44 alpha 叠加）。
