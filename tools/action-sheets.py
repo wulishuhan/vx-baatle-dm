@@ -13,6 +13,7 @@ def main():
     p.add_argument('--name',required=True)
     p.add_argument('--rows',type=int,default=3)
     p.add_argument('--cols',type=int,default=2)
+    p.add_argument('--count',type=int,help='Number of accepted leading frames (leave remainder unused)')
     p.add_argument('--standing-frames',default='0,4,5',help='Indices of equivalent standing poses for one shared scale')
     p.add_argument('--body-height',type=int,default=240)
     a=p.parse_args()
@@ -20,10 +21,13 @@ def main():
     im=np.array(Image.open(a.raw).convert('RGB'))
     h,w=im.shape[:2]
     rows,cols=a.rows,a.cols
+    count=a.count if a.count is not None else rows*cols
+    if not 1<=count<=rows*cols: raise ValueError('invalid accepted count')
     if rows<2 or cols<2 or min(h//rows,w//cols)<160: raise ValueError('invalid grid')
     frames=[]; heights=[]
     for r in range(rows):
         for c in range(cols):
+            if r*cols+c>=count: continue
             t=im[round(r*h/rows):round((r+1)*h/rows),round(c*w/cols):round((c+1)*w/cols)]
             R,G,B=np.moveaxis(t.astype(np.int16),-1,0)
             key=(R>140)&(B>120)&(G<115)&(np.minimum(R,B)-G>65)&(np.abs(R-B)<125)
