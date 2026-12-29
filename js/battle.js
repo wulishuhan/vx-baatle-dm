@@ -1528,8 +1528,8 @@ window.RZ = window.RZ || {};
         text(trial.guard ? '木桩 · 防御' : '木桩 · 站立',640,77,17,trial.guard?'#ffca74':'#b9c8d9');
         const f = trial.feedback;
         if (f && this.time - f.at < 110) {
-          const labels = {hit:'命中', armor:'命中 · 霸体', block:'格挡', parry:'完美防御', immune:'未生效 · 无敌', whiff:'挥空'};
-          const color = f.result === 'whiff'||f.result === 'immune'?'#b9c8d9':f.result==='block'||f.result==='parry'?'#ffca74':blue;
+          const labels = {hit:'命中', armor:'命中 · 霸体', block:'格挡', break:'破防', parry:'完美防御', immune:'未生效 · 无敌', whiff:'挥空'};
+          const color = f.result === 'whiff'||f.result === 'immune'?'#b9c8d9':f.result==='block'||f.result==='break'||f.result==='parry'?'#ffca74':blue;
           const label = (labels[f.result] || '命中') + (f.damage ? '  −'+f.damage : '');
           ctx.font = 'bold 22px "Microsoft YaHei",sans-serif';
           const w = ctx.measureText(label).width + 40;

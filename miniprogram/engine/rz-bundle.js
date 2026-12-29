@@ -9184,15 +9184,9 @@ window.RZ = window.RZ || {};
       if (this.tryCancel(closing)) return;
       if (f === A.startup) this.onActionStart(A, battle);
 
-      // 普通攻击刀光
-      if (A.type === 'attack' && f === A.startup + 1) {
-        const col = A.color || this.char.color;
-        const heavyAtk = !!A.super || !!A.guardBreak || !!A.launch;
-        fxCall('slash', [this.x + this.facing * 46, this.y - 68, col,
-          this.facing === 1 ? (A.launch ? -0.42 : 0.12) : (A.launch ? Math.PI + 0.42 : Math.PI - 0.12),
-          heavyAtk ? 72 : 52, heavyAtk ? 11 : 8]);
-        if (heavyAtk) fxCall('dust', [this.x + this.facing * 20, this.y, 5]);
-      }
+      // 挥招特效只表达身体动作；实际命中才触发顿帧、震屏与伤害特效。
+      if (A.type === 'attack' && f === A.startup + 1 && !A.dive && A.name !== 'throw')
+        this.strikeTrail(A);
 
       if (f > A.startup && f <= A.startup + A.active) {
         // thunder_pillar / backstep_bomb / chain 自带伤害判定（落雷柱 / 爆炸 / 锁链），
@@ -9237,6 +9231,37 @@ window.RZ = window.RZ || {};
       }
     }
 
+    strikeTrail(A) {
+      const col = A.color || this.char.color, weapon = this.char.weapon;
+      const name = A.name || '', dir = this.facing;
+      const heavy = !!A.super || !!A.guardBreak || !!A.launch || name === 'dashAttack';
+      const rise = name === 'launcher' || A.launch, low = name === 'sweep' || name === 'dive';
+      const air = name.startsWith('air') || !this.onGround;
+      const thrust = name === 'dashAttack';
+      const s = this.scale, x = this.x + dir * (thrust ? 43 : 34) * s;
+      const y = this.y - (low ? 19 : rise ? 65 : air ? 42 : 43) * s;
+      const slope = low ? (name === 'dive' ? 1.2 : 0.20) : rise ? -.95 : thrust ? -.08 : air ? .36 : -.12;
+      const angle = dir > 0 ? slope : Math.PI-slope;
+      if (weapon === 'twinblade' || weapon === 'claw') {
+        const r = (heavy ? 34 : 24) * s;
+        fxCall('slash',[x,y,col,angle,r,heavy ? 10 : 7]);
+        if (name === 'light2' && weapon === 'twinblade')
+          fxCall('slash',[x-dir*10,y+14,this.char.accent,angle+.25*dir,r*.7,5]);
+      } else if (weapon === 'gauntlet') {
+        // 重拳是短促直线风压，而非环身刀光（挥空也不生成命中爆炸）。
+        fxCall('ring',[x,y,col,heavy?22:13,rise?.9:.55,heavy?10:7]);
+        fxCall('line',[x-dir*40,y+ (rise?28:0),x+dir*(heavy?46:26),y+(rise?-28:0),col,heavy?7:4,5]);
+        fxCall('burst',[x,y,col,heavy?10:5,{type:'ember',angle,spread:.8,speed:heavy?5:3,smoke:false,life:8}]);
+      } else if (weapon === 'shield') {
+        fxCall('ring',[x,y,col,heavy?34:23,1.0,10]);
+        fxCall('line',[x-dir*24,y+24,x+dir*32,y-20,col,heavy?8:4,6]);
+      } else {
+        fxCall('ring',[x,y,col,heavy?24:16,weapon==='void'?1.0:.7,9]);
+        fxCall('burst',[x,y,col,heavy?10:6,{type:'crystal',angle,spread:1.5,speed:heavy?5:3,smoke:false}]);
+      }
+      if (heavy && this.onGround) fxCall('dust',[this.x+dir*20,this.y,5]);
+    }
+
     onActionStart(A, battle) {
       const col = A.color || this.char.color;
       const kind = A.kind || '';
@@ -9245,8 +9270,7 @@ window.RZ = window.RZ || {};
         this.vy = 15.5;
         this.vx = this.facing * 4.5;
         this.onGround = false;
-        fxCall('slash', [this.x + this.facing * 24, this.y - 8, col,
-          this.facing === 1 ? Math.PI / 2 : -Math.PI / 2, 70, 10]);
+        this.strikeTrail(A);
         fxCall('afterimage', [this, col, 12]);
         fxCall('burst', [this.x, this.y + 8, col, 8, { speed: 3, grav: 0.1 }]);
         sfx('dash');
@@ -9261,14 +9285,12 @@ window.RZ = window.RZ || {};
         this.vx = this.facing * (A.rushSpeed || A.dashSpeed || 13);
         if (A.invuln) this.invuln = Math.max(this.invuln, A.invuln);
         sfx('dash');
-        fxCall('slash', [this.x + this.facing * 40, this.y - 62, col,
-          this.facing === 1 ? 0 : Math.PI, 74, 13]);
+        this.strikeTrail(Object.assign({},A,{name:'dashAttack'}));
         fxCall('afterimage', [this, col, 14]);
         fxCall('dust', [this.x, this.y, 6]);
       } else if (kind === 'uppercut') {
         if (A.selfVy != null) { this.vy = A.selfVy; this.onGround = false; }
-        fxCall('slash', [this.x + this.facing * 34, this.y - 78, col,
-          this.facing === 1 ? -0.55 : Math.PI + 0.55, 84, 15]);
+        this.strikeTrail(Object.assign({},A,{name:'launcher'}));
         fxCall('burst', [this.x + this.facing * 30, this.y - 40, col, 18, { speed: 4.5, lift: 2 }]);
         fxCall('groundCrack', [this.x, this.y, col]);
         fxCall('dust', [this.x, this.y, 8]);
@@ -9568,11 +9590,14 @@ window.RZ = window.RZ || {};
         fxCall('zoom', [grade <= 1 ? 0.014 : grade === 2 ? 0.032 : grade === 3 ? 0.045 : 0.075]);
         fxCall('burst', [hx, hy, col, grade <= 1 ? 11 : grade === 2 ? 19 : 26,
           { speed: grade <= 1 ? 4.2 : grade === 2 ? 6.2 : 7.5 }]);
-        fxCall('slash', [hx, hy, '#ffffff', dir === 1 ? 0.28 : Math.PI - 0.28,
+        const blade = attacker.char.weapon === 'twinblade' || attacker.char.weapon === 'claw';
+        if (blade) fxCall('slash', [hx, hy, '#ffffff', dir === 1 ? 0.28 : Math.PI - 0.28,
           grade <= 1 ? 36 : grade === 2 ? 58 : 76, 7]);
+        else fxCall('ring',[hx,hy,attacker.char.accent||col,grade<=1?20:35,.8,8]);
         if (!this.onGround && this.y < RZ.GROUND_Y - 48) {
           const angle = this.spikeFlag ? Math.PI / 2 : A.launch ? -1.2 : -0.4;
-          fxCall('slash', [hx, hy, col, dir > 0 ? angle : Math.PI - angle, grade >= 2 ? 88 : 48, 9]);
+          if (blade) fxCall('slash', [hx, hy, col, dir > 0 ? angle : Math.PI - angle, grade >= 2 ? 88 : 48, 9]);
+          else fxCall('burst',[hx,hy,col,grade>=2?12:7,{angle:dir>0?angle:Math.PI-angle,spread:.8,speed:5,smoke:false}]);
         } else if (grade >= 2 || A.launch || (A.kbY || 0) < -9) {
           fxCall('groundCrack', [this.x, this.y, col]);
           fxCall('dust', [this.x, this.y, grade >= 4 ? 14 : 8]);
@@ -11583,8 +11608,8 @@ window.RZ = window.RZ || {};
         text(trial.guard ? '木桩 · 防御' : '木桩 · 站立',640,77,17,trial.guard?'#ffca74':'#b9c8d9');
         const f = trial.feedback;
         if (f && this.time - f.at < 110) {
-          const labels = {hit:'命中', armor:'命中 · 霸体', block:'格挡', parry:'完美防御', immune:'未生效 · 无敌', whiff:'挥空'};
-          const color = f.result === 'whiff'||f.result === 'immune'?'#b9c8d9':f.result==='block'||f.result==='parry'?'#ffca74':blue;
+          const labels = {hit:'命中', armor:'命中 · 霸体', block:'格挡', break:'破防', parry:'完美防御', immune:'未生效 · 无敌', whiff:'挥空'};
+          const color = f.result === 'whiff'||f.result === 'immune'?'#b9c8d9':f.result==='block'||f.result==='break'||f.result==='parry'?'#ffca74':blue;
           const label = (labels[f.result] || '命中') + (f.damage ? '  −'+f.damage : '');
           ctx.font = 'bold 22px "Microsoft YaHei",sans-serif';
           const w = ctx.measureText(label).width + 40;
