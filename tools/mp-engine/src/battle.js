@@ -551,9 +551,8 @@ window.RZ = window.RZ || {};
       t.done[id] = true;
       t.count++;
       const p = this.player;
-      fxCall('ring', [p.x, p.y - 60, '#ffe680', 56, 0.8, 20]);
-      fxCall('burst', [p.x, p.y - 60, '#ffe680', 14, { speed: 4.6 }]);
-      fxCall('text', [p.x, p.y - 150, '达成 · ' + def.name, '#ffe680', 20, 44]);
+      // 练习达成反馈放入目标 HUD，避免空连时遮住身体与武器。
+      t.notice = { label:def.name, at:this.time };
       sfx('select');
       if (t.count >= t.total && !t.all) {
         t.all = true;
@@ -564,8 +563,6 @@ window.RZ = window.RZ || {};
         fxCall('ring', [p.x, p.y - 60, '#ffe680', 120, 0.9, 28]);
         sfx('win');
         this.stats.trialCleared = 1;
-      } else {
-        this.showToast('✔ 试炼目标达成：' + def.name + '（' + t.count + '/' + t.total + '）', 120);
       }
       return true;
     }
@@ -846,7 +843,10 @@ window.RZ = window.RZ || {};
       const distance = right - left;
       // 近身留出稳定区，中远距离平滑拉开。普通命中的反馈交给短促位移。
       const u = clamp((distance - 250) / 1040, 0, 1);
-      const base = .60 - .12 * u * u * (3 - 2 * u) + Math.min(.02,pad / 5200);
+      // 单挑与试炼强调姿势可读性，近身适度推近；闯关保留周围敌人视野。
+      // 移动端留给双手的空间较小，近景倍率略低；远距与高空仍沿用既有视野限制。
+      const close = (this.duel || this.trial) ? (this.game.touch ? .70 : .76) : .60;
+      const base = close - (close - .48) * u * u * (3 - 2 * u) + Math.min(.02,pad / 5200);
       const event = this.koFlash > 0 ? 1.06 : Math.min(1.05, this.ultZoomTarget || 1);
       const gy = RZ.GROUND_Y;
       const rise = f => Math.max(0, gy - f.y);
@@ -1539,6 +1539,8 @@ window.RZ = window.RZ || {};
         text('目标  '+trial.count+' / '+trial.total,1250,35,19,gold,'right');
         text(next ? next.name : '全部达成',1250,66,22,'#fff','right');
         text(this.trialHint(next && next.id,touch),1250,94,18,blue,'right');
+        if (trial.notice && this.time-trial.notice.at<120)
+          text('✓ '+trial.notice.label,1250,122,17,gold,'right');
         const moves = trial.moves;
         if (moves.length && this.time - moves[moves.length-1].at < 140) {
           const route = moves.map(m=>m.label).join(' › ');
@@ -1573,8 +1575,9 @@ window.RZ = window.RZ || {};
           const size = banner ? 26 : 18;
           ctx.font = 'bold '+size+'px "Microsoft YaHei",sans-serif';
           const w = Math.min(870,ctx.measureText(message).width+42);
-          rect(640-w/2,111,w,42,'rgba(6,12,24,.76)');
-          text(message,640,141,size,banner?gold:'#fff');
+          const top = this.trial ? 139 : 111;
+          rect(640-w/2,top,w,42,'rgba(6,12,24,.76)');
+          text(message,640,top+30,size,banner?gold:'#fff');
         }
       }
       this.drawKoText(ctx);
