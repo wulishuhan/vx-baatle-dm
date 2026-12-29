@@ -1466,7 +1466,7 @@ RZ.CHIBI_META = {
 /* ==================== src/anim_meta.js ==================== */
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action3";
+RZ.ANIM_REV = "20261230_action4";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "packs/p_abyss/anim/abyss_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "packs/p_abyss/anim/abyss_down.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -1525,6 +1525,7 @@ RZ.ANIM_META = {
   "rengai_skill1": {"src": "packs/p_rengai/anim/rengai_skill1.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rengai_skill2": {"src": "packs/p_rengai/anim/rengai_skill2.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rengai_skill3": {"src": "packs/p_rengai/anim/rengai_skill3.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rengai_sweep": {"src": "packs/p_rengai/anim/rengai_sweep.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rengai_ult": {"src": "packs/p_rengai/anim/rengai_ult.webp", "fw": 176, "fh": 176, "cols": 3, "rows": 3, "count": 9, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 7]], "authored": true, "activeTimeline": [[0, 2], [4, 1], [7, 3], [10, 1], [15, 4], [18, 1], [23, 5], [26, 1], [31, 3], [34, 1], [39, 4], [42, 1], [47, 5], [50, 1], [55, 3], [58, 6], [63, 7], [73, 8]]},
   "rengai_win": {"src": "packs/p_rengai/anim/rengai_win.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[1, 13], [16, 18]]},
   "rin_atk": {"src": "packs/p_rin/anim/rin_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.834, "ay": 0.957, "beats": [[14, 16], [17, 19]]},
@@ -1539,6 +1540,7 @@ RZ.ANIM_META = {
   "rin_skill1": {"src": "packs/p_rin/anim/rin_skill1.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_skill2": {"src": "packs/p_rin/anim/rin_skill2.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_skill3": {"src": "packs/p_rin/anim/rin_skill3.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rin_sweep": {"src": "packs/p_rin/anim/rin_sweep.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_ult": {"src": "packs/p_rin/anim/rin_ult.webp", "fw": 176, "fh": 176, "cols": 3, "rows": 3, "count": 8, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 6]], "authored": true},
   "rin_skill": {"src": "packs/p_rin/anim/rin_skill.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[3, 6], [18, 22]]},
   "rin_win": {"src": "packs/p_rin/anim/rin_win.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[6, 7], [8, 10], [10, 12], [14, 15]]},
@@ -7207,7 +7209,7 @@ window.RZ = window.RZ || {};
     }
     for (const id of allowed) {
       clip(id, 'idle');
-      for (const act of ['skill1','skill2','skill3','ult','ranged']) {
+      for (const act of ['skill1','skill2','skill3','ult','ranged','sweep','dashAttack','dive','airHeavy']) {
         const m = meta[id + '_' + act];
         if (m && m.authored) clip(id, act);
       }
@@ -7382,7 +7384,7 @@ window.RZ = window.RZ || {};
   }
 
   /* -------- 动作姿态：按状态给动作帧叠加身体倾斜 / 挤压 / 翻转（让同一图集也能区分招式） -------- */
-  function poseOf(f, t) {
+  function poseOf(f, t, c) {
     const st = f.state;
     const fr = f.stateFrame || 0;
     const uid = f.uid || 1;
@@ -7457,7 +7459,10 @@ window.RZ = window.RZ || {};
         rot -= Math.max(0, sw) * 0.20; oy -= Math.max(0, sw) * 8; sy += Math.max(0, sw) * 0.04;
       } else if (nm === 'sweep' || kind === 'shockwave') {
         // 扫腿 / 震地：下沉、横向展开
-        sy *= 0.85; sx *= 1.07; oy += 7 * Math.max(0, sw); rot += Math.max(0, sw) * 0.10;
+        if (nm === 'sweep' && c?.m.authored) {
+          // 美术已包含下蹲与伸腿，避免再次压扁身体或破坏脚底线。
+          rot *= .25; ox *= .35; oy = 0; sy = sx = 1;
+        } else { sy *= 0.85; sx *= 1.07; oy += 7 * Math.max(0, sw); rot += Math.max(0, sw) * 0.10; }
       } else if (nm === 'dive' || kind === 'slam') {
         // 下劈：空中前倾俯冲
         rot += Math.max(0, sw) * 0.50; oy += 6 * Math.max(0, sw);
@@ -7523,6 +7528,10 @@ window.RZ = window.RZ || {};
     if (st === 'attack') {
       const A = f.currentAction || {};
       const nm = A.name || '';
+      // 独立方向派生优先；资源尚未载入时仍保留旧动作。
+      if ((RZ.ANIM_META || {})[id + '_' + nm]?.authored) {
+        const dedicated = clip(id, nm); if (dedicated) return dedicated;
+      }
       // 部分角色的二、三段原本指向完全相同的帧区间，末击改用重击。
       if (nm === 'light3') {
         const trim = (RZ.ANIM_TRIM || {})[id + '_atk'];
@@ -7570,7 +7579,7 @@ window.RZ = window.RZ || {};
     const ghost = !!opt.ghost;
     const flash = !!opt.flash;
     const alpha = geo.alpha;
-    const pose = poseOf(f, t);
+    const pose = poseOf(f, t, c);
     const facing = geo.facing;
     const fr = f.stateFrame || 0;
 

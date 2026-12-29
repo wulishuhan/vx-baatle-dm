@@ -24,7 +24,7 @@ window.RZ = window.RZ || {};
     if (!id) return;
     for (const act of ['idle', 'run', 'atk', 'hurt', 'launcher']) clip(id, act);
     // Authored compact clips are small enough to warm before their first attack.
-    for (const act of ['skill1','skill2','skill3','ult','ranged'])
+    for (const act of ['skill1','skill2','skill3','ult','ranged','sweep','dashAttack','dive','airHeavy'])
       if ((RZ.ANIM_META || {})[id + '_' + act]?.authored) clip(id, act);
   }
 
@@ -200,7 +200,7 @@ window.RZ = window.RZ || {};
   }
 
   /* -------- 动作姿态：按状态给动作帧叠加身体倾斜 / 挤压 / 翻转（让同一图集也能区分招式） -------- */
-  function poseOf(f, t) {
+  function poseOf(f, t, c) {
     const st = f.state;
     const fr = f.stateFrame || 0;
     const uid = f.uid || 1;
@@ -275,7 +275,10 @@ window.RZ = window.RZ || {};
         rot -= Math.max(0, sw) * 0.20; oy -= Math.max(0, sw) * 8; sy += Math.max(0, sw) * 0.04;
       } else if (nm === 'sweep' || kind === 'shockwave') {
         // 扫腿 / 震地：下沉、横向展开
-        sy *= 0.85; sx *= 1.07; oy += 7 * Math.max(0, sw); rot += Math.max(0, sw) * 0.10;
+        if (nm === 'sweep' && c?.m.authored) {
+          // 美术已包含下蹲与伸腿，避免再次压扁身体或破坏脚底线。
+          rot *= .25; ox *= .35; oy = 0; sy = sx = 1;
+        } else { sy *= 0.85; sx *= 1.07; oy += 7 * Math.max(0, sw); rot += Math.max(0, sw) * 0.10; }
       } else if (nm === 'dive' || kind === 'slam') {
         // 下劈：空中前倾俯冲
         rot += Math.max(0, sw) * 0.50; oy += 6 * Math.max(0, sw);
@@ -341,6 +344,10 @@ window.RZ = window.RZ || {};
     if (st === 'attack') {
       const A = f.currentAction || {};
       const nm = A.name || '';
+      // 独立方向派生优先；资源尚未载入时仍保留旧动作。
+      if ((RZ.ANIM_META || {})[id + '_' + nm]?.authored) {
+        const dedicated = clip(id, nm); if (dedicated) return dedicated;
+      }
       // 部分角色的二、三段原本指向完全相同的帧区间，末击改用重击。
       if (nm === 'light3') {
         const trim = (RZ.ANIM_TRIM || {})[id + '_atk'];
@@ -388,7 +395,7 @@ window.RZ = window.RZ || {};
     const ghost = !!opt.ghost;
     const flash = !!opt.flash;
     const alpha = geo.alpha;
-    const pose = poseOf(f, t);
+    const pose = poseOf(f, t, c);
     const facing = geo.facing;
     const fr = f.stateFrame || 0;
 

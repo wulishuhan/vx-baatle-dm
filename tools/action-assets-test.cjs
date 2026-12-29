@@ -44,6 +44,25 @@ const check=(RZ,dir,size)=>{
     }else assert(seq.every((v,i)=>!i||v>=seq[i-1]),key+' nonmonotonic');
     console.log('PASS',key,dir,Array.from(new Set(seq)).join(','));
   }
+  for (const char of [rin,rengai]) {
+    const key=char.id+'_sweep',m=RZ.ANIM_META[key],A=char.normals.sweep;
+    assert(m.authored && m.cols===2 && m.rows===3 && m.count===6 && m.fw===size && m.fh===size,key);
+    assert(fs.existsSync(path.join(dir,m.src)),key+' missing asset');
+    const f={char,state:'attack',stateFrame:0,currentAction:A};
+    const c=RZ.Anim._select(f);
+    assert.equal(c.key,key);
+    const seq=[];
+    for(let i=0;i<A.startup+A.active+A.recovery;i++){f.stateFrame=i;seq.push(RZ.Anim._frame(f,c,0).fi)}
+    assert.deepEqual([...new Set(seq)],[0,1,2,3,4,5],key+' missing pose');
+    f.stateFrame=A.startup;
+    assert.equal(RZ.Anim._pose(f,0,c).sy,1,'authored low sweep must not double squash');
+    assert(RZ.Anim._pose(f,0).sy<1,'legacy sweep retains low pose');
+    const img=RZ.Anim._images[key];
+    RZ.Anim._images[key]={complete:false,naturalWidth:0};
+    assert.notEqual(RZ.Anim._select(f)?.key,key,key+' missing fallback');
+    RZ.Anim._images[key]=img;
+    console.log('PASS',key,dir,Array.from(new Set(seq)).join(','));
+  }
   const legacy={m:RZ.ANIM_META.rin_skill,key:'rin_skill'};
   const f1=action(rin.skills[0]);f1.stateFrame=6;
   const f2=action(rin.skills[1]);f2.stateFrame=9;
