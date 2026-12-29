@@ -23,6 +23,9 @@ window.RZ = window.RZ || {};
   function preload(id) {
     if (!id) return;
     for (const act of ['idle', 'run', 'atk', 'hurt', 'launcher']) clip(id, act);
+    // Authored compact clips are small enough to warm before their first attack.
+    for (const act of ['skill1','skill2','skill3','ult','ranged'])
+      if ((RZ.ANIM_META || {})[id + '_' + act]?.authored) clip(id, act);
   }
 
   function clip(id, act) {

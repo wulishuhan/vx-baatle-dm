@@ -48,7 +48,13 @@ window.RZ = window.RZ || {};
     for (const key of Object.keys(images)) {
       if (!allowed.has(key.split('_')[0]) || images[key]._mpErr) release(key);
     }
-    for (const id of allowed) clip(id, 'idle');
+    for (const id of allowed) {
+      clip(id, 'idle');
+      for (const act of ['skill1','skill2','skill3','ult','ranged']) {
+        const m = meta[id + '_' + act];
+        if (m && m.authored) clip(id, act);
+      }
+    }
   }
 
   function trim(limit) {

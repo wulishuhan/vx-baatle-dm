@@ -1,3 +1,6 @@
 /dist/
 
 /art-source/skill-icons/processed*/
+/art-source/action-expansion/*_skill*.webp
+/art-source/action-expansion/*_ult*.webp
+/art-source/action-expansion/processed*/

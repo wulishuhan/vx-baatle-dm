@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Crop one approved image-generated body-action sheet. No art is drawn here."""
+import argparse, json
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from scipy.ndimage import label, find_objects, binary_erosion, distance_transform_edt
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--raw',type=Path,required=True)
+    p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--name',required=True)
+    p.add_argument('--rows',type=int,default=3)
+    p.add_argument('--cols',type=int,default=2)
+    p.add_argument('--standing-frames',default='0,4,5',help='Indices of equivalent standing poses for one shared scale')
+    p.add_argument('--body-height',type=int,default=240)
+    a=p.parse_args()
+    if not a.name.replace('_','').isalnum(): raise ValueError('invalid name')
+    im=np.array(Image.open(a.raw).convert('RGB'))
+    h,w=im.shape[:2]
+    rows,cols=a.rows,a.cols
+    if rows<2 or cols<2 or min(h//rows,w//cols)<160: raise ValueError('invalid grid')
+    frames=[]; heights=[]
+    for r in range(rows):
+        for c in range(cols):
+            t=im[round(r*h/rows):round((r+1)*h/rows),round(c*w/cols):round((c+1)*w/cols)]
+            R,G,B=np.moveaxis(t.astype(np.int16),-1,0)
+            key=(R>140)&(B>120)&(G<115)&(np.minimum(R,B)-G>65)&(np.abs(R-B)<125)
+            lab,n=label(~key); counts=np.bincount(lab.ravel())
+            counts[0]=0
+            idx=np.argmax(counts)
+            if counts[idx]<t.shape[0]*t.shape[1]*.04: raise ValueError(f'empty cell {r},{c}')
+            bbox=find_objects(lab)[idx-1]
+            if min(bbox[0].start,bbox[1].start,t.shape[0]-bbox[0].stop,t.shape[1]-bbox[1].stop)<max(2,round(min(t.shape[:2])*.02)):
+                raise ValueError(f'body touches source cell edge: {r},{c}')
+            mask=lab==idx
+            inner=binary_erosion(mask,iterations=3)
+            if not inner.any(): raise ValueError('empty interior')
+            border=mask&~inner
+            _,ind=distance_transform_edt(~inner,return_indices=True)
+            rgb=t.copy()
+            rgb[border]=t[ind[0][border],ind[1][border]]
+            rgba=np.dstack([rgb,mask.astype(np.uint8)*255])
+            crop=Image.fromarray(rgba[bbox])
+            frames.append((crop,bbox,t.shape)); heights.append(crop.height)
+    stand=list(map(int,a.standing_frames.split(',')))
+    if not stand or min(stand)<0 or max(stand)>=len(frames):raise ValueError('invalid standing indices')
+    standing=np.array([heights[i] for i in stand],dtype=float)
+    if standing.std()/standing.mean()>.08: raise ValueError('standing size drift > 8%')
+    scale=a.body_height / np.median(standing)
+    web=Image.new('RGBA',(288*cols,288*rows))
+    mp=Image.new('RGBA',(176*cols,176*rows))
+    preview=Image.new('RGB',(288*cols,288*rows),(22,35,52))
+    report=[]
+    for k,(crop,bbox,shape) in enumerate(frames):
+        art=crop.resize((round(crop.width*scale),round(crop.height*scale)),Image.Resampling.LANCZOS)
+        x=round(144+(bbox[1].start-shape[1]/2)*scale); y=275-art.height
+        if min(x,y,288-x-art.width,288-y-art.height)<5:
+            raise ValueError(f'frame {k} does not fit shared scale/anchor')
+        f=Image.new('RGBA',(288,288)); f.alpha_composite(art,(x,y))
+        web.alpha_composite(f,((k%cols)*288,(k//cols)*288))
+        mp.alpha_composite(f.resize((176,176),Image.Resampling.LANCZOS),((k%cols)*176,(k//cols)*176))
+        preview.paste(f,((k%cols)*288,(k//cols)*288),f)
+        report.append(dict(frame=k,x=x,y=y,width=art.width,height=art.height,baseline=y+art.height))
+    a.out.mkdir(parents=True,exist_ok=True)
+    paths=[a.out/(a.name+'.webp'),a.out/(a.name+'_mp.webp'),a.out/'qc-preview.png',a.out/'qc.json']
+    if any(x.exists() for x in paths): raise FileExistsError('choose a fresh processing directory')
+    web.save(paths[0],quality=88,method=6); mp.save(paths[1],quality=84,method=6);preview.save(paths[2])
+    paths[3].write_text(json.dumps(dict(scale=scale,frames=report,requires_visual_review=True),indent=2),encoding='utf8')
+    print('Done:',len(frames),'frames; Web/MP bytes',paths[0].stat().st_size,paths[1].stat().st_size)
+
+if __name__=='__main__': main()
