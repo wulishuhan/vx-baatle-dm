@@ -1466,7 +1466,7 @@ RZ.CHIBI_META = {
 /* ==================== src/anim_meta.js ==================== */
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action4";
+RZ.ANIM_REV = "20261230_action5";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "packs/p_abyss/anim/abyss_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "packs/p_abyss/anim/abyss_down.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -1525,6 +1525,7 @@ RZ.ANIM_META = {
   "rengai_skill1": {"src": "packs/p_rengai/anim/rengai_skill1.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rengai_skill2": {"src": "packs/p_rengai/anim/rengai_skill2.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rengai_skill3": {"src": "packs/p_rengai/anim/rengai_skill3.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rengai_dive": {"src": "packs/p_rengai/anim/rengai_dive.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "diveLanding": true},
   "rengai_sweep": {"src": "packs/p_rengai/anim/rengai_sweep.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rengai_ult": {"src": "packs/p_rengai/anim/rengai_ult.webp", "fw": 176, "fh": 176, "cols": 3, "rows": 3, "count": 9, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 7]], "authored": true, "activeTimeline": [[0, 2], [4, 1], [7, 3], [10, 1], [15, 4], [18, 1], [23, 5], [26, 1], [31, 3], [34, 1], [39, 4], [42, 1], [47, 5], [50, 1], [55, 3], [58, 6], [63, 7], [73, 8]]},
   "rengai_win": {"src": "packs/p_rengai/anim/rengai_win.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[1, 13], [16, 18]]},
@@ -1540,6 +1541,7 @@ RZ.ANIM_META = {
   "rin_skill1": {"src": "packs/p_rin/anim/rin_skill1.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_skill2": {"src": "packs/p_rin/anim/rin_skill2.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_skill3": {"src": "packs/p_rin/anim/rin_skill3.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rin_dive": {"src": "packs/p_rin/anim/rin_dive.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "diveLanding": true},
   "rin_sweep": {"src": "packs/p_rin/anim/rin_sweep.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_ult": {"src": "packs/p_rin/anim/rin_ult.webp", "fw": 176, "fh": 176, "cols": 3, "rows": 3, "count": 8, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 6]], "authored": true},
   "rin_skill": {"src": "packs/p_rin/anim/rin_skill.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[3, 6], [18, 22]]},
@@ -7288,6 +7290,7 @@ window.RZ = window.RZ || {};
     const last = m.count - 1;
 
     if (st === 'idle') {
+      if (m.diveLanding && f.diveLandT > 0) return {fi:f.diveLandT>=4?4:5,phase:'landing'};
       const L = loopOf(c), len = L.e - L.s + 1;
       const fi = L.s + Math.floor((t * (m.fps || 24) * 0.9 / 60 + (f.uid || 1) * 7.3) % len);
       return { fi, loop: true };
@@ -7345,6 +7348,11 @@ window.RZ = window.RZ || {};
       const total = Math.max(1, su + ac + rec);
       const variant = st === 'skill' || st === 'ult' ? (A.skillId || A.name || '') : (A.name || '');
       const r = rangeOf(c, variant);
+      // 空中俯冲始终停留在空中姿势，触地帧由真实落地事件选择。
+      if (m.diveLanding && A.dive) {
+        if (fr < su) return {fi:fr < Math.ceil(su/2)?0:1,phase:'startup'};
+        return {fi:fr < su+3?2:3,phase:'active'};
+      }
       // 独立多段奥义按实际有效帧事件分配姿势，而不是把一次挥击拉长到整个奥义。
       if (m.authored && Array.isArray(m.activeTimeline) && fr >= su) {
         if (fr >= su+ac) return {fi:m.count-1,phase:'recovery'};
@@ -7465,7 +7473,8 @@ window.RZ = window.RZ || {};
         } else { sy *= 0.85; sx *= 1.07; oy += 7 * Math.max(0, sw); rot += Math.max(0, sw) * 0.10; }
       } else if (nm === 'dive' || kind === 'slam') {
         // 下劈：空中前倾俯冲
-        rot += Math.max(0, sw) * 0.50; oy += 6 * Math.max(0, sw);
+        if (nm === 'dive' && c?.m.diveLanding) { rot *= .2; ox *= .3; oy = 0; sx = sy = 1; }
+        else { rot += Math.max(0, sw) * 0.50; oy += 6 * Math.max(0, sw); }
       } else if (nm === 'dashAttack' || kind === 'dash_slash' || kind === 'charge_punch' || kind === 'shield_charge') {
         // 突进类：大幅前倾并横向拉伸
         rot += Math.max(0, sw) * 0.13; sx *= 1 + 0.055 * Math.max(0, sw); ox += Math.max(0, sw) * 5;
@@ -7501,7 +7510,7 @@ window.RZ = window.RZ || {};
       rot += 0.24; sx *= 1.07; sy *= 0.96; ox += 6;
     }
     // 落地缓冲：落地瞬间下压再回弹
-    if ((f.landSquash || 0) > 0) {
+    if ((f.landSquash || 0) > 0 && !(st === 'idle' && c?.m.diveLanding)) {
       const k = Math.min(1, f.landSquash / 8);
       sy *= 1 - 0.11 * k;
       sx *= 1 + 0.085 * k;
@@ -7517,7 +7526,12 @@ window.RZ = window.RZ || {};
     const id = f.char && f.char.id;
     if (!id) return null;
     const st = f.state;
-    if (st === 'idle') return clip(id, 'idle');
+    if (st === 'idle') {
+      if (f.onGround && f.diveLandT > 0 && (RZ.ANIM_META || {})[id+'_dive']?.diveLanding) {
+        const landing = clip(id,'dive'); if (landing) return landing;
+      }
+      return clip(id, 'idle');
+    }
     if (st === 'run') return clip(id, 'run');
     if (st === 'jump') return clip(id, 'jump');
     if (st === 'hit' || st === 'stun') return clip(id, 'hurt');
@@ -7771,6 +7785,7 @@ window.RZ = window.RZ || {};
       this.spinT = 0;
       this.spinAngle = 0;
       this.landSquash = 0;
+      this.diveLandT = 0; // 纯动画计时，不增加硬直
       this.lastHitStun = 0;
       this.bossPhase = 1;
       // 移动端输入辅助状态：按住轻击自动连打 / 双击方向瞬步
@@ -7854,6 +7869,7 @@ window.RZ = window.RZ || {};
       this.spinT = 0;
       this.spinAngle = 0;
       this.landSquash = 0;
+      this.diveLandT = 0; // 纯动画计时，不增加硬直
       this.lastHitStun = 0;
       this.hitWallCd = 0;
       this.forwardAtkCd = 0;
@@ -7998,6 +8014,7 @@ window.RZ = window.RZ || {};
         const gap = (target.x - this.x) * this.facing;
         this.vx = this.facing * clamp((gap - 104) / (action.startup + 1) + target.vx * this.facing, 0, 8);
       }
+      this.diveLandT = 0;
       this.state = type;
       this.stateFrame = 0;
       this.currentAction = Object.assign({}, action, {
@@ -8520,6 +8537,7 @@ window.RZ = window.RZ || {};
       if (this.hitFlash > 0) this.hitFlash--;
       if (this.hitSquash > 0) this.hitSquash--;
       if (this.landSquash > 0) this.landSquash--;
+      if (this.diveLandT > 0) this.diveLandT = this.state === 'idle' ? this.diveLandT-1 : 0;
       if (this.spinT > 0) {
         this.spinT--;
         if (!this.onGround) this.spinAngle = (this.spinAngle || 0) + 0.46;
@@ -8893,6 +8911,8 @@ window.RZ = window.RZ || {};
       fxCall('dust', [this.x, this.y, 8]);
       fxCall('directionalShake', [this.facing, -1, 7]);
       sfx('impact');
+      // 真实触地后短暂展示着地和恢复；可立即移动、攻击或防御。
+      this.diveLandT = 7;
       this.currentAction = null;
       this.state = 'idle';
       this.stateFrame = 0;

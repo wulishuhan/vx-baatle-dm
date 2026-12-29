@@ -63,6 +63,28 @@ const check=(RZ,dir,size)=>{
     RZ.Anim._images[key]=img;
     console.log('PASS',key,dir,Array.from(new Set(seq)).join(','));
   }
+  for (const char of [rin,rengai]) {
+    const key=char.id+'_dive',m=RZ.ANIM_META[key],A=char.normals.dive;
+    assert(m.authored && m.diveLanding && m.cols===2 && m.rows===3 && m.count===6 && m.fw===size && m.fh===size,key);
+    assert(fs.existsSync(path.join(dir,m.src)),key+' missing asset');
+    const f={char,state:'attack',stateFrame:0,currentAction:A,onGround:false};
+    const c=RZ.Anim._select(f);
+    assert.equal(c.key,key);
+    const seq=[];
+    for(let i=0;i<A.startup+A.active+A.recovery;i++){f.stateFrame=i;seq.push(RZ.Anim._frame(f,c,0).fi)}
+    assert.deepEqual([...new Set(seq)],[0,1,2,3],key+' landing pose while airborne');
+    f.state='idle';f.currentAction=null;f.onGround=true;f.diveLandT=7;
+    assert.equal(RZ.Anim._select(f).key,key);
+    assert.equal(RZ.Anim._frame(f,c,0).fi,4);
+    f.diveLandT=3;assert.equal(RZ.Anim._frame(f,c,0).fi,5);
+    f.state='run';assert.notEqual(RZ.Anim._select(f)?.key,key,'landing pose must not override movement');
+    f.state='idle';f.diveLandT=0;assert.equal(RZ.Anim._select(f).key,char.id+'_idle');
+    f.diveLandT=7;
+    const img=RZ.Anim._images[key];RZ.Anim._images[key]={complete:false,naturalWidth:0};
+    assert.equal(RZ.Anim._select(f).key,char.id+'_idle','landing fallback');
+    RZ.Anim._images[key]=img;
+    console.log('PASS',key,dir,'air 0,1,2,3 / land 4,5');
+  }
   const legacy={m:RZ.ANIM_META.rin_skill,key:'rin_skill'};
   const f1=action(rin.skills[0]);f1.stateFrame=6;
   const f2=action(rin.skills[1]);f2.stateFrame=9;

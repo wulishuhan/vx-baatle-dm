@@ -104,6 +104,7 @@ window.RZ = window.RZ || {};
     const last = m.count - 1;
 
     if (st === 'idle') {
+      if (m.diveLanding && f.diveLandT > 0) return {fi:f.diveLandT>=4?4:5,phase:'landing'};
       const L = loopOf(c), len = L.e - L.s + 1;
       const fi = L.s + Math.floor((t * (m.fps || 24) * 0.9 / 60 + (f.uid || 1) * 7.3) % len);
       return { fi, loop: true };
@@ -161,6 +162,11 @@ window.RZ = window.RZ || {};
       const total = Math.max(1, su + ac + rec);
       const variant = st === 'skill' || st === 'ult' ? (A.skillId || A.name || '') : (A.name || '');
       const r = rangeOf(c, variant);
+      // 空中俯冲始终停留在空中姿势，触地帧由真实落地事件选择。
+      if (m.diveLanding && A.dive) {
+        if (fr < su) return {fi:fr < Math.ceil(su/2)?0:1,phase:'startup'};
+        return {fi:fr < su+3?2:3,phase:'active'};
+      }
       // 独立多段奥义按实际有效帧事件分配姿势，而不是把一次挥击拉长到整个奥义。
       if (m.authored && Array.isArray(m.activeTimeline) && fr >= su) {
         if (fr >= su+ac) return {fi:m.count-1,phase:'recovery'};
@@ -281,7 +287,8 @@ window.RZ = window.RZ || {};
         } else { sy *= 0.85; sx *= 1.07; oy += 7 * Math.max(0, sw); rot += Math.max(0, sw) * 0.10; }
       } else if (nm === 'dive' || kind === 'slam') {
         // 下劈：空中前倾俯冲
-        rot += Math.max(0, sw) * 0.50; oy += 6 * Math.max(0, sw);
+        if (nm === 'dive' && c?.m.diveLanding) { rot *= .2; ox *= .3; oy = 0; sx = sy = 1; }
+        else { rot += Math.max(0, sw) * 0.50; oy += 6 * Math.max(0, sw); }
       } else if (nm === 'dashAttack' || kind === 'dash_slash' || kind === 'charge_punch' || kind === 'shield_charge') {
         // 突进类：大幅前倾并横向拉伸
         rot += Math.max(0, sw) * 0.13; sx *= 1 + 0.055 * Math.max(0, sw); ox += Math.max(0, sw) * 5;
@@ -317,7 +324,7 @@ window.RZ = window.RZ || {};
       rot += 0.24; sx *= 1.07; sy *= 0.96; ox += 6;
     }
     // 落地缓冲：落地瞬间下压再回弹
-    if ((f.landSquash || 0) > 0) {
+    if ((f.landSquash || 0) > 0 && !(st === 'idle' && c?.m.diveLanding)) {
       const k = Math.min(1, f.landSquash / 8);
       sy *= 1 - 0.11 * k;
       sx *= 1 + 0.085 * k;
@@ -333,7 +340,12 @@ window.RZ = window.RZ || {};
     const id = f.char && f.char.id;
     if (!id) return null;
     const st = f.state;
-    if (st === 'idle') return clip(id, 'idle');
+    if (st === 'idle') {
+      if (f.onGround && f.diveLandT > 0 && (RZ.ANIM_META || {})[id+'_dive']?.diveLanding) {
+        const landing = clip(id,'dive'); if (landing) return landing;
+      }
+      return clip(id, 'idle');
+    }
     if (st === 'run') return clip(id, 'run');
     if (st === 'jump') return clip(id, 'jump');
     if (st === 'hit' || st === 'stun') return clip(id, 'hurt');

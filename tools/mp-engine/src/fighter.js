@@ -146,6 +146,7 @@ window.RZ = window.RZ || {};
       this.spinT = 0;
       this.spinAngle = 0;
       this.landSquash = 0;
+      this.diveLandT = 0; // 纯动画计时，不增加硬直
       this.lastHitStun = 0;
       this.bossPhase = 1;
       // 移动端输入辅助状态：按住轻击自动连打 / 双击方向瞬步
@@ -229,6 +230,7 @@ window.RZ = window.RZ || {};
       this.spinT = 0;
       this.spinAngle = 0;
       this.landSquash = 0;
+      this.diveLandT = 0; // 纯动画计时，不增加硬直
       this.lastHitStun = 0;
       this.hitWallCd = 0;
       this.forwardAtkCd = 0;
@@ -373,6 +375,7 @@ window.RZ = window.RZ || {};
         const gap = (target.x - this.x) * this.facing;
         this.vx = this.facing * clamp((gap - 104) / (action.startup + 1) + target.vx * this.facing, 0, 8);
       }
+      this.diveLandT = 0;
       this.state = type;
       this.stateFrame = 0;
       this.currentAction = Object.assign({}, action, {
@@ -895,6 +898,7 @@ window.RZ = window.RZ || {};
       if (this.hitFlash > 0) this.hitFlash--;
       if (this.hitSquash > 0) this.hitSquash--;
       if (this.landSquash > 0) this.landSquash--;
+      if (this.diveLandT > 0) this.diveLandT = this.state === 'idle' ? this.diveLandT-1 : 0;
       if (this.spinT > 0) {
         this.spinT--;
         if (!this.onGround) this.spinAngle = (this.spinAngle || 0) + 0.46;
@@ -1268,6 +1272,8 @@ window.RZ = window.RZ || {};
       fxCall('dust', [this.x, this.y, 8]);
       fxCall('directionalShake', [this.facing, -1, 7]);
       sfx('impact');
+      // 真实触地后短暂展示着地和恢复；可立即移动、攻击或防御。
+      this.diveLandT = 7;
       this.currentAction = null;
       this.state = 'idle';
       this.stateFrame = 0;
