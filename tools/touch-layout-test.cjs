@@ -23,6 +23,25 @@ for (const path of ['../js/controls.js','../miniprogram/utils/mp-controls.js']) 
         assert(Math.hypot(a.x-b.x,a.y-b.y)>=a.r+b.r);
     }
   }
+  // A fast tap and release or reversal before the next logical frame must keep
+  // the direction that was held at the action edge, on either touch client.
+  for (const [act, distance, expected] of [['light',190,'dashAttack'],['heavy',115,'throw']]) {
+    for (const facing of [-1,1]) for (const reverse of [false,true]) {
+      controls.reset(); RZ.Input.clear(); RZ.FX.clear();
+      const battle=new RZ.Duel({}, {cpu:true,picks:[0,1],stage:0,wins:[0,0],round:1});
+      battle.ready=0;
+      const p=battle.player, d=battle.enemies[0];
+      p.x=700; p.facing=facing; d.x=p.x+distance*facing; d.trialDummy=true;
+      controls.down(7,150,540,0); controls.move(7,150+70*facing,540,0);
+      const b=btn(act);
+      controls.down(4,b.x,b.y,0); controls.up(4);
+      if (reverse) controls.move(7,150-70*facing,540,0);
+      else controls.up(7);
+      battle.update(); RZ.Input.endFrame();
+      assert.equal(p.currentAction?.name,expected,path+' '+act+' facing='+facing+' reverse='+reverse);
+      controls.reset();
+    }
+  }
   RZ.Input.clear();
   controls.edit(true);
   const original=btn('guard').x;

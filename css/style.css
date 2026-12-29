@@ -369,6 +369,7 @@ kbd {
 .vs-maps button {background-size:cover;background-position:center;height:92px;padding-top:48px;text-shadow:0 2px 4px #000}
 .vs-maps button.chosen,.vs-maps button:hover {outline:2px solid var(--gold);color:var(--gold)}
 .vs-bottom {margin-top:22px;justify-content:space-between;line-height:2;color:#daebff}
+.vs-keyline {display:block;line-height:1.45;letter-spacing:0}
 .vs-result {position:absolute;top:43px;left:350px;font:bold 22px var(--font);color:var(--gold)}
 
 .touch-mode .help-grid:not(#help-touch), #help-advanced,

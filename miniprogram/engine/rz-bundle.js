@@ -1938,10 +1938,15 @@ window.RZ = window.RZ || {};
   let frame = 0;
 
   const touchDirections = {};
+  // 同一逻辑帧内松开/反转方向，不能改变已经按出的横向派生招式。
+  const attackSides = {};
   const skills = ['ranged', 'skill1', 'skill2', 'skill3'];
   function registerPress(key) {
     // 在事件到达时决定先后顺序，保留按住状态和另一位玩家的输入。
     const prefix = key.startsWith('p2_') ? 'p2_' : '';
+    if (key.slice(prefix.length) === 'light' || key.slice(prefix.length) === 'heavy') {
+      attackSides[key] = Number(!!down[prefix + 'right']) - Number(!!down[prefix + 'left']);
+    }
     if (skills.includes(key.slice(prefix.length))) {
       for (const skill of skills) Input.consume(prefix + skill);
     }
@@ -1951,6 +1956,7 @@ window.RZ = window.RZ || {};
   }
   const Input = {
     touchDirection: a => touchDirections[a],
+    attackSide: a => attackSides[a],
     pending: false,
     frame: () => frame,
     down: a => !!down[a],
@@ -1976,10 +1982,12 @@ window.RZ = window.RZ || {};
       Input.pending = false;
       frame++;
       for (const key in touchDirections) delete touchDirections[key];
+      for (const key in attackSides) delete attackSides[key];
       ACTIONS.forEach(a => { pressed[a] = false; released[a] = false; });
     },
     clear: function () {
       for (const key in touchDirections) delete touchDirections[key];
+      for (const key in attackSides) delete attackSides[key];
       Input.pending = false;
       ACTIONS.forEach(a => {
         down[a] = false;
@@ -7658,6 +7666,7 @@ window.RZ = window.RZ || {};
       this.cds = {};
       this.buf = {};
       this.touchDirs = {};
+      this.attackSides = {};
       this.rage = false;
       this.anchorX = null;
       this.ultStep = 0;
@@ -7819,6 +7828,7 @@ window.RZ = window.RZ || {};
     clearPendingInput() {
       this.buf = {};
       this.touchDirs = {};
+      this.attackSides = {};
       this._holdLightAt = this._lightAutoStamp = null;
       this._lastTapDir = this._lastTapAt = null;
     }
@@ -7839,6 +7849,7 @@ window.RZ = window.RZ || {};
           if (a === 'light') this._lightAutoStamp = null;
           if (a === 'light' || a === 'heavy' || a === 'up' || a === 'dash') {
             this.touchDirs[a] = this.input.touchDirection && this.input.touchDirection(a);
+            if (a === 'light' || a === 'heavy') this.attackSides[a] = this.input.attackSide && this.input.attackSide(a);
           }
         }
       }
@@ -7849,6 +7860,7 @@ window.RZ = window.RZ || {};
         } else if (stamp - this._holdLightAt >= 9) {
           this.buf.light = stamp;
           this.touchDirs.light = undefined; // 自动连打按当前摇杆方向派生
+          this.attackSides.light = undefined;
           this._lightAutoStamp = stamp;
           this._holdLightAt = stamp;
         }
@@ -7883,6 +7895,7 @@ window.RZ = window.RZ || {};
     }
     consume(a) {
       this.touchDirs[a] = undefined;
+      this.attackSides[a] = undefined;
       this.buf[a] = null;
       if (this.input && this.input.consume) this.input.consume(a);
     }
@@ -8676,6 +8689,7 @@ window.RZ = window.RZ || {};
       if (atk) {
         // fresh 必须在 consume 之前读：旧版先 consume 再查 buf[atk]（已被置空）→ 前冲突进永远不触发
         const direction = this.attackDirection(win);
+        const atkDir = this.attackSides[atk] === undefined ? dir : this.attackSides[atk];
         const stamp = this.buf[atk];
         const autoHit = atk === 'light' && this._lightAutoStamp === stamp;
         const fresh = stamp != null && this.battle.time - stamp <= 2 && !autoHit;
@@ -8684,7 +8698,6 @@ window.RZ = window.RZ || {};
         const dxn = nearest ? nearest.x - this.x : 0;
         const d = Math.abs(dxn);
         const nearOk = nearest && Math.abs(nearest.y - this.y) < 180 && d < 470;
-        const atkDir = dir;
         // 攻击辅助：出招瞬间面向最近敌人（自动面向下通常已朝向对手，这里兜底瞬移 / 突进后转身）
         if (nearOk && this.facing * dxn < 0) this.facing = dxn >= 0 ? 1 : -1;
         // 空中追击吸附：滞空出招时朝邻近目标（含被打浮空的敌人）轻推一下，手机端也更容易接上空中连段

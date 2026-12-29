@@ -46,7 +46,7 @@
         <div class="vs-maps">${RZ.STAGES.map((st,i) => `<button data-map="${i}" class="${i===this.stage?'chosen':''}" style="background-image:linear-gradient(0deg,#050c1c 0%,transparent 100%),url(assets/bg_${st.theme}.webp)"><span class="vs-terrain" aria-hidden="true">${RZ.Battle.preview(st.theme).map(l=>`<i style="left:${l.x}%;top:${l.top}%;width:${l.w}%"></i>`).join('')}</span>${st.name}</button>`).join('')}</div>
         <div class="vs-bottom">
           <div><p>三局两胜　·　每局 99 秒　·　超时按剩余体力比例判胜</p>
-          <small>${this.cpu ? (g.touch ? '点远攻发射气弹，配合方向释放三招' : 'A / D 选角色　← / → 选对手　↑ / ↓ 选场地') : '1P　'+(RZ.Input.classic ? 'J K L U I' : 'J K L Q E R')+'　　2P　方向键 · 7 8 9 4 · 5 6 − 0'}</small></div>
+          <small>${this.cpu ? (g.touch ? '点远攻发射气弹，配合方向释放三招' : 'A / D 选角色　← / → 选对手　↑ / ↓ 选场地') : '<span class="vs-keyline">1P　A/D 移动 · '+(RZ.Input.classic ? 'K 跳 · J 轻 H 重 · L 瞬步 · S/Shift 防 · U 远攻 · I 奥义 · B 觉醒' : 'W 跳 · J 轻 K 重 · L 瞬步 · U/Shift 防 · F 远攻 · I 奥义 · O 觉醒')+'</span><span class="vs-keyline">2P　←/→ 移动 · ↑ 跳 ↓ 蹲 · 7 轻 8 重 · 9 瞬步 · 4 防 · 5 远攻 · 0 奥义 · = 觉醒</span>'}</small></div>
           <button class="btn primary btn-go" id="vs-start">${result?'再战一场':'开始对战'} <kbd>ENTER</kbd></button>
         </div>
         ${result ? `<div class="vs-result">${result}</div>` : ''}`;

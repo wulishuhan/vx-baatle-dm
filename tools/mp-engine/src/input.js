@@ -39,10 +39,15 @@ window.RZ = window.RZ || {};
   let frame = 0;
 
   const touchDirections = {};
+  // 同一逻辑帧内松开/反转方向，不能改变已经按出的横向派生招式。
+  const attackSides = {};
   const skills = ['ranged', 'skill1', 'skill2', 'skill3'];
   function registerPress(key) {
     // 在事件到达时决定先后顺序，保留按住状态和另一位玩家的输入。
     const prefix = key.startsWith('p2_') ? 'p2_' : '';
+    if (key.slice(prefix.length) === 'light' || key.slice(prefix.length) === 'heavy') {
+      attackSides[key] = Number(!!down[prefix + 'right']) - Number(!!down[prefix + 'left']);
+    }
     if (skills.includes(key.slice(prefix.length))) {
       for (const skill of skills) Input.consume(prefix + skill);
     }
@@ -52,6 +57,7 @@ window.RZ = window.RZ || {};
   }
   const Input = {
     touchDirection: a => touchDirections[a],
+    attackSide: a => attackSides[a],
     pending: false,
     frame: () => frame,
     down: a => !!down[a],
@@ -77,10 +83,12 @@ window.RZ = window.RZ || {};
       Input.pending = false;
       frame++;
       for (const key in touchDirections) delete touchDirections[key];
+      for (const key in attackSides) delete attackSides[key];
       ACTIONS.forEach(a => { pressed[a] = false; released[a] = false; });
     },
     clear: function () {
       for (const key in touchDirections) delete touchDirections[key];
+      for (const key in attackSides) delete attackSides[key];
       Input.pending = false;
       ACTIONS.forEach(a => {
         down[a] = false;

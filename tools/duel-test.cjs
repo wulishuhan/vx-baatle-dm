@@ -18,6 +18,12 @@ const {chromium}=require('playwright-core');
     await shot('title');
     if(await page.evaluate(()=>Object.keys(RZ.Anim._images).length))throw Error('title loads actions');
     await page.click('#btn-start');
+    await page.locator('.char-card').nth(1).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>RZ.game.scene==='select' && RZ.game.charIdx===1);
+    await page.locator('.char-card').nth(0).focus();
+    await page.keyboard.press('Space');
+    await page.waitForFunction(()=>RZ.game.scene==='select' && RZ.game.charIdx===0);
     await shot('select');
     await page.click('#btn-select-back');
     await page.click('#btn-duel');
@@ -116,6 +122,18 @@ const {chromium}=require('playwright-core');
         step(1);
         for(const f of [g.battle.player,g.battle.enemies[0]])
           check(f.currentAction?.name==='light1','released direction leaking into attack '+classic);
+      }
+      // Tap forward + attack, release/reverse direction before the next game tick.
+      for (const side of [0,1]) for (const fast of ['release','reverse']) for (const heavy of [false,true]) {
+        RZ.Input.setLayout(true); m.start();step(80);
+        const a=g.battle.player,d=g.battle.enemies[0], actor=side?d:a;
+        a.x=600; d.x=a.x+(heavy?115:190);
+        const toward=side?'ArrowLeft':'KeyD', away=side?'ArrowRight':'KeyA';
+        const atk=side?(heavy?'Digit8':'Digit7'):(heavy?'KeyH':'KeyJ');
+        key(toward,true);key(atk,true);key(atk,false);key(toward,false);
+        if(fast==='reverse')key(away,true);
+        step(1);key(away,false);
+        check(actor.currentAction?.name===(heavy?'throw':'dashAttack'),'attack direction snapshot '+side+' '+fast+' '+heavy);
       }
       RZ.Input.setLayout(true);
       m.start();step(80);

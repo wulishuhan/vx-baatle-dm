@@ -350,6 +350,12 @@ window.RZ = window.RZ || {};
           <div class="card-key">0${i + 1}</div>
           <div class="card-info"><div class="card-name">${c.name}</div><div class="card-role">${c.title} · ${c.element}</div></div>`;
         card.onclick = () => this.selectCard(i);
+        card.onkeydown = e => {
+          if (e.code !== 'Enter' && e.code !== 'Space' && e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (!e.repeat) this.selectCard(i);
+        };
         card.ondblclick = () => { this.charIdx = i; this.refreshSelect(); this.startRun(); };
         slot.appendChild(card);
         box.appendChild(slot);
