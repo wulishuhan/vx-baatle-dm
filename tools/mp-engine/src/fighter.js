@@ -1260,6 +1260,7 @@ window.RZ = window.RZ || {};
           battle.applyHit(this, t, A);
         }
       });
+      if (battle.trial) battle.trialWhiff(this,A);
       const col = A.color || this.char.color;
       fxCall('impact', [this.x + this.facing * 26, this.y - 26, col, 3]);
       fxCall('ring', [this.x, this.y - 4, col, 62, 0.22, 16]);
@@ -1285,7 +1286,15 @@ window.RZ = window.RZ || {};
 
     controlAI(battle) {
       // 连段试炼木桩：站着挨打不还手，也不移动
-      if (this.trialDummy) { this.vx *= 0.8; return; }
+      if (this.trialDummy) {
+        this.vx *= 0.8;
+        if (this.onGround && battle.trialState) {
+          const blocking = battle.trialState.guard;
+          this.state = blocking ? 'guard' : 'idle';
+          if (battle.player && Math.abs(battle.player.x-this.x) > .5) this.facing = battle.player.x >= this.x ? 1 : -1;
+        }
+        return;
+      }
       const p = battle.player;
       if (!p || !p.alive) { this.vx *= 0.84; return; }
       // 影缚锁定身：完全无法行动（旧版只让 canAct 为假，AI 的移动分支仍会把人带出锁链）
@@ -1570,6 +1579,7 @@ window.RZ = window.RZ || {};
       // 远端命中后保留几步追身，贴近后再把缓存的普攻交给取消系统。
       const closing = A.rushTarget && A.rushTarget.alive && f <= A.contactFrame + 9 &&
         (A.rushTarget.x - this.x) * this.facing > 130;
+      if (battle.trial && !A.dive && f > A.startup + A.active) battle.trialWhiff(this,A);
       if (this.tryCancel(closing)) return;
       if (f === A.startup) this.onActionStart(A, battle);
 

@@ -8861,6 +8861,7 @@ window.RZ = window.RZ || {};
           battle.applyHit(this, t, A);
         }
       });
+      if (battle.trial) battle.trialWhiff(this,A);
       const col = A.color || this.char.color;
       fxCall('impact', [this.x + this.facing * 26, this.y - 26, col, 3]);
       fxCall('ring', [this.x, this.y - 4, col, 62, 0.22, 16]);
@@ -8886,7 +8887,15 @@ window.RZ = window.RZ || {};
 
     controlAI(battle) {
       // 连段试炼木桩：站着挨打不还手，也不移动
-      if (this.trialDummy) { this.vx *= 0.8; return; }
+      if (this.trialDummy) {
+        this.vx *= 0.8;
+        if (this.onGround && battle.trialState) {
+          const blocking = battle.trialState.guard;
+          this.state = blocking ? 'guard' : 'idle';
+          if (battle.player && Math.abs(battle.player.x-this.x) > .5) this.facing = battle.player.x >= this.x ? 1 : -1;
+        }
+        return;
+      }
       const p = battle.player;
       if (!p || !p.alive) { this.vx *= 0.84; return; }
       // 影缚锁定身：完全无法行动（旧版只让 canAct 为假，AI 的移动分支仍会把人带出锁链）
@@ -9171,6 +9180,7 @@ window.RZ = window.RZ || {};
       // 远端命中后保留几步追身，贴近后再把缓存的普攻交给取消系统。
       const closing = A.rushTarget && A.rushTarget.alive && f <= A.contactFrame + 9 &&
         (A.rushTarget.x - this.x) * this.facing > 130;
+      if (battle.trial && !A.dive && f > A.startup + A.active) battle.trialWhiff(this,A);
       if (this.tryCancel(closing)) return;
       if (f === A.startup) this.onActionStart(A, battle);
 
@@ -10107,7 +10117,7 @@ window.RZ = window.RZ || {};
       this.tagCd = 0;
       this.tagCdMax = RZ.TAG_CD || 300;
       // 试炼目标状态
-      this.trialState = this.trial ? { moves: [], done: {}, all: false, count: 0, total: (RZ.TRIAL_ITEMS || []).length } : null;
+      this.trialState = this.trial ? { moves: [], done: {}, all: false, count: 0, guard: false, feedback: null, total: (RZ.TRIAL_ITEMS || []).length } : null;
       this.totalScore = totalScore || 0;
       this.carryHpRatio = carryHpRatio == null ? 1 : carryHpRatio;
 
@@ -10529,6 +10539,28 @@ window.RZ = window.RZ || {};
       if (trail.length > 6) trail.shift();
     }
 
+    toggleTrialGuard() {
+      const t = this.trialState;
+      if (!t) return false;
+      t.guard = !t.guard;
+      // 不打断浮空/硬直；安定的木桩即时切换状态。
+      const d = this.enemies.find(e => e.trialDummy);
+      if (d && d.onGround && ['idle','guard','run'].includes(d.state)) {
+        d.state = t.guard ? 'guard' : 'idle';
+        d.stateFrame = 0;
+        d.guardTimer = 0;
+        d.facing = this.player.x >= d.x ? 1 : -1;
+      }
+      t.feedback = null;
+      return t.guard;
+    }
+
+    trialWhiff(attacker, A) {
+      if (!this.trialState || attacker !== this.player || A.type !== 'attack' || A.trialContact || A.trialJudged) return;
+      A.trialJudged = true;
+      this.trialState.feedback = { result:'whiff', damage:0, at:this.time };
+    }
+
     trialHint(id, touch) {
       const light = touch ? '攻击' : 'J';
       const heavy = touch ? '重击' : RZ.Input.classic ? 'H' : 'K';
@@ -10553,7 +10585,8 @@ window.RZ = window.RZ || {};
       const e = RZ.makeEnemy('wisp');
       e.stats = Object.assign({}, e.stats, { hp: 99999, def: 1, atk: 0, weight: 1 });
       // 站在普攻与上挑可及范围内，避免首次练习原地挥空。
-      const f = new RZ.Fighter(e, false, this.player.x + 110, -1, this, { hpMul: 1 });
+      const f = new RZ.Fighter(e, false, this.player.x + 90, -1, this, { hpMul: 1 });
+      f.x = this.player.x + 21 * (this.player.scale + f.scale);
       f.maxHp = 99999;
       f.hp = 99999;
       f.trialDummy = true;
@@ -10596,6 +10629,10 @@ window.RZ = window.RZ || {};
       if (!target || !target.alive) return 'miss';
       const before = target.hp;
       const res = target.takeHit(A, attacker, this, forceHit);
+      if (this.trialState && attacker === this.player) {
+        if (A === attacker.currentAction) A.trialContact = true;
+        this.trialState.feedback = { result:res === 'miss' ? 'immune' : res, damage:res === 'miss' ? 0 : Math.max(0,target.lastDamage || 0), at:this.time };
+      }
       if (res === 'hit' || res === 'armor') {
         // 玩家可能同一帧被击倒并触发自动换人（target.hp 变成上场队友的体力），改用受击时记录的实际扣血
         if (target.isPlayer) this.stats.damageTaken += Math.max(0, target.lastDamage != null ? target.lastDamage : before - target.hp);
@@ -10731,7 +10768,7 @@ window.RZ = window.RZ || {};
           this.stateTimer = 0;
           for (let i = 0; i < this.enemies.length; i++) {
             const e = this.enemies[i];
-            e.invuln = Math.max(e.invuln, 16);
+            e.invuln = e.trialDummy ? 0 : Math.max(e.invuln, 16);
             e.y = RZ.GROUND_Y; e.vy = 0; e.onGround = true;
             e.state = 'idle'; e.stateFrame = 0;
             // 错开第一轮出手时机，避免多名敌人同一帧一起冲脸
@@ -10747,7 +10784,7 @@ window.RZ = window.RZ || {};
         this.player.qi = Math.min(100, this.player.qi + 0.35);
         for (let i = 0; i < this.enemies.length; i++) {
           const e = this.enemies[i];
-          if (e.trialDummy && e.hp < e.maxHp && e.state === 'idle') e.hp = e.maxHp;
+          if (e.trialDummy && e.hp < e.maxHp && ['idle','guard'].includes(e.state)) e.hp = e.maxHp;
         }
       }
       this.player.update(this);
@@ -11543,6 +11580,17 @@ window.RZ = window.RZ || {};
         const trial = this.trialState;
         const next = RZ.TRIAL_ITEMS.find(item=>!trial.done[item.id]);
         text('连段试炼',640,49,25,gold);
+        text(trial.guard ? '木桩 · 防御' : '木桩 · 站立',640,77,17,trial.guard?'#ffca74':'#b9c8d9');
+        const f = trial.feedback;
+        if (f && this.time - f.at < 110) {
+          const labels = {hit:'命中', armor:'命中 · 霸体', block:'格挡', parry:'完美防御', immune:'未生效 · 无敌', whiff:'挥空'};
+          const color = f.result === 'whiff'||f.result === 'immune'?'#b9c8d9':f.result==='block'||f.result==='parry'?'#ffca74':blue;
+          const label = (labels[f.result] || '命中') + (f.damage ? '  −'+f.damage : '');
+          ctx.font = 'bold 22px "Microsoft YaHei",sans-serif';
+          const w = ctx.measureText(label).width + 40;
+          rect(640-w/2,94,w,36,'rgba(4,10,23,.84)');
+          text(label,640,119,22,color);
+        }
         text('目标  '+trial.count+' / '+trial.total,1250,35,19,gold,'right');
         text(next ? next.name : '全部达成',1250,66,22,'#fff','right');
         text(this.trialHint(next && next.id,touch),1250,94,18,blue,'right');

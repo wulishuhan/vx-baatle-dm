@@ -256,6 +256,8 @@ kbd {
 }
 .pause-btns { display: flex; flex-direction: column; align-items: center; gap: 11px; }
 .pause-btns .btn { width: 280px; }
+#btn-trial-guard[hidden] { display:none }
+#btn-trial-guard { color:var(--gold); border-color:#ffdb7988 }
 
 /* ---------- 结算 ---------- */
 .result-panel { width: 770px; }

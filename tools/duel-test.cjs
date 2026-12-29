@@ -51,7 +51,10 @@ const {chromium}=require('playwright-core');
       function check(x,msg){if(!x)throw Error(msg)}
       let b=g.battle,a=b.player,c=b.enemies[0];
       const start=Object.keys(RZ.Anim._images).length;
-      check(start<=9,'unexpected action requests');
+      const ids=[a.char.id,c.char.id];
+      const authored=Object.entries(RZ.ANIM_META).filter(([k,v])=>v.authored&&ids.some(id=>k.startsWith(id+'_'))).length;
+      check(start<=9+authored,'unexpected action requests: '+start);
+      check(Object.keys(RZ.Anim._images).every(k=>ids.some(id=>k.startsWith(id+'_'))),'unselected fighter action requests');
       a.x=110;c.x=1370;a.y=320;b.camZoom=1.1;b.updateCamera();g.render();
       check((a.x-b.camX)*b.viewZoom>70 && (c.x-b.camX)*b.viewZoom<1210,'camera edges');
       check(612-(612-a.y+112*a.scale)*b.viewZoom>=112,'jump hidden under HUD');

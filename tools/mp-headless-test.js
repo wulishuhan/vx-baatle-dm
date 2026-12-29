@@ -475,7 +475,7 @@ function readyFight(b) {
   });
   ok(!syntaxBad, 'Web 端 js/*.js 全部语法正确' + (syntaxBad ? '（' + syntaxBad + '）' : ''));
   const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  ok(/js\/controls\.js\?v=41/.test(indexHtml) && !/\?v=36/.test(indexHtml), 'index.html 引入 controls.js 且缓存版本升级到 v=41');
+  ok(/js\/controls\.js\?v=42/.test(indexHtml) && !/\?v=36/.test(indexHtml), 'index.html 引入 controls.js 且缓存版本升级到 v=42');
   const webBattleSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'battle.js'), 'utf8');
   ok(!webBattleSrc.includes('A/D 移动  W 跳/受身') && webBattleSrc.includes(' 受身') && webBattleSrc.includes(' 推防'),
     '对战只给出受身和推防时机，不常驻整张按键表');
@@ -846,7 +846,7 @@ function freezeMobs(b, x0, gap) {
   const idxHtml2 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   ok(idxHtml2.indexOf('id="assist-row"') >= 0 && idxHtml2.indexOf('撞墙反弹') >= 0 && idxHtml2.indexOf('H</kbd> <b>援护</b>') >= 0,
     'Web 选人页含援护选择，帮助含方向技 / 撞墙 / 援护');
-  ok(/\?v=41/.test(idxHtml2) && !/\?v=36/.test(idxHtml2), 'index.html 资源缓存版本升到 v=41');
+  ok(/\?v=42/.test(idxHtml2) && !/\?v=36/.test(idxHtml2), 'index.html 资源缓存版本升到 v=42');
   const mpCtl = require(path.join(ROOT, 'utils', 'mp-controls.js')).create(RZ, {});
   ok(!!mpCtl.BTN.find(b => b.act === 'assist') && !!RZ.Input.MAP.assist && RZ.Input.MAP.assist.indexOf('KeyH') >= 0,
     '小程序：虚拟按键含「援护」键，输入映射含 H 键');
@@ -973,8 +973,8 @@ function freezeMobs(b, x0, gap) {
 
   // 11.6 两端文案与引擎产物
   const idxHtml3 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  ok(idxHtml3.indexOf('浮空追击') >= 0 && idxHtml3.indexOf('空中受身') >= 0 && idxHtml3.indexOf('参考连段') >= 0 && idxHtml3.indexOf('破招') >= 0 && /\?v=41/.test(idxHtml3) && !/\?v=36/.test(idxHtml3),
-    'Web 帮助含浮空追击 / 空中受身 / 参考连段 / 破招，资源版本升到 v=41');
+  ok(idxHtml3.indexOf('浮空追击') >= 0 && idxHtml3.indexOf('空中受身') >= 0 && idxHtml3.indexOf('参考连段') >= 0 && idxHtml3.indexOf('破招') >= 0 && /\?v=42/.test(idxHtml3) && !/\?v=36/.test(idxHtml3),
+    'Web 帮助含浮空追击 / 空中受身 / 参考连段 / 破招，资源版本升到 v=42');
   const wxml2 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.wxml'), 'utf8');
   ok(wxml2.indexOf('浮空追击') >= 0 && wxml2.indexOf('空中受身') >= 0 && wxml2.indexOf('弹地') >= 0, '小程序帮助含浮空追击 / 空中受身 / 弹地');
   const bundleSrc = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');
@@ -1310,6 +1310,32 @@ function freezeMobs(b, x0, gap) {
   RZ.Input.clear();
   for (let i = 0; i < 70; i++) { bt.update(); RZ.Input.endFrame(); }
   ok(bt.state === 'fight', '试炼开场横幅结束后进入战斗状态（state=' + bt.state + '）');
+  ok(d0.invuln === 0, '试炼开战时木桩无开场无敌，立即可命中');
+  const results=[];
+  for (const ch of RZ.ROSTER) {
+    RZ.Input.clear();
+    const probe = new RZ.Battle({onBattleEnd(){}},ch.id,0,RZ.DIFFICULTIES[1],1,0,null,true);
+    const step=()=>{probe.update();RZ.Input.endFrame();};
+    while(probe.state==='intro')step();
+    const p=probe.player,d=probe.enemies[0];
+    RZ.Input.virtual('light',true);step();RZ.Input.virtual('light',false);
+    for(let i=0;i<24;i++)step();
+    results.push(ch.id+':'+probe.trialState.feedback?.result);
+    if(probe.trialState.feedback?.result!=='hit') continue;
+    while(p.currentAction || d.state!=='idle' || p.atkCd)step();
+    probe.toggleTrialGuard();
+    p.x=d.x-21*(p.scale+d.scale);p.vx=0;d.vx=0;p.facing=1;
+    RZ.Input.virtual('light',true);step();RZ.Input.virtual('light',false);
+    for(let i=0;i<24;i++)step();
+    results.push(ch.id+':'+probe.trialState.feedback?.result);
+    for(let i=0;i<60 && (p.currentAction || p.atkCd);i++)step();
+    p.x=d.x-330;p.vx=0;
+    RZ.Input.virtual('light',true);step();RZ.Input.virtual('light',false);
+    for(let i=0;i<24;i++)step();
+    results.push(ch.id+':'+probe.trialState.feedback?.result);
+  }
+  ok(results.length===24 && results.every((r,i)=>r.endsWith(':'+['hit','block','whiff'][i%3])), '8角色真实模拟检测命中/格挡/挥空：'+results.join(','));
+  RZ.Input.clear();
   const hpT0 = pt2.hp, dxT0 = d0.x, pqi0 = pt2.qi;
   for (let i = 0; i < 40; i++) { bt.update(); RZ.Input.endFrame(); }
   ok(pt2.hp === hpT0 && Math.abs(d0.x - dxT0) < 1, '木桩不出手也不移动（玩家体力不变）');
@@ -1440,6 +1466,12 @@ function freezeMobs(b, x0, gap) {
   ok(trialRenderOK, '试炼场景渲染（木桩 + 目标面板 + HUD + 触屏换人键）不抛错');
   game.togglePause();
   ok(page.data.scene === 'pause' && page.data.pause.stage.indexOf('连段试炼') === 0, '试炼中暂停显示「' + page.data.pause.stage + '」');
+  ok(page.data.pause.trial===true && !page.data.pause.guard,'试炼暂停面板默认木桩站立');
+  game.tapTrialGuard();
+  ok(page.data.pause.guard && game.battle.trialState.guard,'暂停切换木桩防御并同步界面');
+  game.tapTrialGuard();
+  ok(!page.data.pause.guard && !game.battle.trialState.guard,'再次切换恢复木桩站立');
+
   game.togglePause();
   game.backToSelect();
   ok(page.data.scene === 'select' && game.trialMode === false && game.battle === null, '离开试炼回到选人页并清除试炼状态');
@@ -1889,8 +1921,8 @@ function freezeMobs(b, x0, gap) {
     const wxml6 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.wxml'), 'utf8');
     const wjs6 = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
     const mui6 = fs.readFileSync(path.join(ROOT, 'utils', 'mp-ui.js'), 'utf8');
-    ok(html6.indexOf('破招') >= 0 && html6.indexOf('二阶段') >= 0 && html6.indexOf('提前按下一招') >= 0 && /js\/controls\.js\?v=41/.test(html6) && !/\?v=36/.test(html6),
-      'Web 帮助文案补充破招 / 收招预输入 / Boss 二阶段（资源 v=41）');
+    ok(html6.indexOf('破招') >= 0 && html6.indexOf('二阶段') >= 0 && html6.indexOf('提前按下一招') >= 0 && /js\/controls\.js\?v=42/.test(html6) && !/\?v=36/.test(html6),
+      'Web 帮助文案补充破招 / 收招预输入 / Boss 二阶段（资源 v=42）');
     ok(wxml6.indexOf('破招') >= 0 && wxml6.indexOf('二阶段') >= 0 && wxml6.indexOf('提前按下一招') >= 0, '小程序帮助文案同步破招 / 收招预输入 / Boss 二阶段');
     ok(/counters/.test(wjs6) && /counters/.test(mui6), '两端结算文案读取破招次数（破招 n 次）');
     const bundle6 = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');

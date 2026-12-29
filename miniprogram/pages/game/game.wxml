@@ -155,6 +155,9 @@
             <view class="gbtn" bindtap="onQuitSelect" hover-class="pressed" hover-stay-time="100">
               <text class="gbtn-txt">返回选人</text>
             </view>
+            <view wx:if="{{pause.trial}}" class="gbtn" bindtap="onTrialGuard" hover-class="pressed">
+              <text class="gbtn-txt" style="color:#ffdb79">木桩：{{pause.guard ? '防御 · 切换' : '站立 · 切换'}}</text>
+            </view>
             <view class="feedback-options">
               <view bindtap="onQuality" hover-class="pressed">画质：{{low ? '流畅' : '自动'}}</view>
               <view bindtap="onVibration" hover-class="pressed">震动：{{vibration ? '开' : '关'}}</view>

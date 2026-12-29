@@ -223,6 +223,7 @@ function createGame(page, RZ) {
       patch.pause = G.battle.duel
         ? { duel: true, stage: RZ.STAGES[G.stageIdx].name + '  /  第 ' + match.round + ' 局  ·  ' + match.wins.join(' : ') }
         : UI.buildPause(RZ, G.stageIdx, G.diffIdx, G.trialMode, G.charIdx);
+      if (G.battle.trialState) { patch.pause.trial = true; patch.pause.guard = G.battle.trialState.guard; }
       patch.muted = RZ.Audio.isMuted();
     }
     G.emit(patch);
@@ -836,6 +837,13 @@ function createGame(page, RZ) {
   G.toggleVibration = function () {
     RZ.Perf.toggleVibration();
     G.emit({ vibration: RZ.Perf.vibration });
+  };
+  G.tapTrialGuard = function () {
+    if (G.scene !== 'pause' || !G.battle || !G.battle.trialState) return;
+    G.battle.toggleTrialGuard();
+    G.sfx('ui');
+    G.dirty = true;
+    G.emit({pause:Object.assign(UI.buildPause(RZ,G.stageIdx,G.diffIdx,G.trialMode,G.charIdx), {trial:true, guard:G.battle.trialState.guard})});
   };
   G.tapResume = function () { G.togglePause(); };
   G.tapRetryPause = function () { G.retryStage(); };

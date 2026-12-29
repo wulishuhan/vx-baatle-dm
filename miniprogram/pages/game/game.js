@@ -355,6 +355,7 @@ Page({
   },
   onGo() { if (this._game) this._game.tapGo(); },
   onTrial() { if (this._game) this._game.startTrial(); },
+  onTrialGuard() { if (this._game) this._game.tapTrialGuard(); },
   onResume() { if (this._game) this._game.tapResume(); },
   onRetryPause() { if (this._game) this._game.tapRetryPause(); },
   onQuitSelect() { if (this._game) this._game.tapQuit(); },

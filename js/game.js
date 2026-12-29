@@ -232,6 +232,12 @@ window.RZ = window.RZ || {};
       bind('btn-go', () => this.startRun());
       bind('btn-trial', () => this.startTrial());
       bind('btn-touch-layout', () => { if (this.paused) this.controls.edit(true); });
+      bind('btn-trial-guard', () => {
+        if (!this.paused || !this.battle?.trialState) return;
+        this.battle.toggleTrialGuard();
+        this.refreshTrialGuard();
+        RZ.Audio.play('ui');
+      });
       bind('btn-resume', () => this.togglePause());
       bind('btn-retry-pause', () => this.retryStage());
       bind('btn-quit-pause', () => this.backToSelect());
@@ -517,6 +523,13 @@ window.RZ = window.RZ || {};
       this.refreshSelect();
     }
 
+    refreshTrialGuard() {
+      const btn = $('btn-trial-guard'), trial = this.battle?.trialState;
+      if (!btn) return;
+      btn.hidden = !trial;
+      if (trial) btn.textContent = trial.guard ? '木桩：防御 · 切换' : '木桩：站立 · 切换';
+    }
+
     togglePause() {
       if (this.scene !== 'battle') return;
       if (this.controls && this.controls.editing) { this.controls.edit(false); return; }
@@ -534,6 +547,7 @@ window.RZ = window.RZ || {};
           ? `连段试炼 · 自由练习  /  ${RZ.ROSTER[this.charIdx].name}`
           : `STAGE ${st.id} · ${st.name}  /  ${RZ.DIFFICULTIES[this.diffIdx].name}`;
         this.refreshOptions();
+        this.refreshTrialGuard();
         this.show('pause');
         // 战斗画面保留在底层，暂停层半透明覆盖
         this.scene = 'battle';
