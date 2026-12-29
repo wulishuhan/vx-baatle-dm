@@ -587,7 +587,7 @@ function createGame(page, RZ) {
         maps: RZ.STAGES.map(s => ({ name: s.name, theme: s.theme, ledges:RZ.Battle.preview(s.theme) })),
         sides: this.picks.map((i, side) => {
           const c = RZ.ROSTER[i];
-          return { side, id: c.id, name: c.name, style: c.passive.style, skills: c.skills.map(s => s.name) };
+          return { side, id: c.id, name: c.name, style: c.passive.style, skills: c.skills.map(s => ({ id: s.id, name: s.name, iconPath: '/assets/skill_' + s.id + '.webp' })) };
         })
       } });
     },

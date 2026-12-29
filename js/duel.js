@@ -33,7 +33,7 @@
             <img src="assets/v3_portrait_${c.id}.webp" alt="${c.name}">
             <article><strong>${sides[i]}</strong><h2>${c.name}</h2>
             <p style="color:var(--side)">${c.passive.style}</p>
-            ${c.skills.map((sk,n) => `<div><b>${(g.touch && this.cpu ? ['↔技','↑技','↓技'] : i ? (this.cpu ? ['','',''] : ['↔5','6','−']) : RZ.Input.skillKeys())[n]}</b> ${sk.name}</div>`).join('')}
+            ${c.skills.map((sk,n) => `<div class="vs-skill"><img class="vs-skill-icon" src="assets/skill_${sk.id}.webp" alt="" aria-hidden="true"><b>${(g.touch && this.cpu ? ['↔技','↑技','↓技'] : i ? (this.cpu ? ['','',''] : ['↔5','6','−']) : RZ.Input.skillKeys())[n]}</b> ${sk.name}</div>`).join('')}
             </article>
             <footer>
               <button data-swap="${i}" data-dir="-1" aria-label="上一位">◀</button>

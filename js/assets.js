@@ -68,6 +68,13 @@ window.RZ = window.RZ || {};
     if (m) REV = '?v=' + m[1];
   } catch (e) {}
 
+  // Small, local skill icons; WeChat uses the same lazy loader as portraits.
+  for (const char of (RZ.ROSTER || [])) {
+    for (const skill of char.skills.concat([char.ult])) {
+      if (skill && skill.id) PATHS['skill_' + skill.id] = 'assets/skill_' + skill.id + '.webp';
+    }
+  }
+
   const images = {};
   let loaded = 0;
   const total = Object.keys(PATHS).length;

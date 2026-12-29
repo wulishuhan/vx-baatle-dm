@@ -348,7 +348,7 @@ window.RZ = window.RZ || {};
         card.innerHTML = `<canvas width="200" height="266"></canvas>
           <div class="card-shade"></div>
           <div class="card-key">0${i + 1}</div>
-          <div class="card-info"><div class="card-name">${c.name}</div><div class="card-role">${c.title} · ${c.element}</div></div>`;
+          <div class="card-info"><div class="card-name">${c.name}</div><div class="card-role">${c.element}</div></div>`;
         card.onclick = () => this.selectCard(i);
         card.onkeydown = e => {
           if (e.code !== 'Enter' && e.code !== 'Space' && e.key !== 'Enter' && e.key !== ' ') return;
@@ -446,7 +446,7 @@ window.RZ = window.RZ || {};
       const detail = $('detail');
       if (detail) detail.style.setProperty('--el', c.color);
       $('d-name').textContent = c.name;
-      $('d-en').textContent = c.element;
+      $('d-en').textContent = c.title + ' · ' + c.element;
       $('d-quote').textContent = c.tagline;
       $('d-tag').textContent = c.element + '   ·   上手难度 ' + '★'.repeat(c.difficulty) + '☆'.repeat(4 - c.difficulty) +
         '   ·   空中瞬步 ×' + (s.airDash || 0);
@@ -460,8 +460,8 @@ window.RZ = window.RZ || {};
       $('d-stats').innerHTML = statRows(s)
         .map(([label, pct, val]) => `<div class="stat-row"><span>${label}</span><div class="stat-bar"><i style="width:${pct}%"></i></div><em>${val}</em></div>`).join('');
       $('d-skills').innerHTML = c.skills.map((sk, i) =>
-        `<div class="skill-item"><span class="sk-key">${(this.touch ? ['↔技','↑技','↓技'] : RZ.Input.skillKeys())[i]}</span><b>${sk.name}</b><em>${sk.cost} 气 / ${(sk.cd / 60).toFixed(1)}s</em><span>${sk.desc}</span></div>`
-      ).concat(`<div class="skill-item ult"><span class="sk-key">${this.touch ? '奥义' : 'I'}</span><b>${c.ult.name}</b><em>100 气</em><span>${c.ult.desc}</span></div>`).join('');
+        `<div class="skill-item"><img class="skill-icon" src="assets/skill_${sk.id}.webp" alt="" aria-hidden="true"><span class="sk-key">${(this.touch ? ['↔技','↑技','↓技'] : RZ.Input.skillKeys())[i]}</span><b>${sk.name}</b><em>${sk.cost} 气 / ${(sk.cd / 60).toFixed(1)}s</em><span>${sk.desc}</span></div>`
+      ).concat(`<div class="skill-item ult"><img class="skill-icon" src="assets/skill_${c.ult.id}.webp" alt="" aria-hidden="true"><span class="sk-key">${this.touch ? '奥义' : 'I'}</span><b>${c.ult.name}</b><em>100 气</em><span>${c.ult.desc}</span></div>`).join('');
     }
 
     /* ---------------- 流程 ---------------- */

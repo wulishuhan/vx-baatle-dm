@@ -30,7 +30,7 @@
             <text style="font-size:3em">{{index ? 'CPU' : '1P'}}</text>
             <text style="font-size:5em;color:white">{{item.name}}</text>
             <text style="font-size:2.6em;color:#ffd45c">{{item.style}}</text>
-            <text wx:for="{{item.skills}}" wx:key="*this" style="font-size:3em">{{item}}</text>
+            <view wx:for="{{item.skills}}" wx:for-item="skill" wx:key="id" class="arena-skill"><image class="arena-skill-icon" src="{{skill.iconPath}}" mode="aspectFit"/><text>{{skill.name}}</text></view>
           </view>
           <view class="arena-switch" data-side="{{index}}" data-delta="-1" bindtap="onDuelPick" hover-class="pressed">◀</view>
           <view class="arena-switch next" data-side="{{index}}" data-delta="1" bindtap="onDuelPick" hover-class="pressed">▶</view>
@@ -60,7 +60,7 @@
           <image class="card-face" src="{{item.portrait}}" mode="aspectFill"
             data-key="roster[{{index}}].portrait" data-src="{{item.portrait}}" data-fb="{{item.portraitFallback}}" binderror="onPortraitError"></image>
           <view class="card-shade"></view>
-          <text class="card-name">{{item.name}}</text>
+          <text class="card-name">{{item.name}}</text><text class="card-role">{{item.element}}</text>
         </view>
       </view>
       <image class="detail-portrait" src="{{sel.portrait}}" mode="aspectFit"
@@ -80,8 +80,9 @@
           <view style="margin-top:1em;font-size:2.45em;color:#ffdb79">{{sel.diffDesc}}</view>
         </block>
         <block wx:else><view wx:for="{{sel.skills}}" wx:key="key" class="rz-move">
-          <text style="color:#79def6;width:3em">{{item.ult ? '奥义' : (index === 0 ? '↔技' : (index === 1 ? '↑技' : '↓技'))}}</text>
-          <text style="flex:1">{{item.name}}</text><text style="font-size:.86em;color:#b6c5da">{{item.meta}}</text>
+          <image class="rz-skill-icon" src="{{item.iconPath}}" mode="aspectFit"/>
+          <text class="rz-skill-key">{{item.ult ? '奥义' : (index === 0 ? '↔技' : (index === 1 ? '↑技' : '↓技'))}}</text>
+          <view class="rz-skill-detail"><view class="rz-skill-heading"><text class="rz-skill-name">{{item.name}}</text><text class="rz-skill-meta">{{item.meta}}</text></view><text class="rz-skill-desc">{{item.desc}}</text></view>
         </view></block>
       </view>
       <view class="rz-details" bindtap="onDetails">{{detailsOpen ? '返回招式 －' : '角色资料 ＋'}}</view>

@@ -1321,6 +1321,13 @@ window.RZ = window.RZ || {};
     chibi_abyss:     'assets/chibi_abyss.webp'
   };
 
+  // Small, local skill icons; WeChat uses the same lazy loader as portraits.
+  for (const char of (RZ.ROSTER || [])) {
+    for (const skill of char.skills.concat([char.ult])) {
+      if (skill && skill.id) PATHS['skill_' + skill.id] = 'assets/skill_' + skill.id + '.webp';
+    }
+  }
+
   const images = {};
 
 
@@ -7320,7 +7327,8 @@ window.RZ = window.RZ || {};
       const A = f.currentAction || {};
       const su = A.startup || 6, ac = A.active || 6, rec = A.recovery || 12;
       const total = Math.max(1, su + ac + rec);
-      const r = rangeOf(c, A.name || '');
+      const variant = st === 'skill' || st === 'ult' ? (A.skillId || A.name || '') : (A.name || '');
+      const r = rangeOf(c, variant);
       if (fr < su) {
         // 起手：缓入蓄势，最多推进 1.8 帧/游戏帧，避免多段区间跳帧
         const p = fr / Math.max(1, su);
@@ -7506,7 +7514,14 @@ window.RZ = window.RZ || {};
       const A = f.currentAction || {};
       const kind = A.kind || '';
       // 升龙 / 冲拳类技能借用重击帧（抬身、冲拳），其余用技能帧
-      if (kind === 'uppercut' || kind === 'charge_punch') return clip(id, 'heavy') || clip(id, 'skill') || clip(id, 'atk');
+      // Prefer authored, per-move clips when they exist, with existing art as a safe fallback.
+      const sid = typeof A.skillId === 'string' && A.skillId.startsWith(id + '_') ? A.skillId.slice(id.length + 1) : '';
+      const act = st === 'ult' ? 'ult' : /^[1-3]$/.test(sid) ? 'skill' + sid : sid;
+      if (act && (RZ.ANIM_META || {})[id + '_' + act]) {
+        const authored = clip(id, act); if (authored) return authored;
+      }
+      if (kind === 'uppercut') return clip(id, 'launcher') || clip(id, 'heavy') || clip(id, 'skill') || clip(id, 'atk');
+      if (kind === 'charge_punch' || kind === 'shield_charge') return clip(id, 'heavy') || clip(id, 'skill') || clip(id, 'atk');
       return clip(id, 'skill') || clip(id, 'atk');
     }
     return null;
@@ -11476,11 +11491,29 @@ window.RZ = window.RZ || {};
         if (match || !i) {
           bar(78,186,8,f.qi/100,gold);
           text(f.awakenT>0 ? '觉醒 '+Math.ceil(f.awakenT/60)+'s' : f.qi>=100 ? '奥义' : Math.floor(f.qi),x+dir*200,90,17,gold,align);
-          if (!touch && f.input) {
-            const keys = i ? ['↔5','6','−'] : RZ.Input.skillKeys ? RZ.Input.skillKeys() : ['Q','E','R'];
-            f.char.skills.forEach((sk,k)=>{
+          if (f.input) {
+            // The touch HUD used to hide all cooldown indicators. Every player can
+            // now see the matching icon, status, and input for three arts + ultimate.
+            const keys = touch ? ['↔','↑','↓','奥'] : i ? ['↔5','6','−','0'] : ['Q','E','R','I'];
+            const moves = f.char.skills.slice(0,3).concat([f.char.ult]);
+            moves.forEach((sk,k)=>{
+              if (!sk) return;
+              const ult = k === 3;
               const cd = Math.ceil((f.cds[sk.id] || 0)/60);
-              text(cd ? cd+'s' : keys[k],x+dir*(365+50*k),91,16,cd || f.qi<f.skillCost(sk) ? '#92a0b2' : color);
+              const ready = !cd && f.qi >= (ult ? 100 : f.skillCost(sk));
+              const cx = x+dir*(289+51*k), yy = 71, sz = 35;
+              const im = RZ.Assets && RZ.Assets.get('skill_' + sk.id);
+              rect(cx-sz/2-1,yy-1,sz+2,sz+2,ready ? (ult ? gold : color) : '#4a566b');
+              rect(cx-sz/2,yy,sz,sz,'#0b1424');
+              if (im) {
+                ctx.save(); ctx.globalAlpha *= ready ? 1 : .48;
+                ctx.drawImage(im,cx-sz/2,yy,sz,sz); ctx.restore();
+              } else text(sk.icon || (ult?'★':'✦'),cx,yy+24,20,ready?color:'#8393ac');
+              if (cd) {
+                rect(cx-sz/2,yy,sz,sz,'rgba(4,8,18,.62)');
+                text(cd+'s',cx,yy+24,15,'#fff');
+              }
+              text(keys[k],cx,119,13,ready?(ult?gold:color):'#a6b6cc');
             });
           }
         }

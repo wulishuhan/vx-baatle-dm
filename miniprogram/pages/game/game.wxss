@@ -122,7 +122,11 @@ canvas {
 .detail-portrait {position:absolute;left:48%;width:22%;top:18%;height:62%}
 .rz-info {position:absolute;left:71%;width:25%;top:20%}
 .detail-passive {font-size:2.55em;line-height:1.35;height:3em;margin-top:.7em;color:#bdcbe2}
-.rz-move {display:flex;align-items:center;font-size:2.75em;height:2.45em;border-bottom:1px solid #243044}
+.rz-move {display:flex;align-items:center;gap:.18em;font-size:2.55em;height:2.64em;border-bottom:1px solid #243044}
+.rz-skill-icon {width:1.65em;height:1.65em;flex:none}
+.rz-skill-key {width:2.5em;flex:none;color:#79def6}
+.rz-skill-name {flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rz-skill-meta {font-size:.82em;color:#b6c5da;flex:none;white-space:nowrap}
 .rz-details {position:absolute;left:71%;bottom:18%;font-size:2.9em;padding:.6em 1em .6em 0;color:#c3cee1}
 .rz-mask {position:absolute;top:0;bottom:0;left:0;right:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center}
 .assist-pick {background:#11192c;padding:4em;border-radius:1em;display:flex;flex-wrap:wrap;gap:2em;width:98em}
@@ -936,6 +940,8 @@ canvas {
 .arena-side.rival { color:#ff809f; background:linear-gradient(110deg,#722843,#1e142a); }
 .arena-art { width:45em; height:41em; }
 .arena-info { position:absolute; left:42em; top:4em; bottom:4em; display:flex; flex-direction:column; justify-content:space-around; }
+.arena-skill {display:flex;align-items:center;gap:.25em;font-size:3em;white-space:nowrap}
+.arena-skill-icon {width:1.3em;height:1.3em;flex:none}
 .arena-switch { position:absolute; left:0; top:0; height:100%; width:2.5em; display:flex; align-items:center; justify-content:center; background:#030a1d80; font-size:4.5em; }
 .arena-switch.next { left:auto; right:0; }
 .arena-map { position:relative; width:32em; height:15em; opacity:.6; border:.5em solid transparent; }
@@ -949,3 +955,21 @@ canvas {
 .terrain {position:absolute;left:12%;right:12%;top:4%;height:55%;border-bottom:1px solid #dbeaff88}
 .terrain view {position:absolute;height:.65em;background:white;box-shadow:0 1px 3px #000}
 .picked .terrain view {background:#ffdb79}
+
+/* Featured character / roster / move card */
+.roster {top:23%;left:25%;width:68em;gap:1.2em}
+.roster-card {width:15.4em;height:25em;border-radius:.7em;border:1px solid #34435b;box-sizing:border-box}
+.card-name {bottom:11%;font-size:2.6em;font-weight:bold}
+.card-role {position:absolute;left:0;bottom:2%;width:100%;text-align:center;font-size:1.9em;color:#bac9dd}
+.detail-portrait {left:3%;width:21%;top:18%;height:63%}
+.rz-info {left:68%;width:29%;top:18.6%;padding:1.2em;box-sizing:border-box;background:#111d30;border:1px solid #34435b;border-top:.45em solid #79def6;border-radius:.6em}
+.detail-passive {font-size:2.35em;line-height:1.25;height:2.7em;margin-top:.3em}
+.rz-move {height:3.1em;font-size:2.45em;gap:.2em;border-bottom:1px solid #33435b}
+.rz-skill-icon {width:1.9em;height:1.9em}
+.rz-skill-key {font-size:.85em;width:2.1em;color:#79def6}
+.rz-skill-detail {min-width:0;flex:1;display:flex;flex-direction:column}
+.rz-skill-heading {display:flex;align-items:center;gap:.2em}
+.rz-skill-name {font-weight:bold}
+.rz-skill-meta {font-size:.72em}
+.rz-skill-desc {font-size:.62em;color:#afbed5;line-height:1.1;max-height:2.2em;overflow:hidden}
+.rz-details {left:68%;bottom:17%;font-size:2.6em}

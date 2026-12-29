@@ -94,6 +94,7 @@ function buildSel(RZ, charIdx, diffIdx, assistIdx) {
     return {
       key: String(i + 1),
       icon: sk.icon || '✦',
+      iconPath: '/assets/skill_' + sk.id + '.webp',
       name: sk.name,
       meta: sk.cost + ' 气 / ' + fixed1(sk.cd / 60) + 's',
       desc: sk.desc,
@@ -103,6 +104,7 @@ function buildSel(RZ, charIdx, diffIdx, assistIdx) {
   skills.push({
     key: 'I',
     icon: (c.ult && c.ult.icon) || '★',
+    iconPath: '/assets/skill_' + c.ult.id + '.webp',
     name: c.ult.name,
     meta: '100 气',
     desc: c.ult.desc,

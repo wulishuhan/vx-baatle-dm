@@ -193,9 +193,12 @@ kbd {
 .detail-en { color:var(--el); margin-top:4px; font-size:19px }
 .detail-passive { margin:18px 0 12px; color:#ccd5e4; font-size:17px; line-height:1.5 }
 .detail-passive b,.passive-tag { display:none }
-.skill-item { height:49px; display:flex; align-items:center; border-bottom:1px solid #ffffff1c; font-size:19px; gap:12px }
+.skill-item { height:49px; display:flex; align-items:center; border-bottom:1px solid #ffffff1c; font-size:19px; gap:6px }
+.skill-icon { width:36px; height:36px; object-fit:contain; flex:none }
+.skill-item b { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.skill-item em { white-space:nowrap; flex-shrink:0 }
 .skill-item span:last-child { display:none }
-.sk-key { font-size:17px; width:52px; flex-shrink:0; color:var(--el); font-weight:bold }
+.sk-key { font-size:16px; width:40px; flex-shrink:0; color:var(--el); font-weight:bold }
 .skill-item.ult { color:var(--gold) }
 .skill-item em { margin-left:auto; font:16px var(--font); color:#b8c4d6 }
 #more-stats { order:9; text-align:left; font-size:17px }
@@ -354,11 +357,13 @@ kbd {
 .vs-lineup {margin:25px 0 21px;justify-content:space-between; position:relative}
 .vs-lineup section {position:relative;display:flex;width:544px;height:346px; background:linear-gradient(115deg,#142b49,#070b19);border-top:3px solid var(--side);overflow:hidden}
 .vs-lineup section:nth-child(2) {flex-direction:row-reverse;background:linear-gradient(245deg,#392038,#070b19)}
-.vs-lineup img {width:288px;height:300px;object-fit:cover;object-position:50% 23%;mask-image:linear-gradient(90deg,#000 68%,transparent)}
-.vs-lineup section:nth-child(2) img {mask-image:linear-gradient(-90deg,#000 68%,transparent)}
+.vs-lineup section > img {width:288px;height:300px;object-fit:cover;object-position:50% 23%;mask-image:linear-gradient(90deg,#000 68%,transparent)}
+.vs-lineup section:nth-child(2) > img {mask-image:linear-gradient(-90deg,#000 68%,transparent)}
 .vs-lineup article {padding:20px 22px;flex:1;line-height:1.9}
 .vs-lineup article p {color:#a2bede;font-size:14px;margin-bottom:12px}
-.vs-lineup article b {display:inline-block;width:48px;color:var(--side)}
+.vs-lineup article b {display:inline-block;width:36px;flex:none;color:var(--side)}
+.vs-skill {display:flex;align-items:center;gap:5px;white-space:nowrap;line-height:1.65}
+.vs-skill-icon {width:26px;height:26px;object-fit:contain;flex:none}
 .vs-lineup strong,.vs-lineup em {font:italic 900 38px var(--num);color:var(--side)}
 .vs-lineup em {position:absolute;left:50%;transform:translateX(-50%) skew(-8deg);color:var(--gold);font-size:52px;text-shadow:0 4px 16px #000}
 .vs-lineup footer {position:absolute;bottom:0;width:100%;background:#060e20;justify-content:space-between;color:var(--side);font-weight:bold}
@@ -415,3 +420,38 @@ kbd {
 .vs-terrain {position:absolute;inset:4% 12% 39%;pointer-events:none;border-bottom:2px solid #dbeaff88}
 .vs-terrain i {position:absolute;height:4px;background:#f3f8ff;border-radius:1px;box-shadow:0 1px 4px #000}
 .chosen .vs-terrain i {background:#ffdb79}
+
+/* RIFT ZERO — character select: featured hero / roster / move card */
+#screen-select { padding:0 38px; background:linear-gradient(90deg,#07111bfa,#101c30d9 45%,#080e1ff5) }
+.select-head { height:90px }
+.select-foot { height:98px }
+.head-num {display:inline-block;color:var(--gold);font:bold 20px var(--num);margin-right:10px}
+.select-body {display:grid;grid-template-columns:256px 472px minmax(0,1fr);gap:22px;align-items:center;min-height:0}
+.detail {display:contents}
+.detail-art {grid-column:1;grid-row:1;width:256px;align-self:center;position:relative;mask-image:none;background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--el),transparent 80%),transparent 68%);border:1px solid #33435b;box-shadow:inset 0 -30px 60px #02071388}
+.detail-art canvas {mask-image:linear-gradient(#000 85%,transparent)}
+.detail-art-tag {display:block;position:absolute;left:14px;top:14px;padding:5px 9px;background:#0a1528d9;border-left:3px solid var(--el);color:var(--el);font-size:15px;font-weight:800}
+.roster {grid-column:2;grid-row:1;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.char-card {height:178px;border:1px solid #304159;border-radius:5px}
+.char-card canvas {object-fit:cover}
+.card-key {display:block;position:absolute;top:7px;left:7px;color:#e2eaf9;background:#081224a8;padding:2px 5px;border-radius:3px;font:700 12px var(--num)}
+.card-info {bottom:8px;font-size:16px;line-height:1.3;text-shadow:0 2px 5px #000}
+.card-role {display:block;font-size:11px;color:#d1dbea;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
+.selected .char-card {outline:2px solid var(--gold);outline-offset:1px;box-shadow:0 0 16px #ffd45c38}
+.detail-info {grid-column:3;grid-row:1;padding:16px 15px 12px;border:1px solid #34435b;border-top:3px solid var(--el);border-radius:6px;background:linear-gradient(135deg,#17263b,#080f20);box-shadow:0 14px 32px #0005;align-self:center;min-width:0}
+.detail-name {font-size:27px;line-height:1.2}
+.detail-en {font-size:14px;margin-top:3px}
+.detail-passive {margin:9px 0 9px;font-size:13px;line-height:1.35;color:#c7d5e8}
+.detail-passive b {display:inline;color:var(--el);margin-right:6px}
+.skill-list {display:grid;gap:4px}
+.skill-item {height:60px;display:grid;align-items:center;grid-template-columns:40px 44px minmax(0,1fr) auto;grid-template-rows:24px 25px;gap:0 5px;padding:3px 5px;background:#091326;border:1px solid #263650;border-radius:4px;font-size:16px}
+.skill-icon {grid-column:1;grid-row:1/3;width:40px;height:40px}
+.skill-item .sk-key {grid-column:2;grid-row:1;width:auto;font-size:14px}
+.skill-item b {grid-column:3;grid-row:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skill-item em {grid-column:4;grid-row:1;font-size:12px;margin:0;white-space:nowrap}
+.skill-item span:last-child {display:block;grid-column:2/5;grid-row:2;font-size:12px;color:#b9c7da;white-space:normal;line-height:1.1;overflow:hidden;max-height:26px}
+.skill-item.ult {border-color:#856835;background:linear-gradient(110deg,#201b12,#101726)}
+#more-stats {font-size:14px;padding-top:6px}
+.detail-bio {font-size:14px;line-height:1.45}
+.touch-mode .select-body {gap:16px}
+.touch-mode .skill-item {height:60px}

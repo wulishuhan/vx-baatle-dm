@@ -178,7 +178,8 @@ window.RZ = window.RZ || {};
       const A = f.currentAction || {};
       const su = A.startup || 6, ac = A.active || 6, rec = A.recovery || 12;
       const total = Math.max(1, su + ac + rec);
-      const r = rangeOf(c, A.name || '');
+      const variant = st === 'skill' || st === 'ult' ? (A.skillId || A.name || '') : (A.name || '');
+      const r = rangeOf(c, variant);
       if (fr < su) {
         // 起手：缓入蓄势，最多推进 1.8 帧/游戏帧，避免多段区间跳帧
         const p = fr / Math.max(1, su);
@@ -364,7 +365,14 @@ window.RZ = window.RZ || {};
       const A = f.currentAction || {};
       const kind = A.kind || '';
       // 升龙 / 冲拳类技能借用重击帧（抬身、冲拳），其余用技能帧
-      if (kind === 'uppercut' || kind === 'charge_punch') return clip(id, 'heavy') || clip(id, 'skill') || clip(id, 'atk');
+      // Prefer authored, per-move clips when they exist, with existing art as a safe fallback.
+      const sid = typeof A.skillId === 'string' && A.skillId.startsWith(id + '_') ? A.skillId.slice(id.length + 1) : '';
+      const act = st === 'ult' ? 'ult' : /^[1-3]$/.test(sid) ? 'skill' + sid : sid;
+      if (act && (RZ.ANIM_META || {})[id + '_' + act]) {
+        const authored = clip(id, act); if (authored) return authored;
+      }
+      if (kind === 'uppercut') return clip(id, 'launcher') || clip(id, 'heavy') || clip(id, 'skill') || clip(id, 'atk');
+      if (kind === 'charge_punch' || kind === 'shield_charge') return clip(id, 'heavy') || clip(id, 'skill') || clip(id, 'atk');
       return clip(id, 'skill') || clip(id, 'atk');
     }
     return null;

@@ -43,17 +43,50 @@ def process_sheet(source, heroes, size=80):
     return assets
 
 
+def process_ultimate_pair(source, size=80):
+    """Crop the two centered replacement symbols; keep the unmodified source sheet."""
+    im = Image.open(source).convert('RGBA')
+    w, h = im.size
+    if min(w, h) < 512 or abs(w-h) > max(w, h)*0.08:
+        raise ValueError(f'{source}: expected a square replacement sheet')
+    out = {}
+    for col, hero in enumerate(('zero', 'abyss')):
+        # The approved art is centered in each half, within the middle half of the sheet.
+        tile = im.crop((round(col*w/2), round(h/4), round((col+1)*w/2), round(h*3/4)))
+        px = tile.load()
+        tw, th = tile.size
+        for y in range(th):
+            for x in range(tw):
+                r, g, b, a = px[x,y]
+                if a and r >= 145 and b >= 145 and g <= 110 and min(r,b)-g >= 85 and abs(r-b) <= 100:
+                    px[x,y] = (0,0,0,0)
+        bbox = tile.getchannel('A').getbbox()
+        if not bbox or min(bbox[0],bbox[1],tw-bbox[2],th-bbox[3]) < max(2,round(min(tw,th)*0.025)):
+            raise ValueError(f'{hero}: replacement art touches crop edge; inspect original')
+        art = tile.crop(bbox)
+        if min(art.size) < min(tw,th)*.4:
+            raise ValueError(f'{hero}: replacement too small')
+        art.thumbnail((round(size*.94),round(size*.94)),Image.Resampling.LANCZOS)
+        icon=Image.new('RGBA',(size,size))
+        icon.alpha_composite(art,((size-art.width)//2,(size-art.height)//2))
+        out[f'skill_{hero}_ult.webp'] = icon
+    return out
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--sheet-a', required=True, type=Path)
     p.add_argument('--sheet-b', required=True, type=Path)
     p.add_argument('--out', required=True, type=Path)
+    p.add_argument('--ult-pair', type=Path, help='Optional approved supplemental two-icon sheet')
     p.add_argument('--size', type=int, default=80, choices=(64,80,96,128))
     p.add_argument('--quality', type=int, default=82)
     a=p.parse_args()
     icons={}
     for source, heroes in zip((a.sheet_a,a.sheet_b), HEROES):
         icons.update(process_sheet(source,heroes,a.size))
+    if a.ult_pair:
+        icons.update(process_ultimate_pair(a.ult_pair,a.size))
     assert len(icons)==32
     a.out.mkdir(parents=True,exist_ok=True)
     if any((a.out/n).exists() for n in icons):
