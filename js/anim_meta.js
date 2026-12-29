@@ -1,6 +1,6 @@
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261229_action2";
+RZ.ANIM_REV = "20261230_action3";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "assets/anim/abyss_atk.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "assets/anim/abyss_down.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -56,6 +56,10 @@ RZ.ANIM_META = {
   "rengai_jump": {"src": "assets/anim/rengai_jump.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 5, "count": 39, "fps": 24.0, "ch": 0.6211, "ay": 0.9766, "beats": [[9, 11], [16, 22], [27, 30]]},
   "rengai_run": {"src": "assets/anim/rengai_run.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.8438, "ay": 0.957, "beats": [[2, 7], [8, 21], [22, 27]]},
   "rengai_skill": {"src": "assets/anim/rengai_skill.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[11, 13], [22, 24]]},
+  "rengai_skill1": {"src": "assets/anim/rengai_skill1.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rengai_skill2": {"src": "assets/anim/rengai_skill2.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rengai_skill3": {"src": "assets/anim/rengai_skill3.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rengai_ult": {"src": "assets/anim/rengai_ult.webp", "fw": 288, "fh": 288, "cols": 3, "rows": 3, "count": 9, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 7]], "authored": true, "activeTimeline": [[0, 2], [4, 1], [7, 3], [10, 1], [15, 4], [18, 1], [23, 5], [26, 1], [31, 3], [34, 1], [39, 4], [42, 1], [47, 5], [50, 1], [55, 3], [58, 6], [63, 7], [73, 8]]},
   "rengai_win": {"src": "assets/anim/rengai_win.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[1, 13], [16, 18]]},
   "rin_atk": {"src": "assets/anim/rin_atk.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.834, "ay": 0.957, "beats": [[14, 16], [17, 19]]},
   "rin_down": {"src": "assets/anim/rin_down.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 3, "count": 18, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[0, 10]]},

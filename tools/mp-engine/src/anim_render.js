@@ -186,6 +186,17 @@ window.RZ = window.RZ || {};
       const total = Math.max(1, su + ac + rec);
       const variant = st === 'skill' || st === 'ult' ? (A.skillId || A.name || '') : (A.name || '');
       const r = rangeOf(c, variant);
+      // 独立多段奥义按实际有效帧事件分配姿势，而不是把一次挥击拉长到整个奥义。
+      if (m.authored && Array.isArray(m.activeTimeline) && fr >= su) {
+        if (fr >= su+ac) return {fi:m.count-1,phase:'recovery'};
+        const elapsed = fr-su;
+        let fi=m.activeTimeline[0][1];
+        for (const key of m.activeTimeline) {
+          if (key[0]>elapsed) break;
+          fi=key[1];
+        }
+        return {fi:clamp(fi,0,m.count-1),phase:'active'};
+      }
       if (fr < su) {
         // 起手：缓入蓄势，最多推进 1.8 帧/游戏帧，避免多段区间跳帧
         const p = fr / Math.max(1, su);

@@ -1910,8 +1910,8 @@ window.RZ = window.RZ || {};
         if (f > 4 && f % 8 === 0 && this.ultStep < 8) {
           const last = this.ultStep === 7;
           fxCall('burst', [t.x, t.y - 60, col, 16, { speed: 5.5 }]);
-          fxCall('slash', [this.x + dir * 54, this.y - 66, '#ffd08a',
-            dir === 1 ? 0 : Math.PI, 52, 9]);
+          // 炎牙连拳使用拳风；保持与原有每八帧一次的命中节拍相同。
+          this.strikeTrail({name:'dashAttack',super:last,color:'#ffd08a'});
           sfx('impact');
           battle.applyHit(this, t, {
             type: 'ult', finisher: last,

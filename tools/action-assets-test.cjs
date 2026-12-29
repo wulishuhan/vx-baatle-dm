@@ -12,7 +12,7 @@ for(const name of ['config','anim_meta','anim_loop','anim_trim','anim_render']){
 const Web=win.RZ;
 const check=(RZ,dir,size)=>{
   const ready=new FakeImage();
-  for(const k of Object.keys(RZ.ANIM_META))if(k.startsWith('rin_'))RZ.Anim._images[k]=ready;
+  for(const k of Object.keys(RZ.ANIM_META))if(k.startsWith('rin_')||k.startsWith('rengai_'))RZ.Anim._images[k]=ready;
   const rin=RZ.ROSTER.find(x=>x.id==='rin');
   const action=(sk)=>({char:rin,state:sk.id.endsWith('_ult')?'ult':'skill',stateFrame:0,currentAction:{...sk,skillId:sk.id}});
   for(const [name,sk,count,cols] of [['skill1',rin.skills[0],6,2],['skill2',rin.skills[1],6,2],['skill3',rin.skills[2],6,2],['ult',rin.ult,8,3]]){
@@ -24,6 +24,24 @@ const check=(RZ,dir,size)=>{
     const seq=[];for(let i=0;i<sk.startup+sk.active+sk.recovery;i++){f.stateFrame=i;seq.push(RZ.Anim._frame(f,c,0).fi)}
     assert(seq.includes(2)&&seq.includes(3)&&seq.includes(count-1),'missing impact/follow-through '+key);
     assert(seq.every((v,i)=>v>=0&&v<count&&(!i||v>=seq[i-1])),'unstable frames '+key);
+    console.log('PASS',key,dir,Array.from(new Set(seq)).join(','));
+  }
+  const rengai=RZ.ROSTER.find(x=>x.id==='rengai');
+  for(const [name,sk,count,cols] of [['skill1',rengai.skills[0],6,2],['skill2',rengai.skills[1],6,2],['skill3',rengai.skills[2],6,2],['ult',rengai.ult,9,3]]){
+    const key='rengai_'+name,m=RZ.ANIM_META[key];
+    assert(m.authored && m.cols===cols && m.rows===3 && m.count===count && m.fw===size && m.fh===size,key);
+    assert(fs.existsSync(path.join(dir,m.src)),key+' missing asset');
+    const f={...action(sk),char:rengai},c=RZ.Anim._select(f);
+    assert.equal(c.key,key);
+    const seq=[];for(let i=0;i<sk.startup+sk.active+sk.recovery;i++){f.stateFrame=i;seq.push(RZ.Anim._frame(f,c,0).fi)}
+    assert.equal(new Set(seq).size,count,key+' missing pose');
+    assert(seq.every(v=>v>=0&&v<count),key+' out of bounds');
+    if(name==='ult'){
+      const strikes=[3,4,5,3,4,5,3,7];
+      assert.equal(seq[sk.startup+1],2,'grab posture');
+      assert.deepEqual(strikes.map((_,i)=>seq[sk.startup+8*(i+1)]),strikes,'punch cadence / finisher');
+      assert.equal(seq.at(-1),8,'recover');
+    }else assert(seq.every((v,i)=>!i||v>=seq[i-1]),key+' nonmonotonic');
     console.log('PASS',key,dir,Array.from(new Set(seq)).join(','));
   }
   const legacy={m:RZ.ANIM_META.rin_skill,key:'rin_skill'};

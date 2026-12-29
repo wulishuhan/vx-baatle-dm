@@ -1466,7 +1466,7 @@ RZ.CHIBI_META = {
 /* ==================== src/anim_meta.js ==================== */
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261229_action2";
+RZ.ANIM_REV = "20261230_action3";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "packs/p_abyss/anim/abyss_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "packs/p_abyss/anim/abyss_down.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -1522,6 +1522,10 @@ RZ.ANIM_META = {
   "rengai_jump": {"src": "packs/p_rengai/anim/rengai_jump.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 5, "count": 39, "fps": 24.0, "ch": 0.6211, "ay": 0.9766, "beats": [[9, 11], [16, 22], [27, 30]]},
   "rengai_run": {"src": "packs/p_rengai/anim/rengai_run.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.8438, "ay": 0.957, "beats": [[2, 7], [8, 21], [22, 27]]},
   "rengai_skill": {"src": "packs/p_rengai/anim/rengai_skill.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[11, 13], [22, 24]]},
+  "rengai_skill1": {"src": "packs/p_rengai/anim/rengai_skill1.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rengai_skill2": {"src": "packs/p_rengai/anim/rengai_skill2.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rengai_skill3": {"src": "packs/p_rengai/anim/rengai_skill3.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rengai_ult": {"src": "packs/p_rengai/anim/rengai_ult.webp", "fw": 176, "fh": 176, "cols": 3, "rows": 3, "count": 9, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 7]], "authored": true, "activeTimeline": [[0, 2], [4, 1], [7, 3], [10, 1], [15, 4], [18, 1], [23, 5], [26, 1], [31, 3], [34, 1], [39, 4], [42, 1], [47, 5], [50, 1], [55, 3], [58, 6], [63, 7], [73, 8]]},
   "rengai_win": {"src": "packs/p_rengai/anim/rengai_win.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[1, 13], [16, 18]]},
   "rin_atk": {"src": "packs/p_rin/anim/rin_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.834, "ay": 0.957, "beats": [[14, 16], [17, 19]]},
   "rin_down": {"src": "packs/p_rin/anim/rin_down.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 3, "count": 18, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[0, 10]]},
@@ -7339,6 +7343,17 @@ window.RZ = window.RZ || {};
       const total = Math.max(1, su + ac + rec);
       const variant = st === 'skill' || st === 'ult' ? (A.skillId || A.name || '') : (A.name || '');
       const r = rangeOf(c, variant);
+      // 独立多段奥义按实际有效帧事件分配姿势，而不是把一次挥击拉长到整个奥义。
+      if (m.authored && Array.isArray(m.activeTimeline) && fr >= su) {
+        if (fr >= su+ac) return {fi:m.count-1,phase:'recovery'};
+        const elapsed = fr-su;
+        let fi=m.activeTimeline[0][1];
+        for (const key of m.activeTimeline) {
+          if (key[0]>elapsed) break;
+          fi=key[1];
+        }
+        return {fi:clamp(fi,0,m.count-1),phase:'active'};
+      }
       if (fr < su) {
         // 起手：缓入蓄势，最多推进 1.8 帧/游戏帧，避免多段区间跳帧
         const p = fr / Math.max(1, su);
@@ -9511,8 +9526,8 @@ window.RZ = window.RZ || {};
         if (f > 4 && f % 8 === 0 && this.ultStep < 8) {
           const last = this.ultStep === 7;
           fxCall('burst', [t.x, t.y - 60, col, 16, { speed: 5.5 }]);
-          fxCall('slash', [this.x + dir * 54, this.y - 66, '#ffd08a',
-            dir === 1 ? 0 : Math.PI, 52, 9]);
+          // 炎牙连拳使用拳风；保持与原有每八帧一次的命中节拍相同。
+          this.strikeTrail({name:'dashAttack',super:last,color:'#ffd08a'});
           sfx('impact');
           battle.applyHit(this, t, {
             type: 'ult', finisher: last,
