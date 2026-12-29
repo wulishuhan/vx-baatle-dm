@@ -100,6 +100,24 @@ const {chromium}=require('playwright-core');
         check(foe.currentAction?.skillId===(index<0?foe.char.ranged:foe.char.skills[index]).id,'P2 shot '+dir);
         check(!g.battle.player.currentAction,'no P1 leakage');
       }
+      for (const classic of [true,false]) {
+        RZ.Input.setLayout(classic);
+        m.start();step(80);
+        const a=g.battle.player,d=g.battle.enemies[0];
+        a.qi=d.qi=100;
+        g.battle.hitstop=2;
+        for (const k of ['KeyQ','Digit6','KeyF','Digit5']) {key(k,true);key(k,false);}
+        step(3);
+        check(a.currentAction?.skillId===a.char.ranged.id && d.currentAction?.skillId===d.char.ranged.id,'simultaneous P1/P2 input');
+        m.start();step(80);
+        for (const k of ['KeyS','ArrowDown']) {key(k,true);key(k,false);}
+        step(1);
+        for (const k of ['KeyJ','Digit7']) {key(k,true);key(k,false);}
+        step(1);
+        for(const f of [g.battle.player,g.battle.enemies[0]])
+          check(f.currentAction?.name==='light1','released direction leaking into attack '+classic);
+      }
+      RZ.Input.setLayout(true);
       m.start();step(80);
       g.battle.hitstop=3;
       key('KeyA',true);key('KeyL',true);key('KeyL',false);key('KeyA',false);step(4);

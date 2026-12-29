@@ -284,3 +284,64 @@ for (const dir of [-1,1]) {
   }
 }
 console.log('PASS mirrored shots, melee reach, touch dash and corner spacing');
+
+// 同一逻辑帧和跨顿帧内的连点均以最后一个技能为准。
+for(const delay of [0,1]) for(const first of ['skill1','skill2','skill3','ranged'])
+  for(const last of ['skill1','skill2','skill3','ranged']) {
+    if(first===last) continue;
+    const {b,p,step}=duel(0,1);
+    p.qi=100;
+    b.hitstop=2;
+    I.virtual(first,true);
+    if(delay) step();
+    I.virtual(last,true);
+    assert(I.down(first) && !I.buffered(first,8));
+    I.virtual(first,false);I.virtual(last,false);
+    assert(I.released(last));
+    while(b.hitstop) step();
+    step();
+    const expected=last==='ranged'?p.char.ranged:p.char.skills[Number(last[5])-1];
+    assert.equal(p.currentAction?.skillId,expected.id,first+' -> '+last);
+    assert(!p.buffered(first,8));
+  }
+console.log('PASS rapid skill changes during hitstop');
+
+// 远端命中后的触屏连点，短按后即松手也应接上第一击。
+for(const i of [0,4,5,7]) for(const dir of [-1,1]) for(const gap of [115,510,580]) {
+  const {b,p,d,step}=duel(i,1);
+  p.x=b.stageW/2; d.x=p.x+dir*gap; p.qi=100;
+  const hits=[];
+  const apply=b.applyHit.bind(b);
+  b.applyHit=(a,t,A,...args)=>{
+    const result=apply(a,t,A,...args);
+    if(result==='hit') hits.push(A.name);
+    return result;
+  };
+  const key=i===5?'skill3':'skill1';
+  I.virtual(key,true);step();I.virtual(key,false);
+  for(let n=0;n<30&&!hits.length;n++)step();
+  assert.equal(hits.length,1,'rush reach '+[i,dir,gap]);
+  assert.equal(b.hitstop,6);
+  I.virtual('light',true,'');step();I.virtual('light',false);
+  for(let n=0;n<32&&hits.length<2;n++) {
+    step();
+    assert((d.x-p.x)*dir>0,'rush crossed the target');
+  }
+  assert.equal(hits[1],'light1','tap during hitstop '+[i,dir,gap]);
+}
+for(const dir of [-1,1]){
+  const {b,p,d,step}=duel(0,1);
+  p.x=b.stageW/2;d.x=p.x+dir*105;
+  p.startLight();
+  for(let n=0;n<12&&!b.hitstop;n++)step();
+  assert(p.currentAction.connected);
+  I.virtual('dash',true,dir===1?'left':'right');step();I.virtual('dash',false);
+  for(let n=0;n<8&&!p.dashTimer;n++)step();
+  assert(p.dashTimer>0 && p.vx*dir<0);
+  assert.equal(p.currentAction,null,'cancel must clear previous hitbox');
+  const start=p.x;
+  for(let n=0;n<16;n++)step();
+  assert.equal(p.dashTimer,0);
+  assert((start-p.x)*dir>210 && (start-p.x)*dir<260);
+}
+console.log('PASS mirrored dash cancel, rush reach and hitstop follow-ups');

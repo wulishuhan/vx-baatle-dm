@@ -28,9 +28,21 @@ for (let stage=0;stage<5;stage++) for(let i=0;i<8;i++) {
   a.y=l.y-4;a.onGround=false;a.vy=16;
   a.physics(b);
   assert.equal(a.y,l.y,'fast crossing');
+  a.state='run';a.stateFrame=180;
   a.x=l.end-1;a.vx=4;
   a.physics(b);
   assert(!a.onGround,'walk off');
+  assert.equal(a.state,'jump');
+  assert.equal(a.stateFrame,0);
+  const clip={m:RZ.ANIM_META[a.char.id+'_jump']};
+  const frame=()=>RZ.Anim._frame(a,clip,0).fi;
+  const air=frame();
+  assert(air>10 && air<26);
+  a.stateFrame=180;
+  assert.equal(frame(),air,'late render must use physics');
+  a.vx=0;
+  for(let n=0;n<50&&!a.onGround;n++) a.physics(b);
+  assert(a.onGround && frame()>air,'landing after walking off');
   a.x=(l.x+l.end)/2;a.y=l.y;a.vx=0;a.vy=0;a.onGround=true;
   d.x=a.x+15;d.trialDummy=false;
   d.controlAI(b);
@@ -85,3 +97,15 @@ for (let stage=0;stage<5;stage++) for(let i=0;i<8;i++) {
   }
 }
 console.log('PASS: 5 stages × 8 fighters, walk direction, descent, every AI route');
+
+{
+  const {a,ledge,step}=scene(0,0);
+  a.y=ledge.y;a.state='guard';a.guardTimer=7;
+  I.virtual('down',true);I.virtual('up',true,'down');
+  step();I.virtual('up',false);I.virtual('down',false);
+  for(let n=0;n<5;n++)step();
+  assert(a.onGround && a.y===ledge.y,'blockstun prevents early drop');
+  step();
+  assert(!a.onGround && a.y>ledge.y,'buffered drop on recovery');
+}
+console.log('PASS platform guard recovery');

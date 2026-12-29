@@ -1094,10 +1094,10 @@ window.RZ = window.RZ || {};
           ctx.translate(f.x, f.y);
           ctx.scale(1 - 0.16 * e, 1 + 0.12 * e);
           ctx.translate(-f.x, -f.y);
-          Art.drawFighter(ctx, f, t, { flash });
+          Art.drawFighter(ctx, f, this.time, { flash });
           ctx.restore();
         } else {
-          Art.drawFighter(ctx, f, t, { flash });
+          Art.drawFighter(ctx, f, this.time, { flash });
         }
       }
 

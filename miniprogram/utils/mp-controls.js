@@ -470,12 +470,14 @@ function create(RZ, hooks) {
       if (b.kind === 'main') {
         const tech = b.act === 'up' && (p.canAirTech() || (p.state === 'down' && p.stateFrame >= 6));
         const push = b.act === 'dash' && p.canPush();
-        const cue = tech || push;
+        const chase = b.act === 'up' && p.onGround && p.currentAction && p.currentAction.jumpCancel && p.currentAction.connected;
+        const follow = b.act === 'light' && p.currentAction && p.currentAction.rushDistance && p.currentAction.connected;
+        const cue = tech || push || chase || follow;
         drawButton(ctx, b, pad, { glow: cue, border: cue ? '#83ffec' : 'rgba(170,230,255,0.62)',
           fill: cue ? 'rgba(7,106,118,0.85)' : 'rgba(10,26,48,0.42)' });
         const attack = b.act === 'light' || b.act === 'heavy';
         const drop = b.act==='up' && p.onGround && p.y<RZ.GROUND_Y && st && st.v==='down';
-        const name = tech ? '受身' : push ? '推防' : drop ? '下台' : attack && st && st.v === 'aimUp' && p.onGround ? '上挑'
+        const name = tech ? '受身' : push ? '推防' : chase ? '追击' : attack && p.dashTimer > 0 ? '突袭' : drop ? '下台' : attack && st && st.v === 'aimUp' && p.onGround ? '上挑'
           : attack && st && st.v === 'down' ? (p.onGround ? '下扫' : '下劈') : b.label;
         label(ctx, name, x, y + 1, r * 0.44, pressed ? '#ffffff' : 'rgba(236,247,255,0.94)', '900');
       } else if (b.kind === 'skill') {

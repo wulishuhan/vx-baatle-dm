@@ -109,6 +109,13 @@ window.RZ = window.RZ || {};
   }
 
   /* -------- 计算当前应显示的帧号 -------- */
+  // 每套图集只取一次腾空，依次为离地、滞空、收腿结束、触地。
+  const jumpFrames = {
+    rin:[9,19,25,30], forge:[10,16,21,26], molten:[9,16,20,22],
+    abyss:[10,16,21,24], moon:[8,15,24,30], puppet:[16,22,26,30],
+    rengai:[21,24,26,29], shade:[21,24,25,29], wisp:[9,19,25,35],
+    yalan:[9,15,19,23], zero:[10,17,21,26]
+  };
   function frameIndex(f, c, t) {
     const m = c.m, id = f.char.id;
     const st = f.state;
@@ -127,11 +134,19 @@ window.RZ = window.RZ || {};
       return { fi, loop: true };
     }
     if (st === 'jump') {
-      // 按起跳速度估算滞空时间，让起跳/滞空/落地对齐
-      if (fr <= 1 || !f._animJumpTotal) {
-        f._animJumpTotal = clamp(2 * Math.abs(f.vy || 18) / (RZ.GRAVITY || 0.78), 22, 70);
+      const [start, apex, fall, land] = jumpFrames[id] || jumpFrames.rin;
+      const vy = f.vy || 0;
+      let fi;
+      if (vy < 0) {
+        fi = apex - (apex - start) * clamp(-vy / (f.jumpSpeed || 18), 0, 1);
+      } else {
+        // 走出台边、下穿、空招结束都从当前下落速度接续，最后几步才伸腿。
+        const gap = f.onGround ? 0 : (f.floorGap == null ? Infinity : f.floorGap);
+        const near = 1 - clamp(gap / (4 * vy + 6), 0, 1);
+        const drift = apex + (fall - apex) * clamp(vy / RZ.MAX_FALL, 0, 1);
+        fi = drift + (land - drift) * near;
       }
-      return { fi: Math.min(last, Math.floor(fr * m.count / f._animJumpTotal)) };
+      return { fi: Math.min(last, Math.round(fi)) };
     }
     if (st === 'hit' || st === 'stun') {
       // 受击：3 帧内快速后仰到受击峰值并定格，硬直期间由 poseOf 叠加颤抖
@@ -173,7 +188,9 @@ window.RZ = window.RZ || {};
       }
       if (fr < su + ac) {
         // 让挥击贯穿整个有效期，命中停顿由战斗时钟控制。
-        const p = ac === 1 ? 1 : (fr - su) / (ac - 1);
+        // 命中即推进到挥击重心，停顿结束后只向收势方向继续。
+        const progress = ac === 1 ? 1 : (fr - su) / (ac - 1);
+        const p = A.impactFrame != null && fr >= A.impactFrame ? Math.max(.48, progress) : progress;
         const e = p * (1.35 - .35 * p);
         return { fi: Math.round(r.bs + (r.be - r.bs) * e), phase: 'active', impact: fr <= su + 1 };
       }
@@ -211,8 +228,9 @@ window.RZ = window.RZ || {};
     } else if (st === 'jump') {
       const vy = f.vy || 0;
       rot = clamp(vy / 64, -0.20, 0.24);
-      sy = vy < 0 ? 1.045 : 1.0;
-      sx = vy < 0 ? 0.975 : 1.0;
+      const lift = clamp(-vy / 12, 0, 1);
+      sy = 1 + .045 * lift;
+      sx = 1 - .025 * lift;
     } else if (st === 'crouch') {
       sy = 0.80; sx = 1.08; oy = 4; rot = 0.02;
     } else if (st === 'guard') {
@@ -248,7 +266,18 @@ window.RZ = window.RZ || {};
       sy = 1 + sw * 0.035; sx = 1 - sw * 0.02;
       const kind = A.kind || '';
       const nm = A.name || '';
-      if (kind === 'uppercut' || nm === 'launcher') {
+      // 前两击换重心，终结击下压。收招时叠加量归零。
+      const drive = Math.max(0, sw);
+      const wind = Math.max(0, -sw);
+      if (nm === 'light1' || nm === 'airLight1') {
+        ox += 5 * drive; sy -= .035 * drive; rot += .04 * drive;
+      } else if (nm === 'light2' || nm === 'airLight2') {
+        oy -= 6 * drive; rot -= .16 * drive; sx += .04 * drive;
+      } else if (nm === 'light3' || nm === 'airLight3') {
+        rot += (nm === 'airLight3' ? .28 : .105) * drive - .22 * wind;
+        sy -= .1 * wind; sx += .075 * drive;
+        ox += 7 * drive; oy += (nm === 'airLight3' ? 8 : -4) * drive;
+      } else if (kind === 'uppercut' || nm === 'launcher') {
         // 上挑 / 升龙：重心上提、身体后仰
         rot -= Math.max(0, sw) * 0.20; oy -= Math.max(0, sw) * 8; sy += Math.max(0, sw) * 0.04;
       } else if (nm === 'sweep' || kind === 'shockwave') {
@@ -270,6 +299,16 @@ window.RZ = window.RZ || {};
         rot -= Math.max(0, sw) * 0.05; ox += Math.max(0, sw) * 3;
       } else if (kind === 'backstep_bomb') {
         rot -= Math.max(0, sw) * 0.30; ox -= Math.max(0, sw) * 14;
+      }
+      if (A.impactFrame != null && A.type === 'attack') {
+        const recoil = clamp(1 - (fr - A.impactFrame) / 4, 0, 1);
+        ox -= (A.super ? 6 : 3) * recoil;
+        sy -= .035 * recoil;
+        sx += .04 * recoil;
+      }
+      if (A.connected && A.contactFrame != null) {
+        const brake = clamp(1 - (fr - A.contactFrame) / 5, 0, 1);
+        rot -= .11 * brake; ox -= 6 * brake; sy -= .055 * brake;
       }
       if (st === 'ult') {
         const p = 1 + Math.sin(t * 0.42) * 0.018;
@@ -309,9 +348,15 @@ window.RZ = window.RZ || {};
     if (st === 'attack') {
       const A = f.currentAction || {};
       const nm = A.name || '';
+      // 部分角色的二、三段原本指向完全相同的帧区间，末击改用重击。
+      if (nm === 'light3') {
+        const trim = (RZ.ANIM_TRIM || {})[id + '_atk'];
+        if (trim && trim.light2 && trim.light3 && trim.light2[1] === trim.light3[1])
+          return clip(id, 'heavy') || clip(id, 'atk');
+      }
       if (nm === 'launcher') return clip(id, 'launcher') || clip(id, 'heavy') || clip(id, 'atk');
       // 重击系动作共用 heavy 图集；上挑 / 下扫 / 下劈 / 投技 / 冲刺攻击也走重击帧，再用姿态变换区分
-      if (nm === 'heavy' || nm === 'airHeavy' || nm === 'dashAttack' || nm === 'dive' ||
+      if (nm === 'heavy' || nm === 'airHeavy' || nm === 'airLight3' || nm === 'dashAttack' || nm === 'dive' ||
           nm === 'throw' || nm === 'sweep') return clip(id, 'heavy') || clip(id, 'atk');
       return clip(id, 'atk');
     }

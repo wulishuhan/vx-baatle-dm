@@ -359,6 +359,15 @@ window.RZ = window.RZ || {};
         if (target && Math.abs(target.x - this.x) > .5) this.facing = Math.sign(target.x - this.x);
       }
       const linked = !!(this.currentAction && this.currentAction.connected);
+      // 切招时收住瞬步惯性，避免攻击全程沿用冲刺速度。
+      if (this.dashTimer || action.rushDistance || (this.currentAction &&
+          (this.currentAction.rushDistance || this.currentAction.kind === 'backstep_bomb')))
+        this.vx = clamp(this.vx, -3, 3);
+      if (linked && this.currentAction.rushTarget && name === 'light1') {
+        const target = this.currentAction.rushTarget;
+        const gap = (target.x - this.x) * this.facing;
+        this.vx = this.facing * clamp((gap - 104) / (action.startup + 1) + target.vx * this.facing, 0, 8);
+      }
       this.state = type;
       this.stateFrame = 0;
       this.currentAction = Object.assign({}, action, {
@@ -485,6 +494,7 @@ window.RZ = window.RZ || {};
       if (!this.doJump(true)) return false;
       if (t && t.alive && !t.onGround && Math.abs(t.x - this.x) < 240) {
         this.vy = clamp(t.vy - 1.4, -20, -12);
+        this.jumpSpeed = -this.vy;
         this.vx = clamp(t.vx + (t.x - this.x - this.facing * 80) * .08, -7, 7);
         fxCall('afterimage', [this, this.char.color, 10]);
       }
@@ -507,6 +517,7 @@ window.RZ = window.RZ || {};
       this.preciseLanding = !chasing;
       const floorJump = this.battle.platforms && this.battle.platforms.length;
       this.vy = floorJump ? -(21.1 + (s.jump - 14.4) * .54) : -s.jump;
+      this.jumpSpeed = -this.vy;
       this.onGround = false;
       this.state = 'jump';
       this.stateFrame = 0;
@@ -565,12 +576,17 @@ window.RZ = window.RZ || {};
     }
 
     doDash(dir) {
-      const s = this.char.stats;
       const d = dir || this.facing;
       if (!this.onGround && this.airDashLeft <= 0) return false;
       if (this.onGround && this.dashCd > 0) return false;
       this.armor = 0;
-      this.vx = d * (this.onGround ? 13.5 : 12.5);
+      // 取消必须真正退出旧动作，否则仍会执行旧判定且瞬步计时不递减。
+      this.currentAction = null;
+      this.anchorX = null;
+      this.state = this.onGround ? 'run' : 'jump';
+      this.stateFrame = 0;
+      this.chainStep = 0;
+      this.vx = d * (this.onGround ? 21 : 17);
       if (!this.onGround) this.vy = Math.min(this.vy, -1.6);
       this.dashTimer = this.onGround ? 11 : 9;
       this.dashCd = this.onGround ? 26 : 12;
@@ -578,7 +594,7 @@ window.RZ = window.RZ || {};
       this.invuln = Math.max(this.invuln, this.onGround ? 6 : 5);
       sfx('dash');
       fxCall('afterimage', [this, this.char.color, 12]);
-      fxCall('dust', [this.x, RZ.GROUND_Y, 4]);
+      if (this.onGround) fxCall('dust', [this.x, this.y, 4]);
       return true;
     }
 
@@ -722,7 +738,7 @@ window.RZ = window.RZ || {};
     }
 
     /* ---------- 取消系统 ---------- */
-    tryCancel() {
+    tryCancel(closing = false) {
       const A = this.currentAction;
       if (!A || A.type === 'ult') return false;
       const f = this.stateFrame;
@@ -734,7 +750,7 @@ window.RZ = window.RZ || {};
         (A.name || '').indexOf('light') >= 0 && f >= A.startup + A.active + 2;
 
       if (this.input) {
-        const win = 8;
+        const win = A.rushDistance && hasHit ? 12 : 8;
         const held = this.input ? this.input.down : null;
         const lateCancel = A.type !== 'ult' && f >= Math.max(A.startup + A.active + 1, total - 7) && f < total;
         if ((hitCancel || lateCancel) && A.type !== 'ult') {
@@ -743,6 +759,7 @@ window.RZ = window.RZ || {};
           }
           if (this.trySkill(win)) return true;
         }
+        if (closing && !this.buffered('dash',6)) return false;
         if (hitCancel) {
           // 方向派生：命中确认后接 ↑+攻击 上挑 / ↓+攻击 下段扫
           const direction = this.attackDirection(win);
@@ -770,9 +787,8 @@ window.RZ = window.RZ || {};
           if (this.buffered('heavy', win)) {
             this.consume('heavy'); return this.startHeavy();
           }
-          if (this.buffered('dash', win) && this.dashCd <= 0) {
-            const dir = this.dashDirection('dash');
-            this.consume('dash'); return this.doDash(dir);
+          if (this.buffered('dash', win) && this.doDash(this.dashDirection('dash'))) {
+            this.consume('dash'); return true;
           }
         }
         if (hitCancel || whiffCancel) {
@@ -1037,15 +1053,6 @@ window.RZ = window.RZ || {};
       const s = this.char.stats;
       const dir = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
       this.moveDir = dir;
-      if (this.onGround && this.y < RZ.GROUND_Y && this.dashTimer <= 0 &&
-          this.buffered('up',6) && (this.touchDirs.up === undefined
-            ? I.down('down') || this.buffered('down',4)
-            : this.touchDirs.up === 'down')) {
-        this.consume('down'); this.consume('up');
-        this.dropThrough();
-        return;
-      }
-
       // 自动面向最近敌人（对标《死神vs火影》）：无论往哪走都面向对手；
       // 朝反方向移动 = 后撤步（不转身露背），跳过对手时会自动转身，攻击永远朝对手出。
       if (this.canTurn) {
@@ -1066,6 +1073,16 @@ window.RZ = window.RZ || {};
         this.vx *= 0.5;
         return;
       }
+      // 下穿沿用跳跃的缓冲期，不能绕过格挡硬直或抢走推防。
+      if (this.onGround && this.y < RZ.GROUND_Y && this.dashTimer <= 0 &&
+          this.buffered('up',win) && (this.touchDirs.up === undefined
+            ? I.down('down') || this.buffered('down',4)
+            : this.touchDirs.up === 'down')) {
+        this.consume('down'); this.consume('up');
+        this.dropThrough();
+        return;
+      }
+
       // 奥义
       if (this.qi >= 100 && this.buffered('ult', win)) {
         this.consume('ult'); this.startUlt(); return;
@@ -1528,7 +1545,7 @@ window.RZ = window.RZ || {};
         this.aiMove = dir;
         this.state = 'run';
         if (this.onGround && Math.random() < 0.06 && (p.y < this.y - 50 || dist > 280)) {
-          this.vy = -s.jump; this.onGround = false; this.state = 'jump';
+          this.vy = -s.jump; this.jumpSpeed = s.jump; this.onGround = false; this.state = 'jump';
           this.airChain = 0;
         }
       } else {
@@ -1545,7 +1562,10 @@ window.RZ = window.RZ || {};
       if (!A) { this.state = 'idle'; return; }
       const f = this.stateFrame;
 
-      if (this.tryCancel()) return;
+      // 远端命中后保留几步追身，贴近后再把缓存的普攻交给取消系统。
+      const closing = A.rushTarget && A.rushTarget.alive && f <= A.contactFrame + 9 &&
+        (A.rushTarget.x - this.x) * this.facing > 130;
+      if (this.tryCancel(closing)) return;
       if (f === A.startup) this.onActionStart(A, battle);
 
       // 普通攻击刀光
@@ -1563,10 +1583,24 @@ window.RZ = window.RZ || {};
         // 不能再跑通用 box 判定：旧版雷柱技能因此附带一次跨半屏的隐形即时伤害、且与落雷重复结算
         if (A.box && A.kind !== 'thunder_pillar' && A.kind !== 'backstep_bomb' && A.kind !== 'chain') {
           this.checkHit(A, battle);
+          if (this.currentAction !== A) return; // 被完美防御打断
         }
         this.onActionActive(A, battle);
       }
 
+      if (A.rushDistance && f > A.startup) {
+        const gap = A.rushTarget && A.rushTarget.alive
+          ? (A.rushTarget.x - this.x) * this.facing : 0;
+        if (A.contactFrame != null) {
+          this.vx = this.facing * (f < A.contactFrame + 9 ? clamp(gap - 100, 0, A.rushSpeed) : 0);
+        } else if (f >= A.startup + A.active) {
+          this.vx *= .38;
+        }
+        if (Math.abs(this.vx) > 15 && (f - A.startup) % 3 === 0)
+          fxCall('afterimage', [this, A.color || this.char.color, 7]);
+      }
+      if (A.kind === 'backstep_bomb' && this.input && f >= A.startup + A.active)
+        this.vx *= .45;
       if (f >= A.startup + A.active + A.recovery) {
         const wasUlt = A.type === 'ult';
         this.state = this.onGround ? 'idle' : 'jump';
@@ -1603,10 +1637,12 @@ window.RZ = window.RZ || {};
         return;
       }
       if (A.type === 'attack') {
+        if (A.linked && A.name === 'light1') this.vx = clamp(this.vx, -3, 3);
         if (this.onGround && this.moveDir === this.facing) this.vx = this.facing * 3.2;
       }
       if (kind === 'dash_slash' || kind === 'charge_punch' || kind === 'shield_charge') {
-        this.vx = this.facing * (A.dashSpeed || 13);
+        if (A.rushDistance) A.rushSpeed = A.rushDistance * (A.awakened ? 1.08 : 1) / A.active;
+        this.vx = this.facing * (A.rushSpeed || A.dashSpeed || 13);
         if (A.invuln) this.invuln = Math.max(this.invuln, A.invuln);
         sfx('dash');
         fxCall('slash', [this.x + this.facing * 40, this.y - 62, col,
@@ -1648,7 +1684,7 @@ window.RZ = window.RZ || {};
         if (linked) fxCall('impact', [this.x + this.facing * range * 0.5, this.y - 55, col, 2]);
         sfx('bind');
       } else if (kind === 'backstep_bomb') {
-        this.vx = -this.facing * 13;
+        this.vx = -this.facing * (this.input ? 42 : 13);
         this.anchorX = this.x;
         if (A.invuln) this.invuln = Math.max(this.invuln, A.invuln);
         fxCall('afterimage', [this, col, 16]);
@@ -1686,6 +1722,7 @@ window.RZ = window.RZ || {};
           this.ultStep++;
         }
       } else if (kind === 'backstep_bomb') {
+        if (this.input && (f === 2 || f === 5)) fxCall('afterimage', [this, col, 8]);
         if (f === 3) {
           const ex = this.anchorX;
           fxCall('ring', [ex, this.y - 55, col, 82, 0.8, 18]);
@@ -1756,7 +1793,11 @@ window.RZ = window.RZ || {};
         if (this.hitDone[target.uid]) return;
         if (overlap(box, bodyBox(target))) {
           this.hitDone[target.uid] = true;
-          battle.applyHit(this, target, A);
+          const result = battle.applyHit(this, target, A);
+          if (A.rushDistance && result !== 'miss' && A.contactFrame == null) {
+            A.contactFrame = this.stateFrame;
+            if (result === 'hit') A.rushTarget = target;
+          }
         }
       });
     }
@@ -2126,6 +2167,7 @@ window.RZ = window.RZ || {};
       credit.comboCount++;
       credit.comboTimer = 100;
       if (A === attacker.currentAction) {
+        if (!A.connected) A.impactFrame = attacker.stateFrame;
         A.connected = true;
         if (A.jumpCancel && !A.chaseTarget) A.chaseTarget = this;
       }
@@ -2213,6 +2255,7 @@ window.RZ = window.RZ || {};
       const hs = (A.finisher ? 13 : A.type === 'ult' ? 3 :
         repeat && (A.type === 'skill' || A.style || A.proj) && !A.launch && !A.spike ? 1 :
         A.jumpCancel ? 4 : A.spike || this.spikeFlag ? 6 :
+        A.rushDistance ? 6 : A.name === 'light3' || A.name === 'airLight3' ? 5 :
         A.type === 'skill' || A.style || A.proj ? (grade >= 3 ? 6 : 4) :
         grade >= 2 ? 4 : airLink ? 1 : 2) + (counterHit ? 2 : 0);
       battle.hitstop = Math.max(battle.hitstop, hs);
@@ -2286,6 +2329,7 @@ window.RZ = window.RZ || {};
       const floor = ledge && oldY <= ledge.y && this.vy >= 0 ? ledge.y : RZ.GROUND_Y;
       if (!this.onGround) this.vy = Math.min(RZ.MAX_FALL, this.vy + RZ.GRAVITY * (this.juggleGrav || 1));
 
+      this.floorGap = Math.max(0, floor - this.y);
       if (this.y >= floor) {
         const wasAir = !this.onGround;
         const hardFall = this.vy > 10;
@@ -2344,6 +2388,10 @@ window.RZ = window.RZ || {};
           }
         }
       } else {
+        if (this.onGround && this.canTurn && !this.currentAction) {
+          this.state = 'jump';
+          this.stateFrame = 0;
+        }
         this.onGround = false;
       }
 

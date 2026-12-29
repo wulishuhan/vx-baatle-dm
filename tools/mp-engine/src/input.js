@@ -39,6 +39,17 @@ window.RZ = window.RZ || {};
   let frame = 0;
 
   const touchDirections = {};
+  const skills = ['ranged', 'skill1', 'skill2', 'skill3'];
+  function registerPress(key) {
+    // 在事件到达时决定先后顺序，保留按住状态和另一位玩家的输入。
+    const prefix = key.startsWith('p2_') ? 'p2_' : '';
+    if (skills.includes(key.slice(prefix.length))) {
+      for (const skill of skills) Input.consume(prefix + skill);
+    }
+    Input.pending = true;
+    pressed[key] = true;
+    buffer[key] = frame;
+  }
   const Input = {
     touchDirection: a => touchDirections[a],
     pending: false,
@@ -54,9 +65,10 @@ window.RZ = window.RZ || {};
       if (on) {
         if (!this.down(action)) touchDirections[action] = direction;
         virtualOn[action] = true;
-        if (!down[action]) { Input.pending = true; pressed[action] = true; buffer[action] = frame; }
+        if (!down[action]) registerPress(action);
         down[action] = true;
       } else {
+        if (down[action]) released[action] = true;
         virtualOn[action] = false;
         down[action] = false;
       }

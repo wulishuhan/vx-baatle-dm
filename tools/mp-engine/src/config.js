@@ -61,7 +61,7 @@ window.RZ = window.RZ || {};
           desc: '瞬间突进并斩击，起手带短暂无敌',
           kind: 'dash_slash', startup: 6, active: 10, recovery: 16,
           dmg: 126, hitstun: 26, kbX: 9, kbY: -5, box: B(56, -70, 110, 68),
-          dashSpeed: 17, invuln: 10, sfx: 'slashHeavy', color: '#7ce9ff'
+          rushDistance: 380, dashSpeed: 17, invuln: 10, sfx: 'slashHeavy', color: '#7ce9ff'
         },
         {
           id: 'rin_2', name: '回霜刃', icon: '❄', cost: 25, cd: 130,
@@ -291,7 +291,7 @@ window.RZ = window.RZ || {};
           desc: '化作残影瞬移突进，起手短暂无敌',
           kind: 'dash_slash', startup: 5, active: 10, recovery: 14,
           dmg: 112, hitstun: 26, kbX: 9, kbY: -5, box: B(56, -70, 108, 66),
-          dashSpeed: 17, invuln: 9, sfx: 'slashHeavy', color: '#9f8cff'
+          rushDistance: 440, dashSpeed: 17, invuln: 9, sfx: 'slashHeavy', color: '#9f8cff'
         },
         {
           id: 'shade_2', name: '双影刃', icon: '✦', cost: 20, cd: 95,
@@ -363,7 +363,7 @@ window.RZ = window.RZ || {};
           desc: '熔核推进的霸体冲撞，撞飞路径上的敌人',
           kind: 'dash_slash', startup: 10, active: 10, recovery: 20,
           dmg: 122, hitstun: 28, kbX: 11, kbY: -6, box: B(66, -76, 118, 76),
-          dashSpeed: 15, armor: 12, sfx: 'impact', color: '#ff9a3c'
+          rushDistance: 310, dashSpeed: 15, armor: 12, sfx: 'impact', color: '#ff9a3c'
         }
       ],
       ult: {
@@ -462,7 +462,7 @@ window.RZ = window.RZ || {};
           desc: '切开空间的瞬步斩，起手短暂无敌',
           kind: 'dash_slash', startup: 7, active: 12, recovery: 16,
           dmg: 118, hitstun: 27, kbX: 9.5, kbY: -6, box: B(60, -74, 116, 74),
-          dashSpeed: 16, invuln: 7, sfx: 'slashHeavy', color: '#ff4d8d'
+          rushDistance: 408, dashSpeed: 16, invuln: 7, sfx: 'slashHeavy', color: '#ff4d8d'
         },
         {
           id: 'abyss_2', name: '渊星弹', icon: '☾', cost: 22, cd: 95,

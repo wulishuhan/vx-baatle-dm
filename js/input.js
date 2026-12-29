@@ -89,11 +89,12 @@ window.RZ = window.RZ || {};
           const action = a.slice(prefix.length);
           if (action === 'dash') {
             touchDirections[a] = held(prefix+'left') === held(prefix+'right') ? '' : held(prefix+'left') ? 'left' : 'right';
-          } else if (!prefix && classic && (action === 'light' || action === 'heavy' || action === 'up')) {
-            touchDirections[a] = held('down') ? 'down' : held('aimUp') ? 'aimUp' : '';
+          } else if (action === 'light' || action === 'heavy' || action === 'up') {
+            const high = prefix || !classic ? prefix+'up' : 'aimUp';
+            touchDirections[a] = held(prefix+'down') ? 'down' : action !== 'up' && held(high) ? 'aimUp' : '';
           }
         }
-        if (!was) { Input.pending = true; pressed[a] = true; buffer[a] = frame; }
+        if (!was) registerPress(a);
       }
     });
   });
@@ -115,6 +116,17 @@ window.RZ = window.RZ || {};
   });
 
   const touchDirections = {};
+  const skills = ['ranged', 'skill1', 'skill2', 'skill3'];
+  function registerPress(key) {
+    // 在事件到达时决定先后顺序，保留按住状态和另一位玩家的输入。
+    const prefix = key.startsWith('p2_') ? 'p2_' : '';
+    if (skills.includes(key.slice(prefix.length))) {
+      for (const skill of skills) Input.consume(prefix + skill);
+    }
+    Input.pending = true;
+    pressed[key] = true;
+    buffer[key] = frame;
+  }
   const Input = {
     touchDirection: a => touchDirections[a],
     pending: false,
@@ -131,7 +143,7 @@ window.RZ = window.RZ || {};
         if (!this.down(action)) touchDirections[action] = direction;
         const was = held(action);
         virtualOn[action] = true;
-        if (!was) { Input.pending = true; pressed[action] = true; buffer[action] = frame; }
+        if (!was) registerPress(action);
       } else {
         virtualOn[action] = false;
         if (!down[action]) released[action] = true;
