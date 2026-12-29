@@ -316,7 +316,8 @@ window.RZ = window.RZ || {};
         else { rot += Math.max(0, sw) * 0.50; oy += 6 * Math.max(0, sw); }
       } else if (nm === 'dashAttack' || kind === 'dash_slash' || kind === 'charge_punch' || kind === 'shield_charge') {
         // 突进类：大幅前倾并横向拉伸
-        rot += Math.max(0, sw) * 0.13; sx *= 1 + 0.055 * Math.max(0, sw); ox += Math.max(0, sw) * 5;
+        if (nm === 'dashAttack' && c?.m.authored) { rot *= .3; ox *= .5; oy = 0; sx = sy = 1; }
+        else { rot += Math.max(0, sw) * 0.13; sx *= 1 + 0.055 * Math.max(0, sw); ox += Math.max(0, sw) * 5; }
       } else if (nm === 'throw') {
         // 投技：探身抓取
         rot += Math.max(0, sw) * 0.08; ox += Math.max(0, sw) * 8;

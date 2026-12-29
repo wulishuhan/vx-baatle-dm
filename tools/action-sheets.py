@@ -17,6 +17,7 @@ def main():
     p.add_argument('--standing-frames',default='0,4,5',help='Indices of equivalent standing poses for one shared scale')
     p.add_argument('--body-height',type=int,default=240)
     p.add_argument('--airborne-frames',default='',help='Indices of airborne poses aligned to standing-equivalent body center; other frames retain feet anchor')
+    p.add_argument('--wide',action='store_true',help='Use 9:8 cells for wide body poses without shrinking anatomy')
     a=p.parse_args()
     if not a.name.replace('_','').isalnum(): raise ValueError('invalid name')
     im=np.array(Image.open(a.raw).convert('RGB'))
@@ -56,21 +57,22 @@ def main():
     scale=a.body_height / np.median(standing)
     air=set(map(int,a.airborne_frames.split(','))) if a.airborne_frames else set()
     if not air.issubset(range(len(frames))): raise ValueError('invalid airborne indices')
-    web=Image.new('RGBA',(288*cols,288*rows))
-    mp=Image.new('RGBA',(176*cols,176*rows))
-    preview=Image.new('RGB',(288*cols,288*rows),(22,35,52))
+    ww,mw=(324,198) if a.wide else (288,176)
+    web=Image.new('RGBA',(ww*cols,288*rows))
+    mp=Image.new('RGBA',(mw*cols,176*rows))
+    preview=Image.new('RGB',(ww*cols,288*rows),(22,35,52))
     report=[]
     for k,(crop,bbox,shape) in enumerate(frames):
         art=crop.resize((round(crop.width*scale),round(crop.height*scale)),Image.Resampling.LANCZOS)
-        x=round(144+(bbox[1].start-shape[1]/2)*scale)
+        x=round(ww/2+(bbox[1].start-shape[1]/2)*scale)
         # Match the standing body's center in midair, rather than dragging tucked legs to the grounded baseline.
         y=round(275-(a.body_height+art.height)/2) if k in air else 275-art.height
-        if min(x,y,288-x-art.width,288-y-art.height)<5:
+        if min(x,y,ww-x-art.width,288-y-art.height)<5:
             raise ValueError(f'frame {k} does not fit shared scale/anchor')
-        f=Image.new('RGBA',(288,288)); f.alpha_composite(art,(x,y))
-        web.alpha_composite(f,((k%cols)*288,(k//cols)*288))
-        mp.alpha_composite(f.resize((176,176),Image.Resampling.LANCZOS),((k%cols)*176,(k//cols)*176))
-        preview.paste(f,((k%cols)*288,(k//cols)*288),f)
+        f=Image.new('RGBA',(ww,288)); f.alpha_composite(art,(x,y))
+        web.alpha_composite(f,((k%cols)*ww,(k//cols)*288))
+        mp.alpha_composite(f.resize((mw,176),Image.Resampling.LANCZOS),((k%cols)*mw,(k//cols)*176))
+        preview.paste(f,((k%cols)*ww,(k//cols)*288),f)
         report.append(dict(frame=k,x=x,y=y,width=art.width,height=art.height,baseline=y+art.height,anchor="air-center" if k in air else "feet"))
     a.out.mkdir(parents=True,exist_ok=True)
     paths=[a.out/(a.name+'.webp'),a.out/(a.name+'_mp.webp'),a.out/'qc-preview.png',a.out/'qc.json']

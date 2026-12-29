@@ -107,7 +107,7 @@ try { packManifest = require(path.join(ROOT, 'utils', 'anim_packs.js')); } catch
 const metaSrc = fs.readFileSync(path.join(__dirname, 'mp-engine', 'src', 'anim_meta.js'), 'utf8');
 const metaPairs = [...metaSrc.matchAll(/"src":\s*"([^"]+)"/g)].map(x => x[1]);
 const srcMetaSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'anim_meta.js'), 'utf8');
-const srcMetaCount = (srcMetaSrc.match(/"src":\s*"assets\/anim\/[a-z0-9_]+\.webp"/g) || []).length;
+const srcMetaCount = (srcMetaSrc.match(/"src":\s*"assets\/anim\/[a-zA-Z0-9_]+\.webp"/g) || []).length;
 if (metaPairs.length < 54 || metaPairs.length !== srcMetaCount) {
   problems.push('anim_meta 条目数 = ' + metaPairs.length + '（js/anim_meta.js 为 ' + srcMetaCount + '，至少 54）');
 }

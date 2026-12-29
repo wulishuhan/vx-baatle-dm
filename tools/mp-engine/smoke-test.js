@@ -102,13 +102,14 @@ assert.deepStrictEqual(Object.keys(RZ.Anim._images), [], '模块加载时不应�
 const rinMetaKeys = Object.keys(RZ.ANIM_META).filter((k) => k.indexOf('rin_') === 0);
 RZ.Anim.preload(['rin']);
 let clipKeys = Object.keys(RZ.Anim._images);
-assert.deepStrictEqual(clipKeys, ['rin_idle'], '只预热待机');
+const warmRin = rinMetaKeys.filter(k=>k==='rin_idle'||RZ.ANIM_META[k].authored).sort();
+assert.deepStrictEqual(clipKeys.sort(), warmRin, '只预热待机和紧凑独立动作');
 for (const key of rinMetaKeys) RZ.Anim.clip('rin', key.slice(4));
 clipKeys = Object.keys(RZ.Anim._images);
 assert.deepStrictEqual(clipKeys.sort(), rinMetaKeys.sort(), '请求后可加载全部凛的图集');
 assert.ok(clipKeys.every((k) => k.indexOf('rin_') === 0), 'preload([rin]) 后只应有 rin_ 前缀图集');
 const packManifest = require(path.join(MP_ROOT, 'utils', 'anim_packs.js'));
-assert.ok(clipKeys.every((k) => /^\/packs\/[a-z0-9_]+\/anim\/[a-z0-9_]+\.webp$/.test(RZ.Anim._images[k].src)),
+assert.ok(clipKeys.every((k) => /^\/packs\/[a-z0-9_]+\/anim\/[a-zA-Z0-9_]+\.webp$/.test(RZ.Anim._images[k].src)),
   '图集 src 应为 /packs/<分包>/anim/xxx.webp 的包内绝对路径且不带查询串');
 assert.deepStrictEqual([...new Set(clipKeys.map((k) => RZ.Anim._images[k].src.split('/')[2]))].sort(),
   (packManifest.byChar.rin || []).slice().sort(),
@@ -131,10 +132,10 @@ assert.deepStrictEqual(Object.keys(RZ.Anim._images), [], 'clip() 不应在小程
 
 RZ.Anim.preload(['rin', 'zero']);
 const rzKeys = Object.keys(RZ.Anim._images);
-assert.deepStrictEqual(rzKeys.sort(), ['rin_idle','zero_idle']);
+assert.deepStrictEqual(rzKeys.sort(), [...warmRin,'zero_idle'].sort());
 RZ.Anim.clip('rin','run');
 RZ.Anim.preload(['rin']);
-assert.deepStrictEqual(Object.keys(RZ.Anim._images).sort(), ['rin_idle','rin_run'], '保留已使用的动作，释放离场角色');
+assert.deepStrictEqual(Object.keys(RZ.Anim._images).sort(), [...warmRin,'rin_run'].sort(), '保留已使用的动作，释放离场角色');
 
 // 静态资源加载（假 Image 不触发 onload，不等待回调）
 RZ.Assets.load(() => {});

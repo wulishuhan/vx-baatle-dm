@@ -108,28 +108,42 @@ def retire_dir(path, label):
     shutil.move(path, dst)
 
 
+def web_anim_meta():
+    txt = io.open(os.path.join(ROOT, 'js', 'anim_meta.js'), encoding='utf-8').read()
+    start = txt.index('RZ.ANIM_META = ') + len('RZ.ANIM_META = ')
+    meta = json.loads(txt[start:txt.rindex('}')+1])
+    assert len(meta) >= 54, ('anim_meta 源条目数异常', len(meta))
+    return txt, start, meta
+
+
+def atlas_size(m, target_height=None):
+    fh = target_height if target_height is not None else m['fh']
+    fw = round(m['fw'] * fh / m['fh'])
+    return fw*m['cols'], fh*m['rows']
+
+
 def compress_anim():
     """返回 [(name, size, bytes)]，同时写临时文件到 tools/_tmp_anim。"""
     tmp = os.path.join(ROOT, 'tools', '_tmp_anim')
     retire_dir(tmp, 'tmp_anim')
     os.makedirs(tmp)
     items = []
+    _, _, meta = web_anim_meta()
     for name in sorted(os.listdir(os.path.join(SRC, 'anim'))):
         if not name.endswith('.webp'):
             continue
         key = name[:-5]
         im = Image.open(os.path.join(SRC, 'anim', name)).convert('RGBA')
-        w, h = im.size
-        cols, rows = w // 288, h // 288
-        assert cols == 8 and rows * 288 == h, (name, im.size)
-        im = im.resize((cols * FW, rows * FW), Image.LANCZOS)
+        m = meta[key]
+        assert im.size == atlas_size(m), (name, im.size, atlas_size(m))
+        im = im.resize(atlas_size(m, FW), Image.LANCZOS)
         if np is not None:
             a = np.array(im)
             low = a[..., 3] < 16
             a[low] = 0
             im = Image.fromarray(a, 'RGBA')
         out = os.path.join(tmp, name)
-        size = save_webp(im, out, ANIM_Q, alpha_quality=ANIM_AQ)
+        size = save_webp(im, out, 84 if m.get('authored') else ANIM_Q, alpha_quality=75 if m.get('authored') else ANIM_AQ)
         items.append((key, name, size))
     return items, tmp
 
@@ -189,26 +203,18 @@ def pack_anims(items, tmp):
 
 
 def write_anim_meta(key_pack):
-    src = os.path.join(ROOT, 'js', 'anim_meta.js')
+    txt, start, meta = web_anim_meta()
     dst = os.path.join(ROOT, 'tools', 'mp-engine', 'src', 'anim_meta.js')
-    txt = io.open(src, encoding='utf-8').read()
-    # 1) fw/fh 288 -> FW
-    # 条目数按源 anim_meta.js 动态取值，H3 新增动作后无需改脚本
-    expect = len(re.findall(r'"src":\s*"assets/anim/[a-z0-9_]+\.webp"', txt))
-    assert expect >= 54, ('anim_meta 源条目数异常', expect)
-    new, n = re.subn(r'"fw":\s*288,\s*"fh":\s*288', '"fw": %d, "fh": %d' % (FW, FW), txt)
-    assert n == expect, ('anim_meta 条目数异常', n, expect)
-    # 2) src: assets/anim/x.webp -> packs/animN/anim/x.webp（N 取该图集实际所在分包）
-    def repl(m):
-        key = m.group(1)
+    for key, m in meta.items():
         pk = key_pack.get(key)
         assert pk, ('图集 key 未找到分包', key)
         rel = 'packs/%s/anim/%s.webp' % (pk, key)
         assert os.path.isfile(os.path.join(ROOT, 'miniprogram', rel)), ('分包内缺少图集文件', rel)
-        return '"src": "%s"' % rel
-    new, n2 = re.subn(r'"src":\s*"assets/anim/([a-z0-9_]+)\.webp"', repl, new)
-    assert n2 == expect, ('src 改写数量异常', n2, expect)
-    io.open(dst, 'w', encoding='utf-8', newline='\n').write(new)
+        m['src'] = rel
+        m['fw'] = round(m['fw'] * FW / m['fh'])
+        m['fh'] = FW
+    body = ',\n'.join('  '+json.dumps(k)+': '+json.dumps(v, ensure_ascii=False) for k,v in meta.items())
+    io.open(dst, 'w', encoding='utf-8', newline='\n').write(txt[:start]+'{\n'+body+'\n};\n')
 
 
 def write_chibi_meta():

@@ -1466,7 +1466,7 @@ RZ.CHIBI_META = {
 /* ==================== src/anim_meta.js ==================== */
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action5";
+RZ.ANIM_REV = "20261230_action6";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "packs/p_abyss/anim/abyss_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "packs/p_abyss/anim/abyss_down.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -1525,6 +1525,7 @@ RZ.ANIM_META = {
   "rengai_skill1": {"src": "packs/p_rengai/anim/rengai_skill1.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rengai_skill2": {"src": "packs/p_rengai/anim/rengai_skill2.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rengai_skill3": {"src": "packs/p_rengai/anim/rengai_skill3.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rengai_dashAttack": {"src": "packs/p_rengai/anim/rengai_dashAttack.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rengai_dive": {"src": "packs/p_rengai/anim/rengai_dive.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "diveLanding": true},
   "rengai_sweep": {"src": "packs/p_rengai/anim/rengai_sweep.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rengai_ult": {"src": "packs/p_rengai/anim/rengai_ult.webp", "fw": 176, "fh": 176, "cols": 3, "rows": 3, "count": 9, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 7]], "authored": true, "activeTimeline": [[0, 2], [4, 1], [7, 3], [10, 1], [15, 4], [18, 1], [23, 5], [26, 1], [31, 3], [34, 1], [39, 4], [42, 1], [47, 5], [50, 1], [55, 3], [58, 6], [63, 7], [73, 8]]},
@@ -1541,6 +1542,7 @@ RZ.ANIM_META = {
   "rin_skill1": {"src": "packs/p_rin/anim/rin_skill1.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_skill2": {"src": "packs/p_rin/anim/rin_skill2.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_skill3": {"src": "packs/p_rin/anim/rin_skill3.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rin_dashAttack": {"src": "packs/p_rin/anim/rin_dashAttack.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_dive": {"src": "packs/p_rin/anim/rin_dive.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "diveLanding": true},
   "rin_sweep": {"src": "packs/p_rin/anim/rin_sweep.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_ult": {"src": "packs/p_rin/anim/rin_ult.webp", "fw": 176, "fh": 176, "cols": 3, "rows": 3, "count": 8, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 6]], "authored": true},
@@ -7477,7 +7479,8 @@ window.RZ = window.RZ || {};
         else { rot += Math.max(0, sw) * 0.50; oy += 6 * Math.max(0, sw); }
       } else if (nm === 'dashAttack' || kind === 'dash_slash' || kind === 'charge_punch' || kind === 'shield_charge') {
         // 突进类：大幅前倾并横向拉伸
-        rot += Math.max(0, sw) * 0.13; sx *= 1 + 0.055 * Math.max(0, sw); ox += Math.max(0, sw) * 5;
+        if (nm === 'dashAttack' && c?.m.authored) { rot *= .3; ox *= .5; oy = 0; sx = sy = 1; }
+        else { rot += Math.max(0, sw) * 0.13; sx *= 1 + 0.055 * Math.max(0, sw); ox += Math.max(0, sw) * 5; }
       } else if (nm === 'throw') {
         // 投技：探身抓取
         rot += Math.max(0, sw) * 0.08; ox += Math.max(0, sw) * 8;

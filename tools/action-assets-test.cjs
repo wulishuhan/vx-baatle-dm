@@ -85,6 +85,19 @@ const check=(RZ,dir,size)=>{
     RZ.Anim._images[key]=img;
     console.log('PASS',key,dir,'air 0,1,2,3 / land 4,5');
   }
+  for(const char of [rin,rengai]){
+    const key=char.id+'_dashAttack',m=RZ.ANIM_META[key],A={...char.normals.dashAttack,name:'dashAttack'};
+    assert(m.authored && m.cols===2 && m.rows===3 && m.count===6 && m.fw===(char.id==='rin'?size*9/8:size) && m.fh===size,key);
+    assert(fs.existsSync(path.join(dir,m.src)),key+' missing asset');
+    const f={char,state:'attack',stateFrame:0,currentAction:A};
+    const c=RZ.Anim._select(f);assert.equal(c.key,key);
+    const seq=[];for(let i=0;i<A.startup+A.active+A.recovery;i++){f.stateFrame=i;seq.push(RZ.Anim._frame(f,c,0).fi)}
+    assert.deepEqual([...new Set(seq)],[0,1,2,3,4,5],key+' missing pose');
+    f.stateFrame=A.startup;assert.equal(RZ.Anim._pose(f,0,c).sx,1,'authored dash avoids extra stretch');
+    const img=RZ.Anim._images[key];RZ.Anim._images[key]={complete:false,naturalWidth:0};
+    assert.notEqual(RZ.Anim._select(f)?.key,key,'loading fallback');RZ.Anim._images[key]=img;
+    console.log('PASS',key,dir,seq.length,'game frames');
+  }
   const legacy={m:RZ.ANIM_META.rin_skill,key:'rin_skill'};
   const f1=action(rin.skills[0]);f1.stateFrame=6;
   const f2=action(rin.skills[1]);f2.stateFrame=9;
