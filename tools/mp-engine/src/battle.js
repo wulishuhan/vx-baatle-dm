@@ -1110,6 +1110,13 @@ window.RZ = window.RZ || {};
       const units = this.enemies.concat([this.player]).filter(f => f.alive || f.state === 'ko');
       if (this.assist && this.assist.alive) units.push(this.assist);
       units.sort((a, b) => (a.isPlayer ? 1 : 0) - (b.isPlayer ? 1 : 0) || a.y - b.y);
+      // All stage fills are behind every live fighter, even when bodies
+      // overlap. Drawing this inside an individual actor would light the
+      // opponent in front of it instead of the background.
+      if (RZ.drawDarkReadabilityLight) for (const f of units) {
+        if (f.state === 'ko' && f.y > RZ.GROUND_Y + 60) continue;
+        RZ.drawDarkReadabilityLight(ctx,f,112*(f.char.scale||1)*(f.renderScale||1),1,false);
+      }
       for (const f of units) {
         if (f.state === 'ko' && f.y > RZ.GROUND_Y + 60) continue;
         const flash = f.hitFlash > 0 && f.hitFlash % 2 === 0;

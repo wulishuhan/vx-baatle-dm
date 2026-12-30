@@ -7065,6 +7065,28 @@ window.RZ = window.RZ || {};
     ctx.restore();
   }
 
+  // Low-cost neutral stage fill behind particularly dark costumes.
+  // Separate silhouette from a dark map, without filters, duplicate body
+  // draws, pulsing aura or any change to the authored movement/physics.
+  function drawDarkReadabilityLight(ctx, f, drawH, alpha, ghost) {
+    const id=f.char?.id, theme=f.battle?.stage?.theme;
+    if (ghost || f.awakenT > 0 || !['abyss','shade'].includes(id) ||
+        !['street','bell','moon','apex'].includes(theme)) return false;
+    const x=f.x,y=f.y-drawH*.53,r=drawH*.64;
+    const tint=id==='abyss'?'#e1b9dc':'#bbcdf7';
+    ctx.save();
+    ctx.globalAlpha *= alpha==null ? 1 : alpha;
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,rgba(tint,.34));
+    g.addColorStop(.48,rgba(tint,.27));
+    g.addColorStop(1,rgba(tint,0));
+    ctx.fillStyle=g;
+    ctx.fillRect(x-r,y-r,r*2,r*2);
+    ctx.restore();
+    return true;
+  }
+  RZ.drawDarkReadabilityLight=drawDarkReadabilityLight;
+
   function drawChibi(ctx, f, img, t, opt) {
     if (!Number.isFinite(t)) t = 0;   // 防止 NaN 进入渐变 addColorStop 导致整帧抛错
     const c = f.char;
@@ -9425,6 +9447,16 @@ window.RZ = window.RZ || {};
         fxCall('slash',[x,y,col,angle,r,heavy ? 10 : 7]);
         if (name === 'light2' && weapon === 'twinblade')
           fxCall('slash',[x-dir*10,y+14,this.char.accent,angle+.25*dir,r*.7,5]);
+      } else if (weapon === 'void' && ['light1','light2','light3'].includes(name)) {
+        // Abyss's authored claw cels are down-cut, waist sweep and rising
+        // claw. One directional weapon trail only, not a generic ring or a
+        // second full-body slash. Projectiles/throws retain their own FX.
+        const trajectory = name==='light1' ? [.56,45,27] :
+          name==='light2' ? [.05,33,27] : [-.95,66,33];
+        const a = dir>0 ? trajectory[0] : Math.PI-trajectory[0];
+        const cy=this.y-trajectory[1]*s;
+        fxCall('slash',[x,cy,col,a,trajectory[2]*s,heavy?10:7]);
+        fxCall('burst',[x,cy,col,heavy?6:4,{type:'crystal',angle:a,spread:.8,speed:3,smoke:false}]);
       } else if (weapon === 'gauntlet') {
         // 重拳是短促直线风压，而非环身刀光（挥空也不生成命中爆炸）。
         fxCall('ring',[x,y,col,heavy?22:13,rise?.9:.55,heavy?10:7]);
@@ -11368,6 +11400,13 @@ window.RZ = window.RZ || {};
       const units = this.enemies.concat([this.player]).filter(f => f.alive || f.state === 'ko');
       if (this.assist && this.assist.alive) units.push(this.assist);
       units.sort((a, b) => (a.isPlayer ? 1 : 0) - (b.isPlayer ? 1 : 0) || a.y - b.y);
+      // All stage fills are behind every live fighter, even when bodies
+      // overlap. Drawing this inside an individual actor would light the
+      // opponent in front of it instead of the background.
+      if (RZ.drawDarkReadabilityLight) for (const f of units) {
+        if (f.state === 'ko' && f.y > RZ.GROUND_Y + 60) continue;
+        RZ.drawDarkReadabilityLight(ctx,f,112*(f.char.scale||1)*(f.renderScale||1),1,false);
+      }
       for (const f of units) {
         if (f.state === 'ko' && f.y > RZ.GROUND_Y + 60) continue;
         const flash = f.hitFlash > 0 && f.hitFlash % 2 === 0;

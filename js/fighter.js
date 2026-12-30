@@ -1652,6 +1652,16 @@ window.RZ = window.RZ || {};
         fxCall('slash',[x,y,col,angle,r,heavy ? 10 : 7]);
         if (name === 'light2' && weapon === 'twinblade')
           fxCall('slash',[x-dir*10,y+14,this.char.accent,angle+.25*dir,r*.7,5]);
+      } else if (weapon === 'void' && ['light1','light2','light3'].includes(name)) {
+        // Abyss's authored claw cels are down-cut, waist sweep and rising
+        // claw. One directional weapon trail only, not a generic ring or a
+        // second full-body slash. Projectiles/throws retain their own FX.
+        const trajectory = name==='light1' ? [.56,45,27] :
+          name==='light2' ? [.05,33,27] : [-.95,66,33];
+        const a = dir>0 ? trajectory[0] : Math.PI-trajectory[0];
+        const cy=this.y-trajectory[1]*s;
+        fxCall('slash',[x,cy,col,a,trajectory[2]*s,heavy?10:7]);
+        fxCall('burst',[x,cy,col,heavy?6:4,{type:'crystal',angle:a,spread:.8,speed:3,smoke:false}]);
       } else if (weapon === 'gauntlet') {
         // 重拳是短促直线风压，而非环身刀光（挥空也不生成命中爆炸）。
         fxCall('ring',[x,y,col,heavy?22:13,rise?.9:.55,heavy?10:7]);

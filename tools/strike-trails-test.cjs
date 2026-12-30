@@ -29,6 +29,31 @@ for(const [label,RZ] of [['Web',win.RZ],['MP',MP]]){
   for (const ch of RZ.ROSTER) if(ch.weapon!=='twinblade'&&ch.weapon!=='claw') {
     assert(!move(ch.id,{name:'heavy',super:true}).some(e=>e.name==='slash'),ch.id);
   }
+  // The three new void-claw normals have distinct physical trajectories.
+  const voids=['light1','light2','light3'].map((name,i)=>move('abyss',{name,launch:i===2}).filter(e=>e.name==='slash'));
+  assert(voids.every(r=>r.length===1),'each authored claw gets one trail');
+  const a=voids.map(v=>v[0].args);
+  assert(a[0][3]>a[1][3] && a[1][3]>a[2][3],'descending, horizontal, rising angles');
+  assert(a[1][1]>a[0][1] && a[2][1]<a[0][1],'low sweep and high launcher');
+  for(const [i,name] of ['light1','light2','light3'].entries()){
+    const l=move('abyss',{name,launch:i===2},-1).find(e=>e.name==='slash').args;
+    assert(Math.abs(l[3]+a[i][3]-Math.PI)<.001,'void claw mirrored correctly');
+    assert(l[0]<400 && a[i][0]>400);
+  }
+  // Bounded local background fill: no body or image draws, no glow during
+  // ghost/awakening, and no change to light characters/bright forge stage.
+  const glows=[],gradient={addColorStop:(...x)=>glows.push(x)};
+  const ctx={globalAlpha:1,save(){},restore(){},createRadialGradient(...x){glows.push(x);return gradient},fillRect(...x){glows.push(x)}};
+  const dark=(id,theme='street',awake=0)=>({char:{id},x:400,y:612,battle:{stage:{theme}},awakenT:awake});
+  for(const id of ['abyss','shade']){
+    glows.length=0;
+    assert(RZ.drawDarkReadabilityLight(ctx,dark(id),200,1,false));
+    assert.equal(glows.length,5,'one bounded radial fill');
+    assert.equal(RZ.drawDarkReadabilityLight(ctx,dark(id),200,1,true),false);
+    assert.equal(RZ.drawDarkReadabilityLight(ctx,dark(id,'forge'),200,1,false),false);
+    assert.equal(RZ.drawDarkReadabilityLight(ctx,dark(id,'street',1),200,1,false),false);
+  }
+  assert.equal(RZ.drawDarkReadabilityLight(ctx,dark('rin'),200,1,false),false);
   // Verify the separate body-local crescent overlay cannot silently add a
   // sword to fists, shields, magic users, projectiles or throws.
   for(const ch of RZ.ROSTER) {

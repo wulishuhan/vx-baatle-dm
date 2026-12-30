@@ -285,6 +285,28 @@ window.RZ = window.RZ || {};
     ctx.restore();
   }
 
+  // Low-cost neutral stage fill behind particularly dark costumes.
+  // Separate silhouette from a dark map, without filters, duplicate body
+  // draws, pulsing aura or any change to the authored movement/physics.
+  function drawDarkReadabilityLight(ctx, f, drawH, alpha, ghost) {
+    const id=f.char?.id, theme=f.battle?.stage?.theme;
+    if (ghost || f.awakenT > 0 || !['abyss','shade'].includes(id) ||
+        !['street','bell','moon','apex'].includes(theme)) return false;
+    const x=f.x,y=f.y-drawH*.53,r=drawH*.64;
+    const tint=id==='abyss'?'#e1b9dc':'#bbcdf7';
+    ctx.save();
+    ctx.globalAlpha *= alpha==null ? 1 : alpha;
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,rgba(tint,.34));
+    g.addColorStop(.48,rgba(tint,.27));
+    g.addColorStop(1,rgba(tint,0));
+    ctx.fillStyle=g;
+    ctx.fillRect(x-r,y-r,r*2,r*2);
+    ctx.restore();
+    return true;
+  }
+  RZ.drawDarkReadabilityLight=drawDarkReadabilityLight;
+
   function drawChibi(ctx, f, img, t, opt) {
     if (!Number.isFinite(t)) t = 0;   // 防止 NaN 进入渐变 addColorStop 导致整帧抛错
     const c = f.char;
