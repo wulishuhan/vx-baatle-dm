@@ -1,0 +1,380 @@
+{
+  "abyss_light1": {
+    "scale": 0.6521739130434783,
+    "frames": [
+      {
+        "frame": 0,
+        "source_cell": 0,
+        "source_image": "abyss-light1-imagegen-raw.png",
+        "x": 57,
+        "y": 35,
+        "width": 189,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 1,
+        "source_cell": 1,
+        "source_image": "abyss-light1-imagegen-raw.png",
+        "x": 58,
+        "y": 36,
+        "width": 182,
+        "height": 239,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 2,
+        "source_cell": 2,
+        "source_image": "abyss-light1-imagegen-raw.png",
+        "x": 67,
+        "y": 46,
+        "width": 180,
+        "height": 229,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 3,
+        "source_cell": 3,
+        "source_image": "abyss-light1-imagegen-raw.png",
+        "x": 56,
+        "y": 52,
+        "width": 200,
+        "height": 223,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 4,
+        "source_cell": 4,
+        "source_image": "abyss-light1-imagegen-raw.png",
+        "x": 44,
+        "y": 58,
+        "width": 247,
+        "height": 217,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 5,
+        "source_cell": 5,
+        "source_image": "abyss-light1-imagegen-raw.png",
+        "x": 53,
+        "y": 58,
+        "width": 222,
+        "height": 217,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 6,
+        "source_cell": 6,
+        "source_image": "abyss-light1-imagegen-raw.png",
+        "x": 52,
+        "y": 44,
+        "width": 203,
+        "height": 231,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 7,
+        "source_cell": 7,
+        "source_image": "abyss-light1-imagegen-raw.png",
+        "x": 48,
+        "y": 38,
+        "width": 192,
+        "height": 237,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 8,
+        "source_cell": 8,
+        "source_image": "abyss-light1-imagegen-raw.png",
+        "x": 58,
+        "y": 35,
+        "width": 187,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      }
+    ],
+    "requires_visual_review": true,
+    "processing": {
+      "chroma": "default-magenta",
+      "standing_frames": [
+        0,
+        8
+      ],
+      "body_height": 240,
+      "wide": true,
+      "trim_ground_line": true
+    }
+  },
+  "abyss_light2": {
+    "scale": 0.6602475928473177,
+    "frames": [
+      {
+        "frame": 0,
+        "source_cell": 0,
+        "source_image": "abyss-light2-imagegen-raw.png",
+        "x": 63,
+        "y": 35,
+        "width": 196,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 1,
+        "source_cell": 1,
+        "source_image": "abyss-light2-imagegen-raw.png",
+        "x": 51,
+        "y": 49,
+        "width": 193,
+        "height": 226,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 2,
+        "source_cell": 2,
+        "source_image": "abyss-light2-imagegen-raw.png",
+        "x": 48,
+        "y": 69,
+        "width": 193,
+        "height": 206,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 3,
+        "source_cell": 3,
+        "source_image": "abyss-light2-imagegen-raw.png",
+        "x": 50,
+        "y": 56,
+        "width": 205,
+        "height": 219,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 4,
+        "source_cell": 4,
+        "source_image": "abyss-light2-imagegen-raw.png",
+        "x": 50,
+        "y": 68,
+        "width": 240,
+        "height": 207,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 5,
+        "source_cell": 5,
+        "source_image": "abyss-light2-imagegen-raw.png",
+        "x": 47,
+        "y": 70,
+        "width": 242,
+        "height": 205,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 6,
+        "source_cell": 6,
+        "source_image": "abyss-light2-imagegen-raw.png",
+        "x": 56,
+        "y": 58,
+        "width": 192,
+        "height": 217,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 7,
+        "source_cell": 7,
+        "source_image": "abyss-light2-imagegen-raw.png",
+        "x": 62,
+        "y": 43,
+        "width": 191,
+        "height": 232,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 8,
+        "source_cell": 8,
+        "source_image": "abyss-light2-imagegen-raw.png",
+        "x": 63,
+        "y": 35,
+        "width": 196,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      }
+    ],
+    "requires_visual_review": true,
+    "processing": {
+      "chroma": "default-magenta",
+      "standing_frames": [
+        0,
+        8
+      ],
+      "body_height": 240,
+      "wide": true,
+      "trim_ground_line": true
+    }
+  },
+  "abyss_light3": {
+    "scale": 0.8067226890756303,
+    "frames": [
+      {
+        "frame": 0,
+        "source_cell": 0,
+        "source_image": "abyss-light3-imagegen-raw.png",
+        "x": 62,
+        "y": 35,
+        "width": 202,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 1,
+        "source_cell": 1,
+        "source_image": "abyss-light3-imagegen-raw.png",
+        "x": 59,
+        "y": 52,
+        "width": 196,
+        "height": 223,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 2,
+        "source_cell": 2,
+        "source_image": "abyss-light3-imagegen-raw.png",
+        "x": 56,
+        "y": 73,
+        "width": 190,
+        "height": 202,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 3,
+        "source_cell": 3,
+        "source_image": "abyss-light3-imagegen-raw.png",
+        "x": 56,
+        "y": 91,
+        "width": 193,
+        "height": 184,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 4,
+        "source_cell": 4,
+        "source_image": "abyss-light3-imagegen-raw.png",
+        "x": 57,
+        "y": 62,
+        "width": 195,
+        "height": 213,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 5,
+        "source_cell": 5,
+        "source_image": "abyss-light3-imagegen-raw.png",
+        "x": 56,
+        "y": 34,
+        "width": 202,
+        "height": 241,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 6,
+        "source_cell": 6,
+        "source_image": "abyss-light3-imagegen-raw.png",
+        "x": 47,
+        "y": 27,
+        "width": 231,
+        "height": 248,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 7,
+        "source_cell": 7,
+        "source_image": "abyss-light3-imagegen-raw.png",
+        "x": 51,
+        "y": 21,
+        "width": 217,
+        "height": 254,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 8,
+        "source_cell": 8,
+        "source_image": "abyss-light3-imagegen-raw.png",
+        "x": 56,
+        "y": 27,
+        "width": 209,
+        "height": 248,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 9,
+        "source_cell": 9,
+        "source_image": "abyss-light3-imagegen-raw.png",
+        "x": 56,
+        "y": 34,
+        "width": 185,
+        "height": 241,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 10,
+        "source_cell": 10,
+        "source_image": "abyss-light3-imagegen-raw.png",
+        "x": 54,
+        "y": 33,
+        "width": 207,
+        "height": 242,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 11,
+        "source_cell": 11,
+        "source_image": "abyss-light3-imagegen-raw.png",
+        "x": 58,
+        "y": 35,
+        "width": 205,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      }
+    ],
+    "requires_visual_review": true,
+    "processing": {
+      "chroma": "default-magenta",
+      "standing_frames": [
+        0,
+        11
+      ],
+      "body_height": 240,
+      "wide": true,
+      "trim_ground_line": false
+    }
+  }
+}

@@ -134,7 +134,7 @@ assert.deepStrictEqual(Object.keys(RZ.Anim._images), [], 'clip() 不应在小程
 imageRequests.length=0;
 RZ.Anim.preload(['rin', 'zero', 'shade', 'forge', 'moon', 'abyss']);
 const rzKeys = Object.keys(RZ.Anim._images);
-const requestedKeys = [...warmRin,'zero_idle','zero_atk','zero_heavy','zero_skill1','zero_skill2','zero_skill3','zero_ult','shade_idle','shade_atk','shade_heavy','shade_skill1','shade_skill2','shade_skill3','shade_ult','forge_idle','forge_skill1','forge_skill2','forge_skill3','forge_ult','forge_light1','forge_light2','forge_light3','forge_heavy','moon_idle','moon_skill1','moon_skill2','moon_skill3','moon_ult','moon_light1','moon_light2','moon_light3','abyss_idle','abyss_skill1','abyss_skill2','abyss_skill3','abyss_ult'].sort();
+const requestedKeys = [...warmRin,'zero_idle','zero_atk','zero_heavy','zero_skill1','zero_skill2','zero_skill3','zero_ult','shade_idle','shade_atk','shade_heavy','shade_skill1','shade_skill2','shade_skill3','shade_ult','forge_idle','forge_skill1','forge_skill2','forge_skill3','forge_ult','forge_light1','forge_light2','forge_light3','forge_heavy','moon_idle','moon_skill1','moon_skill2','moon_skill3','moon_ult','moon_light1','moon_light2','moon_light3','abyss_idle','abyss_skill1','abyss_skill2','abyss_skill3','abyss_ult','abyss_light1','abyss_light2','abyss_light3'].sort();
 assert.deepStrictEqual(imageRequests.map(src=>path.basename(src,'.webp')).sort(),requestedKeys,'所有预热请求都发出');
 assert(rzKeys.every(k=>requestedKeys.includes(k)), '缓存只保留预期角色动作');
 const decoded=rzKeys.reduce((a,k)=>{const m=RZ.ANIM_META[k];return a+m.fw*m.fh*m.cols*m.rows*4},0);

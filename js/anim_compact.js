@@ -659,6 +659,27 @@ RZ.ANIM_COMPACT = {
     "ch": 0.8359,
     "ay": 0.957
   },
+  "abyss_light1": {
+    "src": "miniprogram/packs/p_abyss/anim/abyss_light1.webp",
+    "fw": 198,
+    "fh": 176,
+    "ch": 0.83333,
+    "ay": 0.95486
+  },
+  "abyss_light2": {
+    "src": "miniprogram/packs/p_abyss/anim/abyss_light2.webp",
+    "fw": 198,
+    "fh": 176,
+    "ch": 0.83333,
+    "ay": 0.95486
+  },
+  "abyss_light3": {
+    "src": "miniprogram/packs/p_abyss/anim/abyss_light3.webp",
+    "fw": 198,
+    "fh": 176,
+    "ch": 0.83333,
+    "ay": 0.95486
+  },
   "abyss_skill1": {
     "src": "miniprogram/packs/p_abyss/anim/abyss_skill1.webp",
     "fw": 198,
