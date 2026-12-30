@@ -51,7 +51,7 @@ window.RZ = window.RZ || {};
     for (const id of allowed) {
       clip(id, 'idle');
       for (const act of curatedSources(id)) clip(id,act);
-      for (const act of ['skill1','skill2','skill3','ult','ranged','sweep','dashAttack','dive','airHeavy','light1','light2','light3']) {
+      for (const act of ['skill1','skill2','skill3','ult','ranged','sweep','dashAttack','dive','airHeavy','light1','light2','light3','heavy']) {
         const m = meta[id + '_' + act];
         if (m && m.authored) clip(id, act);
       }
@@ -279,14 +279,14 @@ window.RZ = window.RZ || {};
         const progress = ac === 1 ? 1 : (fr - su) / (ac - 1);
         // Continuously sampled motion already includes acceleration and
         // deceleration. Preserve its ordered cels during actual hitstop too.
-        const p = !m.sourceMotion && A.impactFrame != null && fr >= A.impactFrame ? Math.max(.48, progress) : progress;
-        const e = m.sourceMotion ? p : p * (1.35 - .35 * p);
+        const p = !(m.sourceMotion || m.linearTiming) && A.impactFrame != null && fr >= A.impactFrame ? Math.max(.48, progress) : progress;
+        const e = (m.sourceMotion || m.linearTiming) ? p : p * (1.35 - .35 * p);
         return { fi: Math.round(r.bs + (r.be - r.bs) * e), phase: 'active', impact: fr <= su + 1 };
       }
       if (fr < total) {
         // 收招：缓出跟随，限制推进速率，杜绝把整张图集跳着放成频闪
         const p = (fr - su - ac + (m.authored ? 1 : 0)) / Math.max(1, rec);
-        const e = m.sourceMotion ? p : 1 - (1 - p) * (1 - p);
+        const e = (m.sourceMotion || m.linearTiming) ? p : 1 - (1 - p) * (1 - p);
         const span = Math.min(Math.max(0, r.e - r.be), Math.ceil(rec * 1.6));
         return { fi: Math.round(r.be + span * e), phase: 'recovery' };
       }
@@ -459,6 +459,14 @@ window.RZ = window.RZ || {};
       if ((RZ.ANIM_META || {})[id + '_' + nm]?.authored) {
         const dedicated = clip(id, nm); if (dedicated) return dedicated;
       }
+      // Forge fights with gauntlets. Old atk/heavy sprites visibly materialized a hammer.
+      // Use the new fist trajectories for related derivatives; missing assets fall back
+      // to the static gauntlet renderer, never to the contradictory weapon atlas.
+      if (id === 'forge') {
+        const alias = {launcher:'light3',dashAttack:'light2',airLight1:'light1',airLight2:'light2',
+          airLight3:'light3',airLight:'light1',airHeavy:'heavy',dive:'heavy',sweep:'heavy'};
+        return alias[nm] ? clip(id,alias[nm]) : null;
+      }
       const curated = curatedNormal(f);
       if (curated) {
         const source = clip(id,curated.atlas);
@@ -486,6 +494,7 @@ window.RZ = window.RZ || {};
       if (act && (RZ.ANIM_META || {})[id + '_' + act]) {
         const authored = clip(id, act); if (authored) return authored;
       }
+      if (id === 'forge') return null;
       if (kind === 'uppercut') return clip(id, 'launcher') || clip(id, 'heavy') || clip(id, 'skill') || clip(id, 'atk');
       if (kind === 'charge_punch' || kind === 'shield_charge') return clip(id, 'heavy') || clip(id, 'skill') || clip(id, 'atk');
       return clip(id, 'skill') || clip(id, 'atk');

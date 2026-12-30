@@ -1,0 +1,323 @@
+{
+  "light1": {
+    "scale": 0.7361963190184049,
+    "frames": [
+      {
+        "frame": 0,
+        "source_cell": 0,
+        "source_image": "forge-light1-imagegen-raw.png",
+        "x": 73,
+        "y": 35,
+        "width": 184,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 1,
+        "source_cell": 1,
+        "source_image": "forge-light1-imagegen-raw.png",
+        "x": 76,
+        "y": 45,
+        "width": 182,
+        "height": 230,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 2,
+        "source_cell": 2,
+        "source_image": "forge-light1-imagegen-raw.png",
+        "x": 71,
+        "y": 48,
+        "width": 194,
+        "height": 227,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 3,
+        "source_cell": 3,
+        "source_image": "forge-light1-imagegen-raw.png",
+        "x": 63,
+        "y": 49,
+        "width": 227,
+        "height": 226,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 4,
+        "source_cell": 4,
+        "source_image": "forge-light1-imagegen-raw.png",
+        "x": 63,
+        "y": 45,
+        "width": 224,
+        "height": 230,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 5,
+        "source_cell": 5,
+        "source_image": "forge-light1-imagegen-raw.png",
+        "x": 66,
+        "y": 43,
+        "width": 208,
+        "height": 232,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 6,
+        "source_cell": 6,
+        "source_image": "forge-light1-imagegen-raw.png",
+        "x": 71,
+        "y": 42,
+        "width": 182,
+        "height": 233,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 7,
+        "source_cell": 7,
+        "source_image": "forge-light1-imagegen-raw.png",
+        "x": 73,
+        "y": 36,
+        "width": 176,
+        "height": 239,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 8,
+        "source_cell": 8,
+        "source_image": "forge-light1-imagegen-raw.png",
+        "x": 73,
+        "y": 34,
+        "width": 175,
+        "height": 241,
+        "baseline": 275,
+        "anchor": "feet"
+      }
+    ],
+    "requires_visual_review": true
+  },
+  "light2": {
+    "scale": 1.1267605633802817,
+    "frames": [
+      {
+        "frame": 0,
+        "source_cell": 6,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 92,
+        "y": 35,
+        "width": 169,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 1,
+        "source_cell": 7,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 70,
+        "y": 53,
+        "width": 192,
+        "height": 222,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 2,
+        "source_cell": 8,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 56,
+        "y": 41,
+        "width": 196,
+        "height": 234,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 3,
+        "source_cell": 9,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 44,
+        "y": 44,
+        "width": 252,
+        "height": 231,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 4,
+        "source_cell": 10,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 54,
+        "y": 42,
+        "width": 197,
+        "height": 233,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 5,
+        "source_cell": 11,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 64,
+        "y": 35,
+        "width": 169,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      }
+    ],
+    "requires_visual_review": true
+  },
+  "light3": {
+    "scale": 1.1267605633802817,
+    "frames": [
+      {
+        "frame": 0,
+        "source_cell": 12,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 92,
+        "y": 35,
+        "width": 169,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 1,
+        "source_cell": 13,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 71,
+        "y": 68,
+        "width": 189,
+        "height": 207,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 2,
+        "source_cell": 14,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 72,
+        "y": 40,
+        "width": 183,
+        "height": 235,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 3,
+        "source_cell": 15,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 79,
+        "y": 19,
+        "width": 178,
+        "height": 256,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 4,
+        "source_cell": 16,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 64,
+        "y": 40,
+        "width": 186,
+        "height": 235,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 5,
+        "source_cell": 17,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 64,
+        "y": 35,
+        "width": 169,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      }
+    ],
+    "requires_visual_review": true
+  },
+  "heavy": {
+    "scale": 1.1267605633802817,
+    "frames": [
+      {
+        "frame": 0,
+        "source_cell": 18,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 92,
+        "y": 35,
+        "width": 169,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 1,
+        "source_cell": 19,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 88,
+        "y": 28,
+        "width": 174,
+        "height": 247,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 2,
+        "source_cell": 20,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 63,
+        "y": 54,
+        "width": 206,
+        "height": 221,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 3,
+        "source_cell": 21,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 54,
+        "y": 85,
+        "width": 207,
+        "height": 190,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 4,
+        "source_cell": 22,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 62,
+        "y": 58,
+        "width": 196,
+        "height": 217,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 5,
+        "source_cell": 23,
+        "source_image": "forge-fist-sequence-imagegen-raw.png",
+        "x": 64,
+        "y": 35,
+        "width": 169,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      }
+    ],
+    "requires_visual_review": true
+  }
+}

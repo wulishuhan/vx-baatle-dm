@@ -475,7 +475,7 @@ function readyFight(b) {
   });
   ok(!syntaxBad, 'Web 端 js/*.js 全部语法正确' + (syntaxBad ? '（' + syntaxBad + '）' : ''));
   const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  ok(/js\/controls\.js\?v=62/.test(indexHtml) && !/\?v=36/.test(indexHtml), 'index.html 引入 controls.js 且缓存版本升级到 v=62');
+  ok(/js\/controls\.js\?v=63/.test(indexHtml) && !/\?v=36/.test(indexHtml), 'index.html 引入 controls.js 且缓存版本升级到 v=63');
   const webBattleSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'battle.js'), 'utf8');
   ok(!webBattleSrc.includes('A/D 移动  W 跳/受身') && webBattleSrc.includes(' 受身') && webBattleSrc.includes(' 推防'),
     '对战只给出受身和推防时机，不常驻整张按键表');
@@ -846,7 +846,7 @@ function freezeMobs(b, x0, gap) {
   const idxHtml2 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   ok(idxHtml2.indexOf('id="assist-row"') >= 0 && idxHtml2.indexOf('撞墙反弹') >= 0 && idxHtml2.indexOf('H</kbd> <b>援护</b>') >= 0,
     'Web 选人页含援护选择，帮助含方向技 / 撞墙 / 援护');
-  ok(/\?v=62/.test(idxHtml2) && !/\?v=36/.test(idxHtml2), 'index.html 资源缓存版本升到 v=62');
+  ok(/\?v=63/.test(idxHtml2) && !/\?v=36/.test(idxHtml2), 'index.html 资源缓存版本升到 v=63');
   const mpCtl = require(path.join(ROOT, 'utils', 'mp-controls.js')).create(RZ, {});
   ok(!!mpCtl.BTN.find(b => b.act === 'assist') && !!RZ.Input.MAP.assist && RZ.Input.MAP.assist.indexOf('KeyH') >= 0,
     '小程序：虚拟按键含「援护」键，输入映射含 H 键');
@@ -973,8 +973,8 @@ function freezeMobs(b, x0, gap) {
 
   // 11.6 两端文案与引擎产物
   const idxHtml3 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  ok(idxHtml3.indexOf('浮空追击') >= 0 && idxHtml3.indexOf('空中受身') >= 0 && idxHtml3.indexOf('参考连段') >= 0 && idxHtml3.indexOf('破招') >= 0 && /\?v=62/.test(idxHtml3) && !/\?v=36/.test(idxHtml3),
-    'Web 帮助含浮空追击 / 空中受身 / 参考连段 / 破招，资源版本升到 v=62');
+  ok(idxHtml3.indexOf('浮空追击') >= 0 && idxHtml3.indexOf('空中受身') >= 0 && idxHtml3.indexOf('参考连段') >= 0 && idxHtml3.indexOf('破招') >= 0 && /\?v=63/.test(idxHtml3) && !/\?v=36/.test(idxHtml3),
+    'Web 帮助含浮空追击 / 空中受身 / 参考连段 / 破招，资源版本升到 v=63');
   const wxml2 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.wxml'), 'utf8');
   ok(wxml2.indexOf('浮空追击') >= 0 && wxml2.indexOf('空中受身') >= 0 && wxml2.indexOf('弹地') >= 0, '小程序帮助含浮空追击 / 空中受身 / 弹地');
   const bundleSrc = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');
@@ -1921,8 +1921,8 @@ function freezeMobs(b, x0, gap) {
     const wxml6 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.wxml'), 'utf8');
     const wjs6 = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
     const mui6 = fs.readFileSync(path.join(ROOT, 'utils', 'mp-ui.js'), 'utf8');
-    ok(html6.indexOf('破招') >= 0 && html6.indexOf('二阶段') >= 0 && html6.indexOf('提前按下一招') >= 0 && /js\/controls\.js\?v=62/.test(html6) && !/\?v=36/.test(html6),
-      'Web 帮助文案补充破招 / 收招预输入 / Boss 二阶段（资源 v=62）');
+    ok(html6.indexOf('破招') >= 0 && html6.indexOf('二阶段') >= 0 && html6.indexOf('提前按下一招') >= 0 && /js\/controls\.js\?v=63/.test(html6) && !/\?v=36/.test(html6),
+      'Web 帮助文案补充破招 / 收招预输入 / Boss 二阶段（资源 v=63）');
     ok(wxml6.indexOf('破招') >= 0 && wxml6.indexOf('二阶段') >= 0 && wxml6.indexOf('提前按下一招') >= 0, '小程序帮助文案同步破招 / 收招预输入 / Boss 二阶段');
     ok(/counters/.test(wjs6) && /counters/.test(mui6), '两端结算文案读取破招次数（破招 n 次）');
     const bundle6 = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');
@@ -1941,7 +1941,7 @@ function freezeMobs(b, x0, gap) {
 // ================= 16) 精细打磨：关键帧自动标定 / 命中定格与防频闪 / 动态残影 / 敌人血条延迟 =================
 {
   const trim = RZ.ANIM_TRIM || {};
-  const atkKeys = Object.keys(RZ.ANIM_META).filter(k => /_(atk|heavy|skill)$/.test(k));
+  const atkKeys = Object.keys(RZ.ANIM_META).filter(k => /_(atk|heavy|skill)$/.test(k) && !RZ.ANIM_META[k].authored);
 
   // 16.1 全动作图集关键帧区间完整且短窗口（防跳帧频闪）
   let trimOK = true, spanMax = 0, totalSpanMax = 0, bad = [];
@@ -1959,8 +1959,8 @@ function freezeMobs(b, x0, gap) {
       totalSpanMax = Math.max(totalSpanMax, r[3] - r[0]);
     });
   });
-  ok(trimOK && atkKeys.length === 33 && spanMax <= 9 && totalSpanMax <= 40,
-    '33 条攻击图集全部自动标定 [s,bs,be,e]（命中段最大 ' + spanMax + ' 帧 / 总跨度最大 ' + totalSpanMax + ' 帧，配合起手 1.8 / 收招 1.6 帧限速杜绝频闪）'
+  ok(trimOK && atkKeys.length === 32 && spanMax <= 9 && totalSpanMax <= 40,
+    '32 条旧攻击图集全部自动标定 [s,bs,be,e]（命中段最大 ' + spanMax + ' 帧 / 总跨度最大 ' + totalSpanMax + ' 帧，配合起手 1.8 / 收招 1.6 帧限速杜绝频闪）'
     + (bad.length ? ' 异常：' + bad.slice(0, 4).join(',') : ''));
   ok(trim.rin_atk && trim.rin_atk.light1[0] === 0 && trim.rin_atk.light1[1] === 11 &&
      trim.rin_atk.light2[1] === 21 && trim.rin_atk.light3[1] === 30,

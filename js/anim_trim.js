@@ -44,13 +44,6 @@ RZ.ANIM_TRIM = {
     "sweep": [20, 26, 31, 40],
     "throw": [26, 32, 37, 46],
   },
-  "forge_heavy": {
-    "airHeavy": [2, 8, 13, 22],
-    "dashAttack": [2, 8, 13, 22],
-    "default": [2, 8, 13, 22],
-    "dive": [2, 8, 13, 22],
-    "heavy": [2, 8, 13, 22],
-  },
   "forge_skill": {
     "default": [3, 9, 14, 23],
     "forge_1": [3, 9, 14, 23],

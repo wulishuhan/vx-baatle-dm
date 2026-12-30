@@ -230,7 +230,7 @@ const check=(RZ,dir,size)=>{
   for(const char of RZ.ROSTER) {
     const actions=[...char.skills.map((a,i)=>['skill'+(i+1),'skill',{...a,skillId:a.id}]),
       ['ult','ult',{...char.ult,skillId:char.ult.id}],
-      ...['sweep','dashAttack','dive'].map(n=>[n,'attack',{...char.normals[n],name:n}]),
+      ...['sweep','dashAttack','dive','heavy'].map(n=>[n,'attack',{...char.normals[n],name:n}]),
       ...char.normals.light.map((a,i)=>['light'+(i+1),'attack',{...a,name:'light'+(i+1)}])];
     for(const [name,state,A] of actions) {
       const key=char.id+'_'+name, meta=RZ.ANIM_META[key];
@@ -255,8 +255,28 @@ const check=(RZ,dir,size)=>{
       }
     }
   }
-  assert.equal(clips,44);
+  assert.equal(clips,48);
   console.log('PASS',dir,clips,'authored clips,',drawChecks,'mirrored Canvas frames with no body warp or ghost duplication');
+  for(const char of [forge,RZ.makeEnemy('forge')]) {
+    for(const [i,name] of ['light1','light2','light3','heavy'].entries()){
+      const A={...(i<3?char.normals.light[i]:char.normals.heavy),name,impactFrame:1};
+      const key='forge_'+name,m=RZ.ANIM_META[key],f={char,state:'attack',stateFrame:0,currentAction:A};
+      assert(m.authored && m.linearTiming && !m.bakedTrail && fs.existsSync(path.join(dir,m.src)));
+      const c=RZ.Anim._select(f),seq=[];
+      assert.equal(c.key,key);
+      for(let fr=0;fr<A.startup+A.active+A.recovery;fr++){f.stateFrame=fr;seq.push(RZ.Anim._frame(f,c,0).fi)}
+      assert.deepEqual([...new Set(seq)],Array.from({length:m.count},(_,j)=>j),key+' complete fist motion');
+      assert.equal(seq[A.startup],m.beats[0][0]);assert.equal(seq[A.startup+A.active-1],m.beats[0][1]);
+      const old=RZ.Anim._images[key];RZ.Anim._images[key]={complete:false,naturalWidth:0};
+      assert.equal(RZ.Anim._select(f),null,'unloaded fist clip never returns a hammer atlas');
+      RZ.Anim._images[key]=old;
+    }
+    for(const [name,alias] of Object.entries({launcher:'light3',dashAttack:'light2',airLight1:'light1',airLight2:'light2',airLight3:'light3',airHeavy:'heavy',dive:'heavy',sweep:'heavy'})){
+      const f={char,state:'attack',stateFrame:0,currentAction:{name}};
+      assert.equal(RZ.Anim._select(f).key,'forge_'+alias,'related fist trajectory');
+    }
+  }
+  console.log('PASS',dir,'Forge fighter and boss four fist actions, all phases, no hammer fallback');
   // Actual dedicated jab, cross and uppercut cels must all survive the
   // timing map even on a hit-confirmed chained attack, with loading fallback.
   const punchCounts=[13,14,20], punchBeats=[[4,7],[4,8],[7,13]];
