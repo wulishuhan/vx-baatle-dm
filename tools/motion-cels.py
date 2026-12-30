@@ -9,6 +9,7 @@ def main():
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument('--source',type=Path,required=True)
  p.add_argument('--name',default='rin_skill1',help='Output atlas ID (only alphanumeric and underscore)')
+ p.add_argument('--groups',type=Path,help='Optional JSON mapping output IDs to frames/cols, all sharing one scale and anchor')
  p.add_argument('--out',type=Path,required=True)
  p.add_argument('--frames',required=True,help='One-based native video cel numbers in temporal order')
  p.add_argument('--standing',required=True,help='Native cel numbers with same starting/ending standing pose')
@@ -88,22 +89,34 @@ def main():
  fw,fh,mw,mh,cols=360,288,220,176,5
  rows=(len(frames)+cols-1)//cols
  web=Image.new('RGBA',(fw*cols,fh*rows));mp=Image.new('RGBA',(mw*cols,mh*rows))
- preview=Image.new('RGB',web.size,(22,35,52));result=[];review=[]
+ preview=Image.new('RGB',web.size,(22,35,52));result=[];review=[];cels={}
  for i,(k,art,box,w,spread,bg) in enumerate(frames):
   art=art.resize((round(art.width*scale),round(art.height*scale)),Image.Resampling.LANCZOS)
   x=round(fw/2+(box[0]-w/2)*scale);y=275-art.height
   if min(x,y,fw-x-art.width,fh-y-art.height)<5:raise ValueError(f'frame {k} does not fit fixed scale')
-  cel=Image.new('RGBA',(fw,fh));cel.alpha_composite(art,(x,y))
+  cel=Image.new('RGBA',(fw,fh));cel.alpha_composite(art,(x,y));cels[k]=cel
   xy=((i%cols)*fw,(i//cols)*fh)
   web.alpha_composite(cel,xy);preview.paste(cel,xy,cel)
   mp.alpha_composite(cel.resize((mw,mh),Image.Resampling.LANCZOS),((i%cols)*mw,(i//cols)*mh))
   result.append(dict(source_cel=k,source_bbox=box,x=x,y=y,width=art.width,height=art.height,baseline=y+art.height,edge_color=bg,edge_variation=round(spread,2)))
   bg_img=Image.new('RGBA',cel.size,(22,35,52,255));bg_img.alpha_composite(cel);review.append(bg_img.convert('RGB'))
  args.out.mkdir(exist_ok=False,parents=True)
- web.save(args.out/(args.name+'.webp'),quality=88,method=6)
- mp.save(args.out/(args.name+'_mp.webp'),quality=84,method=6)
+ groups=json.loads(args.groups.read_text()) if args.groups else {args.name:{'frames':numbers,'cols':cols}}
+ atlas_records={}
+ for name,spec in groups.items():
+  assert name.replace('_','').isalnum()
+  group=spec['frames'];gc=spec['cols']
+  assert len(group)==len(set(group)) and group==sorted(group) and set(group).issubset(cels) and 2<=gc<=8
+  gr=(len(group)+gc-1)//gc
+  wimg=Image.new('RGBA',(fw*gc,fh*gr));mimg=Image.new('RGBA',(mw*gc,mh*gr))
+  for i,k in enumerate(group):
+   cel=cels[k];wimg.alpha_composite(cel,((i%gc)*fw,(i//gc)*fh))
+   mimg.alpha_composite(cel.resize((mw,mh),Image.Resampling.LANCZOS),((i%gc)*mw,(i//gc)*mh))
+  wimg.save(args.out/(name+'.webp'),quality=88,method=6)
+  mimg.save(args.out/(name+'_mp.webp'),quality=84,method=6)
+  atlas_records[name]=dict(source_cels=group,cols=gc,rows=gr,web_bytes=(args.out/(name+'.webp')).stat().st_size,mp_bytes=(args.out/(name+'_mp.webp')).stat().st_size)
  preview.save(args.out/'qc-preview.png')
  review[0].save(args.out/'preview.gif',save_all=True,append_images=review[1:],duration=45,loop=0)
- (args.out/'qc.json').write_text(json.dumps(dict(source=args.source.name,scale=scale,frames=result,width=fw,height=fh,cols=cols,rows=rows,requires_visual_review=True),indent=2))
- print('accepted',len(frames),'scale',scale,'Web', (args.out/(args.name+'.webp')).stat().st_size,'MP',(args.out/(args.name+'_mp.webp')).stat().st_size)
+ (args.out/'qc.json').write_text(json.dumps(dict(source=args.source.name,scale=scale,frames=result,width=fw,height=fh,cols=cols,rows=rows,groups=atlas_records,requires_visual_review=True),indent=2))
+ print('accepted',len(frames),'scale',scale,atlas_records)
 if __name__=='__main__':main()

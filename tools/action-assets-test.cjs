@@ -220,7 +220,8 @@ const check=(RZ,dir,size)=>{
   for(const char of RZ.ROSTER) {
     const actions=[...char.skills.map((a,i)=>['skill'+(i+1),'skill',{...a,skillId:a.id}]),
       ['ult','ult',{...char.ult,skillId:char.ult.id}],
-      ...['sweep','dashAttack','dive'].map(n=>[n,'attack',{...char.normals[n],name:n}])];
+      ...['sweep','dashAttack','dive'].map(n=>[n,'attack',{...char.normals[n],name:n}]),
+      ...char.normals.light.map((a,i)=>['light'+(i+1),'attack',{...a,name:'light'+(i+1)}])];
     for(const [name,state,A] of actions) {
       const key=char.id+'_'+name, meta=RZ.ANIM_META[key];
       if(!meta?.authored) continue;
@@ -244,8 +245,28 @@ const check=(RZ,dir,size)=>{
       }
     }
   }
-  assert.equal(clips,38);
+  assert.equal(clips,41);
   console.log('PASS',dir,clips,'authored clips,',drawChecks,'mirrored Canvas frames with no body warp or ghost duplication');
+  // Actual dedicated jab, cross and uppercut cels must all survive the
+  // timing map even on a hit-confirmed chained attack, with loading fallback.
+  const punchCounts=[13,14,20], punchBeats=[[4,7],[4,8],[7,13]];
+  for(let i=0;i<3;i++){
+    const name='light'+(i+1),key='rengai_'+name,m=RZ.ANIM_META[key],A={...rengai.normals.light[i],name,linked:i>0,impactFrame:rengai.normals.light[i].startup+1};
+    assert(m.authored && m.sourceMotion && m.count===punchCounts[i] && m.fw===size*5/4);
+    assert(fs.existsSync(path.join(dir,m.src)));
+    assert.deepEqual(m.beats[0],punchBeats[i]);
+    const f={char:rengai,state:'attack',stateFrame:0,currentAction:A},c=RZ.Anim._select(f),seq=[];
+    assert.equal(c.key,key);
+    for(let fr=0;fr<A.startup+A.active+A.recovery;fr++){f.stateFrame=fr;seq.push(RZ.Anim._frame(f,c,0).fi)}
+    assert.deepEqual([...new Set(seq)],Array.from({length:m.count},(_,j)=>j),key+' missing motion cel on confirmed contact');
+    assert.equal(seq[A.startup],m.beats[0][0]);
+    assert.equal(seq[A.startup+A.active-1],m.beats[0][1]);
+    assert.equal(seq.at(-1),m.count-1);
+    const old=RZ.Anim._images[key];RZ.Anim._images[key]={complete:false,naturalWidth:0};
+    assert.notEqual(RZ.Anim._select(f)?.key,key,'fallback');
+    RZ.Anim._images[key]=old;
+  }
+  console.log('PASS',dir,'Rengai three continuous unique punch clips, all cels on confirmed hit and chain');
   // Three materially different, manually reviewed weapon trajectories.
   const wanted=[['rin_atk',[16,18,20,23]],['rin_heavy',[9,10,11,12]],['rin_launcher',[10,11,12,14,16,18]]];
   for(let n=0;n<3;n++) {

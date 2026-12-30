@@ -25,7 +25,7 @@ window.RZ = window.RZ || {};
     for (const act of ['idle', 'run', 'atk', 'hurt', 'launcher']) clip(id, act);
     if (id === 'rin') clip(id, 'heavy');
     // Authored compact clips are small enough to warm before their first attack.
-    for (const act of ['skill1','skill2','skill3','ult','ranged','sweep','dashAttack','dive','airHeavy'])
+    for (const act of ['skill1','skill2','skill3','ult','ranged','sweep','dashAttack','dive','airHeavy','light1','light2','light3'])
       if ((RZ.ANIM_META || {})[id + '_' + act]?.authored) clip(id, act);
   }
 
@@ -225,14 +225,16 @@ window.RZ = window.RZ || {};
         // 让挥击贯穿整个有效期，命中停顿由战斗时钟控制。
         // 命中即推进到挥击重心，停顿结束后只向收势方向继续。
         const progress = ac === 1 ? 1 : (fr - su) / (ac - 1);
-        const p = A.impactFrame != null && fr >= A.impactFrame ? Math.max(.48, progress) : progress;
-        const e = p * (1.35 - .35 * p);
+        // Continuously sampled motion already includes acceleration and
+        // deceleration. Preserve its ordered cels during actual hitstop too.
+        const p = !m.sourceMotion && A.impactFrame != null && fr >= A.impactFrame ? Math.max(.48, progress) : progress;
+        const e = m.sourceMotion ? p : p * (1.35 - .35 * p);
         return { fi: Math.round(r.bs + (r.be - r.bs) * e), phase: 'active', impact: fr <= su + 1 };
       }
       if (fr < total) {
         // 收招：缓出跟随，限制推进速率，杜绝把整张图集跳着放成频闪
         const p = (fr - su - ac + (m.authored ? 1 : 0)) / Math.max(1, rec);
-        const e = 1 - (1 - p) * (1 - p);
+        const e = m.sourceMotion ? p : 1 - (1 - p) * (1 - p);
         const span = Math.min(Math.max(0, r.e - r.be), Math.ceil(rec * 1.6));
         return { fi: Math.round(r.be + span * e), phase: 'recovery' };
       }

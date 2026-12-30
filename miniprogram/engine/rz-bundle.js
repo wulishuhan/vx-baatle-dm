@@ -1466,7 +1466,7 @@ RZ.CHIBI_META = {
 /* ==================== src/anim_meta.js ==================== */
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action14";
+RZ.ANIM_REV = "20261230_action15";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "packs/p_abyss/anim/abyss_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "packs/p_abyss/anim/abyss_down.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -1522,6 +1522,9 @@ RZ.ANIM_META = {
   "rengai_jump": {"src": "packs/p_rengai/anim/rengai_jump.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 5, "count": 39, "fps": 24.0, "ch": 0.6211, "ay": 0.9766, "beats": [[9, 11], [16, 22], [27, 30]]},
   "rengai_run": {"src": "packs/p_rengai/anim/rengai_run.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.8438, "ay": 0.957, "beats": [[2, 7], [8, 21], [22, 27]]},
   "rengai_skill": {"src": "packs/p_rengai/anim/rengai_skill.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[11, 13], [22, 24]]},
+  "rengai_light1": {"src": "packs/p_rengai/anim/rengai_light1.webp", "fw": 220, "fh": 176, "cols": 4, "rows": 4, "count": 13, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[4, 7]], "authored": true, "sourceMotion": true},
+  "rengai_light2": {"src": "packs/p_rengai/anim/rengai_light2.webp", "fw": 220, "fh": 176, "cols": 4, "rows": 4, "count": 14, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[4, 8]], "authored": true, "sourceMotion": true},
+  "rengai_light3": {"src": "packs/p_rengai/anim/rengai_light3.webp", "fw": 220, "fh": 176, "cols": 5, "rows": 4, "count": 20, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[7, 13]], "authored": true, "sourceMotion": true, "bakedTrail": true},
   "rengai_skill1": {"src": "packs/p_rengai/anim/rengai_skill1.webp", "fw": 220, "fh": 176, "cols": 5, "rows": 5, "count": 24, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[8, 13]], "authored": true, "sourceMotion": true},
   "rengai_skill2": {"src": "packs/p_rengai/anim/rengai_skill2.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rengai_skill3": {"src": "packs/p_rengai/anim/rengai_skill3.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
@@ -7249,7 +7252,7 @@ window.RZ = window.RZ || {};
     for (const id of allowed) {
       clip(id, 'idle');
       if (id === 'rin') for (const act of ['atk','heavy','launcher']) clip(id,act);
-      for (const act of ['skill1','skill2','skill3','ult','ranged','sweep','dashAttack','dive','airHeavy']) {
+      for (const act of ['skill1','skill2','skill3','ult','ranged','sweep','dashAttack','dive','airHeavy','light1','light2','light3']) {
         const m = meta[id + '_' + act];
         if (m && m.authored) clip(id, act);
       }
@@ -7448,14 +7451,16 @@ window.RZ = window.RZ || {};
         // 让挥击贯穿整个有效期，命中停顿由战斗时钟控制。
         // 命中即推进到挥击重心，停顿结束后只向收势方向继续。
         const progress = ac === 1 ? 1 : (fr - su) / (ac - 1);
-        const p = A.impactFrame != null && fr >= A.impactFrame ? Math.max(.48, progress) : progress;
-        const e = p * (1.35 - .35 * p);
+        // Continuously sampled motion already includes acceleration and
+        // deceleration. Preserve its ordered cels during actual hitstop too.
+        const p = !m.sourceMotion && A.impactFrame != null && fr >= A.impactFrame ? Math.max(.48, progress) : progress;
+        const e = m.sourceMotion ? p : p * (1.35 - .35 * p);
         return { fi: Math.round(r.bs + (r.be - r.bs) * e), phase: 'active', impact: fr <= su + 1 };
       }
       if (fr < total) {
         // 收招：缓出跟随，限制推进速率，杜绝把整张图集跳着放成频闪
         const p = (fr - su - ac + (m.authored ? 1 : 0)) / Math.max(1, rec);
-        const e = 1 - (1 - p) * (1 - p);
+        const e = m.sourceMotion ? p : 1 - (1 - p) * (1 - p);
         const span = Math.min(Math.max(0, r.e - r.be), Math.ceil(rec * 1.6));
         return { fi: Math.round(r.be + span * e), phase: 'recovery' };
       }
