@@ -50,7 +50,7 @@ window.RZ = window.RZ || {};
     }
     for (const id of allowed) {
       clip(id, 'idle');
-      if (id === 'rin') for (const act of ['atk','heavy','launcher']) clip(id,act);
+      for (const act of curatedSources(id)) clip(id,act);
       for (const act of ['skill1','skill2','skill3','ult','ranged','sweep','dashAttack','dive','airHeavy','light1','light2','light3']) {
         const m = meta[id + '_' + act];
         if (m && m.authored) clip(id, act);
@@ -123,9 +123,36 @@ window.RZ = window.RZ || {};
     light2: { atlas:'heavy', startup:[0,2,4,8], linked:[2,4,6,8], active:[9,10,11,12], recovery:[13,14,15,16,17,['atk',41],['atk',43],['atk',45],['atk',47]] },
     light3: { atlas:'launcher', startup:[0,3,5,7,8,9], linked:[4,5,6,7,8,9], active:[10,11,12,14,16,18], recovery:[19,20,22,24,25,26,27,28,29,30,31,32,33,34,35,36] }
   };
+  const normalSpecs = {
+    rin:rinNormals,
+    zero: {
+      light1: {"atlas":"atk","startup":[2,4,6,7,8,9],"active":[10,11,12,13,14],"recovery":[16,20,28,37,42,43,44,46,48,50,52]},
+      light2: {"atlas":"atk","startup":[33,34,35,36,37],"linked":[34,35,36,37],"active":[38,39,40,41,42],"recovery":[43,44,45,46,47,48,49,50,51,52,53,55]},
+      light3: {"atlas":"heavy","startup":[0,2,3,4,5,6,7,8,10],"linked":[3,4,5,6,7,8,10],"active":[11,12,14,14,15,16,17],"recovery":[18,19,20,21,22,23,24,25,26,27]},
+    },
+    yalan: {
+      light1: {"atlas":"atk","startup":[4,6,8,10,11],"active":[12,13,14,15],"recovery":[16,19,26,34,41,42,43,49,51]},
+      light2: {"atlas":"atk","startup":[40,41,42,43,44],"linked":[40,41,42,43,44],"active":[45,46,47,48],"recovery":[49,50,51,52,53,54,55]},
+      light3: {"atlas":"heavy","startup":[0,3,5,6,8,10,12],"linked":[4,5,6,8,10,12],"active":[13,14,15,16,17,18],"recovery":[19,20,21,22,23,24,25,26,27]},
+    },
+    shade: {
+      light1: {"atlas":"atk","startup":[10,13,16],"active":[17,18,19],"recovery":[20,21,22,35,41,45,46,50]},
+      light2: {"atlas":"heavy","startup":[18,19,20],"linked":[18,19,20],"active":[21,22,23],"recovery":[24,25,26,27]},
+      light3: {"atlas":"heavy","startup":[2,3,4,5,6],"linked":[3,4,5,6],"active":[7,8,9,10,11],"recovery":[12,13,14,15,16,17,18,19,23,24,25,26,27]},
+    },
+  };
+  function curatedSources(id) {
+    const result = new Set();
+    for (const spec of Object.values(normalSpecs[id] || {})) {
+      result.add(spec.atlas);
+      for (const phase of ['startup','linked','active','recovery'])
+        for (const cel of spec[phase] || []) if (Array.isArray(cel)) result.add(cel[0]);
+    }
+    return result;
+  }
   function curatedNormal(f) {
-    if (f.char?.id !== 'rin' || f.state !== 'attack') return null;
-    const A = f.currentAction || {}, spec = rinNormals[A.name];
+    if (!normalSpecs[f.char?.id] || f.state !== 'attack') return null;
+    const A = f.currentAction || {}, spec = normalSpecs[f.char.id][A.name];
     if (!spec) return null;
     const fr = f.stateFrame || 0, su = A.startup || 4, ac = A.active || 4, rec = A.recovery || 9;
     const phase = fr < su ? 'startup' : fr < su+ac ? 'active' : 'recovery';

@@ -1,6 +1,6 @@
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action17";
+RZ.ANIM_REV = "20261230_action18";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "assets/anim/abyss_atk.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "assets/anim/abyss_down.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},

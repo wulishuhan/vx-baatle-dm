@@ -324,6 +324,41 @@ const check=(RZ,dir,size)=>{
     RZ.Anim._images[dedicated]=dedicatedImage;
   }
   console.log('PASS',dir,'Rin J1 horizontal arc, J2 low crosscut, J3 ascending slash, actual attack cels and fallback');
+  // Three additional fighters: the active frames have been reviewed against
+  // their original full atlases; don't treat a held follow-through as J2/J3.
+  const curatedWanted = {
+    zero: [['atk',[10,11,12,13,14]],['atk',[38,39,40,41,42]],['heavy',[11,12,14,14,15,16,17]]],
+    yalan:[['atk',[12,13,14,15]],['atk',[45,46,47,48]],['heavy',[13,14,15,16,17,18]]],
+    shade:[['atk',[17,18,19]],['heavy',[21,22,23]],['heavy',[7,8,9,10,11]]]
+  };
+  for (const [id,expected] of Object.entries(curatedWanted)) {
+    const char=RZ.ROSTER.find(c=>c.id===id);
+    for(let n=0;n<3;n++){
+      const A={...char.normals.light[n],name:'light'+(n+1),linked:n>0,impactFrame:char.normals.light[n].startup+1};
+      const f={char,state:'attack',currentAction:A,x:400,y:500,stateFrame:0,onGround:true},hit=[];
+      for(let j=0;j<A.startup+A.active+A.recovery;j++){
+        f.stateFrame=j;
+        const c=RZ.Anim._select(f),r=RZ.Anim._frame(f,c,0);
+        assert(c.curated,id+' curated frame');
+        assert(r.fi>=0&&r.fi<c.m.count,id+' frame bounds');
+        assert.deepEqual(RZ.Anim._pose(f,0,c),{rot:0,sx:1,sy:1,ox:0,oy:0,spin:0});
+        if(j>=A.startup && j<A.startup+A.active){
+          assert.equal(c.key,id+'_'+expected[n][0]);
+          assert.equal(r.phase,'active');hit.push(r.fi);
+        }
+        for(const facing of [1,-1]){
+          const geo={drawH:128,facing,alpha:1},ctx={globalAlpha:1,save(){},restore(){},translate(){},rotate(){},scale(){},drawImage(){this.draws=(this.draws||0)+1}};
+          assert(RZ.Anim.tryDraw(ctx,f,0,{},geo));assert.equal(geo.bakedTrail,true);assert.equal(ctx.draws,1);
+        }
+      }
+      assert.deepEqual(hit,expected[n][1],id+' actual strike timing');
+      f.stateFrame=A.startup;const key=id+'_'+expected[n][0],img=RZ.Anim._images[key];
+      RZ.Anim._images[key]={complete:false,naturalWidth:0};
+      assert(!RZ.Anim._select(f)?.curated,id+' missing source safely falls back');
+      RZ.Anim._images[key]=img;
+    }
+  }
+  console.log('PASS',dir,'Zero, Yalan, Shade nine reviewed normal trajectories, mirrored drawing and fallback');
   const legacy={m:RZ.ANIM_META.rin_skill,key:'rin_skill'};
   const f1=action(rin.skills[0]);f1.stateFrame=6;
   const f2=action(rin.skills[1]);f2.stateFrame=9;

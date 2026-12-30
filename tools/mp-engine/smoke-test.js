@@ -132,7 +132,7 @@ assert.deepStrictEqual(Object.keys(RZ.Anim._images), [], 'clip() 不应在小程
 
 RZ.Anim.preload(['rin', 'zero', 'shade', 'forge', 'moon', 'abyss']);
 const rzKeys = Object.keys(RZ.Anim._images);
-assert.deepStrictEqual(rzKeys.sort(), [...warmRin,'zero_idle','zero_skill1','zero_skill2','zero_skill3','zero_ult','shade_idle','shade_skill1','shade_skill2','shade_skill3','shade_ult','forge_idle','forge_skill1','forge_skill2','forge_skill3','forge_ult','moon_idle','moon_skill1','moon_skill2','moon_skill3','moon_ult','abyss_idle','abyss_skill1','abyss_skill2','abyss_skill3','abyss_ult'].sort());
+assert.deepStrictEqual(rzKeys.sort(), [...warmRin,'zero_idle','zero_atk','zero_heavy','zero_skill1','zero_skill2','zero_skill3','zero_ult','shade_idle','shade_atk','shade_heavy','shade_skill1','shade_skill2','shade_skill3','shade_ult','forge_idle','forge_skill1','forge_skill2','forge_skill3','forge_ult','moon_idle','moon_skill1','moon_skill2','moon_skill3','moon_ult','abyss_idle','abyss_skill1','abyss_skill2','abyss_skill3','abyss_ult'].sort());
 RZ.Anim.clip('rin','run');
 RZ.Anim.preload(['rin']);
 assert.deepStrictEqual(Object.keys(RZ.Anim._images).sort(), [...warmRin,'rin_run'].sort(), '保留已使用的动作，释放离场角色');

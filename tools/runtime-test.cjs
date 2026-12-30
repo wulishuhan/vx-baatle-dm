@@ -26,10 +26,15 @@ for(let i=0;i<600;i++) Perf.sample(16);
 assert.equal(Perf.tier,2,'manual mode remains stable');
 const ids=RZ.ROSTER.map(c=>c.id);
 Anim.preload(ids);
-const curated=['rin_atk','rin_heavy','rin_launcher'];
-assert(Object.keys(Anim._images).every(k=>k.endsWith('_idle')||RZ.ANIM_META[k]?.authored||curated.includes(k)),'preload only idle, compact authored clips and Rin curated sources');
+const rinCurated=['rin_atk','rin_heavy','rin_launcher'];
+const curated=[...rinCurated,...['zero','yalan','shade'].flatMap(id=>[id+'_atk',id+'_heavy'])];
+assert(Object.keys(Anim._images).every(k=>k.endsWith('_idle')||RZ.ANIM_META[k]?.authored||curated.includes(k)),'preload only idle, compact authored clips and manually reviewed normal sources');
 Anim.preload(['rin']);
-assert(curated.every(k=>Anim._images[k]),'all three curated Rin attack sources must warm');
+assert(rinCurated.every(k=>Anim._images[k]),'all three curated Rin attack sources must warm');
+for(const id of ['zero','yalan','shade']){
+  Anim.preload([id]);
+  assert(['atk','heavy'].every(act=>Anim._images[id+'_'+act]),id+' both curated sources must warm');
+}
 Anim.preload(ids);
 function estimate() {
   return Object.keys(Anim._images).reduce((sum,k)=>{
