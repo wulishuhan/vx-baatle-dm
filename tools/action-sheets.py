@@ -14,6 +14,7 @@ def main():
     p.add_argument('--rows',type=int,default=3)
     p.add_argument('--cols',type=int,default=2)
     p.add_argument('--row-edges',help='Optional measured source row boundaries in pixels, including 0 and image height; retain strict body edge checks')
+    p.add_argument('--col-edges',help='Optional measured source column boundaries in pixels, including 0 and image width; retain strict body edge checks')
     p.add_argument('--source-frames',help='Comma-separated accepted source cell indices, in playback order; rejected cells stay in the original sheet')
     p.add_argument('--output-cols',type=int,help='Columns in compact output when using explicit source frames')
     p.add_argument('--count',type=int,help='Number of accepted leading frames (leave remainder unused)')
@@ -48,12 +49,14 @@ def main():
     outrows=(len(selected)+outcols-1)//outcols if a.source_frames or a.output_cols else rows
     row_edges=list(map(int,a.row_edges.split(','))) if a.row_edges else [round(r*h/rows) for r in range(rows+1)]
     if len(row_edges)!=rows+1 or row_edges[0]!=0 or row_edges[-1]!=h or any(b-a<160 for a,b in zip(row_edges,row_edges[1:])): raise ValueError('invalid row edges')
+    col_edges=list(map(int,a.col_edges.split(','))) if a.col_edges else [round(c*w/cols) for c in range(cols+1)]
+    if len(col_edges)!=cols+1 or col_edges[0]!=0 or col_edges[-1]!=w or any(b-a<160 for a,b in zip(col_edges,col_edges[1:])): raise ValueError('invalid col edges')
     if not alt_indices.issubset(selected): raise ValueError('alternate cells not selected')
     frames=[]; heights=[]
     for index in selected:
         r,c=divmod(index,cols)
         source=alt if index in alt_indices else im
-        t=source[row_edges[r]:row_edges[r+1],round(c*w/cols):round((c+1)*w/cols)]
+        t=source[row_edges[r]:row_edges[r+1],col_edges[c]:col_edges[c+1]]
         R,G,B=np.moveaxis(t.astype(np.int16),-1,0)
         if a.strict_magenta:
             key=(R>220)&(B>210)&(G<70)&(np.abs(R-B)<55)

@@ -1,6 +1,6 @@
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action11";
+RZ.ANIM_REV = "20261230_action12";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "packs/p_abyss/anim/abyss_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "packs/p_abyss/anim/abyss_down.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -87,6 +87,10 @@ RZ.ANIM_META = {
   "shade_guard": {"src": "packs/p_shade/anim/shade_guard.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[2, 7]]},
   "shade_heavy": {"src": "packs/p_shade/anim/shade_heavy.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.8438, "ay": 0.957, "beats": [[2, 4], [6, 8], [20, 21]]},
   "shade_hurt": {"src": "packs/p_shade/anim/shade_hurt.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8359, "ay": 0.957, "beats": [[14, 18]]},
+  "abyss_skill1": {"src": "packs/p_abyss/anim/abyss_skill1.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "noPoseWarp": true},
+  "abyss_skill2": {"src": "packs/p_abyss/anim/abyss_skill2.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [6, 3], [12, 2], [18, 4], [21, 5]], "timelineRecovery": true},
+  "abyss_skill3": {"src": "packs/p_abyss/anim/abyss_skill3.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 5, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 2]], "authored": true, "noPoseWarp": true},
+  "abyss_ult": {"src": "packs/p_abyss/anim/abyss_ult.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [12, 3], [21, 2], [29, 3], [37, 2], [45, 3], [53, 2], [61, 4], [78, 5]]},
   "moon_skill1": {"src": "packs/p_moon/anim/moon_skill1.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [7, 3], [14, 4], [20, 5]], "timelineRecovery": true},
   "moon_skill2": {"src": "packs/p_moon/anim/moon_skill2.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [5, 3], [9, 4]]},
   "moon_skill3": {"src": "packs/p_moon/anim/moon_skill3.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "noPoseWarp": true},
