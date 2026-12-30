@@ -1,6 +1,6 @@
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action12";
+RZ.ANIM_REV = "20261230_action13";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "assets/anim/abyss_atk.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "assets/anim/abyss_down.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -73,7 +73,7 @@ RZ.ANIM_META = {
   "rin_jump": {"src": "assets/anim/rin_jump.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 5, "count": 39, "fps": 24.0, "ch": 0.6211, "ay": 0.9766, "beats": [[8, 12], [25, 30]]},
   "rin_launcher": {"src": "assets/anim/rin_launcher.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 5, "count": 39, "fps": 24.0, "ch": 0.6191, "ay": 0.9766, "beats": [[8, 18]]},
   "rin_run": {"src": "assets/anim/rin_run.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[2, 7], [8, 14], [14, 18], [18, 24], [24, 27]]},
-  "rin_skill1": {"src": "assets/anim/rin_skill1.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rin_skill1": {"src": "assets/anim/rin_skill1.webp", "fw": 360, "fh": 288, "cols": 5, "rows": 4, "count": 20, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[5, 11]], "authored": true, "bakedTrail": true, "sourceMotion": true},
   "rin_skill2": {"src": "assets/anim/rin_skill2.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_skill3": {"src": "assets/anim/rin_skill3.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_dashAttack": {"src": "assets/anim/rin_dashAttack.webp", "fw": 324, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},

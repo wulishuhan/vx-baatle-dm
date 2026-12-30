@@ -1,0 +1,411 @@
+{
+  "source": "rin-skill1-yuanbao-motion-source.mp4",
+  "scale": 0.5647058823529412,
+  "frames": [
+    {
+      "source_cel": 1,
+      "source_bbox": [
+        240,
+        172,
+        526,
+        594
+      ],
+      "x": 99,
+      "y": 37,
+      "width": 162,
+      "height": 238,
+      "baseline": 275,
+      "edge_color": [
+        248,
+        14,
+        243
+      ],
+      "edge_variation": 3.32
+    },
+    {
+      "source_cel": 24,
+      "source_bbox": [
+        170,
+        198,
+        486,
+        596
+      ],
+      "x": 59,
+      "y": 50,
+      "width": 178,
+      "height": 225,
+      "baseline": 275,
+      "edge_color": [
+        182,
+        108,
+        231
+      ],
+      "edge_variation": 3.46
+    },
+    {
+      "source_cel": 29,
+      "source_bbox": [
+        167,
+        213,
+        492,
+        596
+      ],
+      "x": 57,
+      "y": 59,
+      "width": 184,
+      "height": 216,
+      "baseline": 275,
+      "edge_color": [
+        151,
+        133,
+        233
+      ],
+      "edge_variation": 3.46
+    },
+    {
+      "source_cel": 34,
+      "source_bbox": [
+        173,
+        218,
+        496,
+        600
+      ],
+      "x": 61,
+      "y": 59,
+      "width": 182,
+      "height": 216,
+      "baseline": 275,
+      "edge_color": [
+        117,
+        159,
+        234
+      ],
+      "edge_variation": 3.46
+    },
+    {
+      "source_cel": 37,
+      "source_bbox": [
+        176,
+        224,
+        512,
+        600
+      ],
+      "x": 63,
+      "y": 63,
+      "width": 190,
+      "height": 212,
+      "baseline": 275,
+      "edge_color": [
+        113,
+        162,
+        236
+      ],
+      "edge_variation": 1.41
+    },
+    {
+      "source_cel": 39,
+      "source_bbox": [
+        187,
+        222,
+        622,
+        600
+      ],
+      "x": 69,
+      "y": 62,
+      "width": 246,
+      "height": 213,
+      "baseline": 275,
+      "edge_color": [
+        113,
+        162,
+        237
+      ],
+      "edge_variation": 2.0
+    },
+    {
+      "source_cel": 41,
+      "source_bbox": [
+        186,
+        216,
+        639,
+        598
+      ],
+      "x": 68,
+      "y": 59,
+      "width": 256,
+      "height": 216,
+      "baseline": 275,
+      "edge_color": [
+        112,
+        161,
+        236
+      ],
+      "edge_variation": 2.24
+    },
+    {
+      "source_cel": 43,
+      "source_bbox": [
+        186,
+        216,
+        684,
+        598
+      ],
+      "x": 68,
+      "y": 59,
+      "width": 281,
+      "height": 216,
+      "baseline": 275,
+      "edge_color": [
+        112,
+        161,
+        236
+      ],
+      "edge_variation": 2.0
+    },
+    {
+      "source_cel": 45,
+      "source_bbox": [
+        189,
+        217,
+        686,
+        598
+      ],
+      "x": 70,
+      "y": 60,
+      "width": 281,
+      "height": 215,
+      "baseline": 275,
+      "edge_color": [
+        114,
+        161,
+        236
+      ],
+      "edge_variation": 4.9
+    },
+    {
+      "source_cel": 47,
+      "source_bbox": [
+        190,
+        218,
+        686,
+        598
+      ],
+      "x": 70,
+      "y": 60,
+      "width": 280,
+      "height": 215,
+      "baseline": 275,
+      "edge_color": [
+        114,
+        161,
+        236
+      ],
+      "edge_variation": 4.9
+    },
+    {
+      "source_cel": 49,
+      "source_bbox": [
+        290,
+        218,
+        684,
+        600
+      ],
+      "x": 127,
+      "y": 59,
+      "width": 222,
+      "height": 216,
+      "baseline": 275,
+      "edge_color": [
+        114,
+        161,
+        236
+      ],
+      "edge_variation": 3.46
+    },
+    {
+      "source_cel": 51,
+      "source_bbox": [
+        283,
+        218,
+        684,
+        600
+      ],
+      "x": 123,
+      "y": 59,
+      "width": 226,
+      "height": 216,
+      "baseline": 275,
+      "edge_color": [
+        112,
+        161,
+        236
+      ],
+      "edge_variation": 3.46
+    },
+    {
+      "source_cel": 53,
+      "source_bbox": [
+        272,
+        218,
+        684,
+        599
+      ],
+      "x": 117,
+      "y": 60,
+      "width": 233,
+      "height": 215,
+      "baseline": 275,
+      "edge_color": [
+        111,
+        160,
+        238
+      ],
+      "edge_variation": 4.47
+    },
+    {
+      "source_cel": 60,
+      "source_bbox": [
+        279,
+        218,
+        609,
+        600
+      ],
+      "x": 121,
+      "y": 59,
+      "width": 186,
+      "height": 216,
+      "baseline": 275,
+      "edge_color": [
+        114,
+        158,
+        234
+      ],
+      "edge_variation": 3.74
+    },
+    {
+      "source_cel": 70,
+      "source_bbox": [
+        276,
+        215,
+        614,
+        598
+      ],
+      "x": 119,
+      "y": 59,
+      "width": 191,
+      "height": 216,
+      "baseline": 275,
+      "edge_color": [
+        189,
+        101,
+        226
+      ],
+      "edge_variation": 5.83
+    },
+    {
+      "source_cel": 76,
+      "source_bbox": [
+        256,
+        196,
+        584,
+        596
+      ],
+      "x": 108,
+      "y": 49,
+      "width": 185,
+      "height": 226,
+      "baseline": 275,
+      "edge_color": [
+        197,
+        91,
+        234
+      ],
+      "edge_variation": 5.48
+    },
+    {
+      "source_cel": 82,
+      "source_bbox": [
+        206,
+        185,
+        582,
+        597
+      ],
+      "x": 79,
+      "y": 42,
+      "width": 212,
+      "height": 233,
+      "baseline": 275,
+      "edge_color": [
+        182,
+        107,
+        228
+      ],
+      "edge_variation": 9.17
+    },
+    {
+      "source_cel": 91,
+      "source_bbox": [
+        204,
+        182,
+        582,
+        597
+      ],
+      "x": 78,
+      "y": 41,
+      "width": 213,
+      "height": 234,
+      "baseline": 275,
+      "edge_color": [
+        114,
+        160,
+        234
+      ],
+      "edge_variation": 5.0
+    },
+    {
+      "source_cel": 104,
+      "source_bbox": [
+        231,
+        168,
+        528,
+        597
+      ],
+      "x": 94,
+      "y": 33,
+      "width": 168,
+      "height": 242,
+      "baseline": 275,
+      "edge_color": [
+        114,
+        160,
+        234
+      ],
+      "edge_variation": 2.83
+    },
+    {
+      "source_cel": 110,
+      "source_bbox": [
+        232,
+        171,
+        528,
+        596
+      ],
+      "x": 94,
+      "y": 35,
+      "width": 167,
+      "height": 240,
+      "baseline": 275,
+      "edge_color": [
+        153,
+        131,
+        232
+      ],
+      "edge_variation": 3.46
+    }
+  ],
+  "width": 360,
+  "height": 288,
+  "cols": 5,
+  "rows": 4,
+  "requires_visual_review": true
+}

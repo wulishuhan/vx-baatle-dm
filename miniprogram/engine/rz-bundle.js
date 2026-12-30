@@ -1466,7 +1466,7 @@ RZ.CHIBI_META = {
 /* ==================== src/anim_meta.js ==================== */
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action12";
+RZ.ANIM_REV = "20261230_action13";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "packs/p_abyss/anim/abyss_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "packs/p_abyss/anim/abyss_down.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -1539,7 +1539,7 @@ RZ.ANIM_META = {
   "rin_jump": {"src": "packs/p_rin/anim/rin_jump.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 5, "count": 39, "fps": 24.0, "ch": 0.6211, "ay": 0.9766, "beats": [[8, 12], [25, 30]]},
   "rin_launcher": {"src": "packs/p_rin/anim/rin_launcher.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 5, "count": 39, "fps": 24.0, "ch": 0.6191, "ay": 0.9766, "beats": [[8, 18]]},
   "rin_run": {"src": "packs/p_rin/anim/rin_run.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[2, 7], [8, 14], [14, 18], [18, 24], [24, 27]]},
-  "rin_skill1": {"src": "packs/p_rin/anim/rin_skill1.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "rin_skill1": {"src": "packs/p_rin/anim/rin_skill1.webp", "fw": 220, "fh": 176, "cols": 5, "rows": 4, "count": 20, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[5, 11]], "authored": true, "bakedTrail": true, "sourceMotion": true},
   "rin_skill2": {"src": "packs/p_rin/anim/rin_skill2.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_skill3": {"src": "packs/p_rin/anim/rin_skill3.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
   "rin_dashAttack": {"src": "packs/p_rin/anim/rin_dashAttack.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
@@ -7662,7 +7662,7 @@ window.RZ = window.RZ || {};
     const fi = clamp(r.fi | 0, 0, m.count - 1);
     // These cels already have the weapon arc painted in; avoid overlaying
     // a second, unrelated arc. Fallback frames keep their usual trail.
-    geo.bakedTrail = !!c.curated;
+    geo.bakedTrail = !!(c.curated || m.bakedTrail);
     const sx = (fi % m.cols) * m.fw;
     const sy = Math.floor(fi / m.cols) * m.fh;
     const ch = m.ch || 0.82;

@@ -15,14 +15,22 @@ const check=(RZ,dir,size)=>{
   for(const k of Object.keys(RZ.ANIM_META))if(k.startsWith('rin_')||k.startsWith('rengai_')||k.startsWith('yalan_')||k.startsWith('zero_')||k.startsWith('shade_')||k.startsWith('forge_')||k.startsWith('moon_')||k.startsWith('abyss_'))RZ.Anim._images[k]=ready;
   const rin=RZ.ROSTER.find(x=>x.id==='rin');
   const action=(sk)=>({char:rin,state:sk.id.endsWith('_ult')?'ult':'skill',stateFrame:0,currentAction:{...sk,skillId:sk.id}});
-  for(const [name,sk,count,cols] of [['skill1',rin.skills[0],6,2],['skill2',rin.skills[1],6,2],['skill3',rin.skills[2],6,2],['ult',rin.ult,8,3]]){
+  for(const [name,sk,count,cols] of [['skill1',rin.skills[0],20,5],['skill2',rin.skills[1],6,2],['skill3',rin.skills[2],6,2],['ult',rin.ult,8,3]]){
     const key='rin_'+name,m=RZ.ANIM_META[key];
-    assert(m.authored && m.cols===cols && m.rows===3 && m.count===count && m.fw===size && m.fh===size,key);
+    assert(m.authored && m.cols===cols && m.rows===(name==='skill1'?4:3) && m.count===count && m.fw===(name==='skill1'?size*5/4:size) && m.fh===size,key);
     assert(fs.existsSync(path.join(dir,m.src)),key+' missing asset');
     const f=action(sk), c=RZ.Anim._select(f);
     assert.equal(c.key,key);
     const seq=[];for(let i=0;i<sk.startup+sk.active+sk.recovery;i++){f.stateFrame=i;seq.push(RZ.Anim._frame(f,c,0).fi)}
     assert(seq.includes(2)&&seq.includes(3)&&seq.includes(count-1),'missing impact/follow-through '+key);
+    if(name==='skill1'){
+      assert(m.sourceMotion && m.bakedTrail);
+      assert.equal(new Set(seq).size,20,'every selected continuous motion cel must be used');
+      assert.equal(seq[sk.startup],5,'dash slash begins on active frame');
+      assert.equal(seq[sk.startup+sk.active-1],11,'arc ends on last active frame');
+      assert.equal(seq.at(-1),19,'settled final stance');
+    }
+
     assert(seq.every((v,i)=>v>=0&&v<count&&(!i||v>=seq[i-1])),'unstable frames '+key);
     console.log('PASS',key,dir,Array.from(new Set(seq)).join(','));
   }
@@ -219,7 +227,9 @@ const check=(RZ,dir,size)=>{
         for(const facing of [1,-1]) {
           const calls=[];
           const ctx={globalAlpha:1,save(){},restore(){},translate(){},rotate(){},scale(x,y){calls.push(['scale',x,y])},drawImage(...a){calls.push(['draw',...a])}};
-          assert(RZ.Anim.tryDraw(ctx,f,fr,{}, {drawH:128,facing,alpha:1}));
+          const geo={drawH:128,facing,alpha:1};
+          assert(RZ.Anim.tryDraw(ctx,f,fr,{},geo));
+          assert.equal(geo.bakedTrail,!!meta.bakedTrail,key+' baked arc flag');
           assert.equal(calls.filter(v=>v[0]==='draw').length,1,key+' duplicated body sprite');
           assert.deepEqual(calls.filter(v=>v[0]==='scale'),[['scale',facing,1]],key+' stretched body sprite');
           drawChecks++;

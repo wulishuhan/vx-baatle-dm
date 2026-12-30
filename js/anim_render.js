@@ -449,7 +449,7 @@ window.RZ = window.RZ || {};
     const fi = clamp(r.fi | 0, 0, m.count - 1);
     // These cels already have the weapon arc painted in; avoid overlaying
     // a second, unrelated arc. Fallback frames keep their usual trail.
-    geo.bakedTrail = !!c.curated;
+    geo.bakedTrail = !!(c.curated || m.bakedTrail);
     const sx = (fi % m.cols) * m.fw;
     const sy = Math.floor(fi / m.cols) * m.fh;
     const ch = m.ch || 0.82;
