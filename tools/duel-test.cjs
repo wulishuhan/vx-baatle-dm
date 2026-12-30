@@ -164,10 +164,8 @@ const {chromium}=require('playwright-core');
         m.picks[1]=i;m.stage=i%5;m.start();b=g.battle;step(600);g.render();
         dmg.push(b.player.maxHp-b.player.hp);
       }
-      const bytes=Object.keys(RZ.Anim._images).reduce((n,key)=>{
-        const m=RZ.ANIM_META[key];return n+m.cols*m.rows*m.fw*m.fh*4;
-      },0);
-      check(bytes<=192*1024*1024,'cache limit');
+      const bytes=RZ.Anim.cacheBytes;
+      check(bytes<=RZ.Perf.cacheLimit,'cache limit');
       check(dmg.every(d=>d>0),'AI attack');
       g.backToSelect();document.querySelector('#vs-back').click();
       document.querySelector('#btn-start').click();g.startTrial();step(150);g.render();

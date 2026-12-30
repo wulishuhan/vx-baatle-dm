@@ -64,6 +64,27 @@ function main() {
     '})();\n';
 
   fs.writeFileSync(OUT, out, 'utf8');
+  // H5 reuses the existing small atlases on mobile/low quality. Frame counts
+  // and layout must match, so generation/asset changes cannot silently drift.
+  const webRoot = path.join(ROOT, '..', '..');
+  const parseMeta = file => {
+    const w = {RZ:{}};
+    new Function('window','RZ',readClean(file))(w,w.RZ);
+    return w.RZ.ANIM_META;
+  };
+  const web = parseMeta(path.join(webRoot,'js','anim_meta.js'));
+  const mp = parseMeta(path.join(SRC,'anim_meta.js'));
+  const compact = {};
+  for(const [key,a] of Object.entries(web)) {
+    const b = mp[key];
+    if(!b || ['count','cols','rows'].some(k=>a[k]!==b[k])) throw new Error('H5 compact atlas mismatch: '+key);
+    const src = 'miniprogram/'+b.src;
+    if(!fs.existsSync(path.join(webRoot,src))) throw new Error('H5 compact atlas missing: '+src);
+    compact[key] = {src,fw:b.fw,fh:b.fh,ch:b.ch,ay:b.ay,...(b.ax!=null?{ax:b.ax}:{})};
+  }
+  fs.writeFileSync(path.join(webRoot,'js','anim_compact.js'),
+    '/* AUTO-GENERATED from WeChat anim_meta.js by tools/mp-engine/build.js */\nwindow.RZ = window.RZ || {};\nRZ.ANIM_COMPACT = '+JSON.stringify(compact,null,2)+';\n','utf8');
+
   const bytes = Buffer.byteLength(out, 'utf8');
   console.log('[build] 写入 ' + path.relative(process.cwd(), OUT) + '（' + bytes + ' 字节，' + ORDER.length + ' 个源文件 + prelude）');
 }

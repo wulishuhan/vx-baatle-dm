@@ -20,39 +20,89 @@ window.RZ = window.RZ || {};
     return RZ.ANIM_REV ? u + '?v=' + RZ.ANIM_REV : u;
   }
 
+  const loadedMeta = new Map();
+  const failedCompact = new Set();
+  const optionalWarm = new Set();
+  const sizeOf = m => m.fw * m.fh * m.rows * m.cols * 4;
+  const budget = () => RZ.Perf ? RZ.Perf.cacheLimit : 192 * 1048576;
+  function chosenMeta(key) {
+    const m = (RZ.ANIM_META || {})[key];
+    const compact = (RZ.ANIM_COMPACT || {})[key];
+    return m && RZ.Perf?.tier > 0 && compact && !failedCompact.has(key) ? {...m,...compact} : m;
+  }
+  function release(key) {
+    bytes -= recent.get(key) || 0;
+    recent.delete(key);
+    loadedMeta.delete(key);
+    optionalWarm.delete(key);
+    delete images[key];
+  }
+  function trim(limit = budget()) {
+    while (recent.size && bytes > limit) {
+      // Evict speculative/unplayed prefetches before visible fighter poses.
+      const speculative = [...recent.keys()].find(k=>optionalWarm.has(k));
+      release(speculative || recent.keys().next().value);
+    }
+  }
   function preload(id) {
     if (!id) return;
-    for (const act of (id === 'forge' ? ['idle','run','hurt'] : ['idle', 'run', 'atk', 'hurt', 'launcher'])) clip(id, act);
-    for (const act of curatedSources(id)) clip(id,act);
-    // Authored compact clips are small enough to warm before their first attack.
-    for (const act of ['skill1','skill2','skill3','ult','ranged','sweep','dashAttack','dive','airHeavy','light1','light2','light3','heavy'])
-      if ((RZ.ANIM_META || {})[id + '_' + act]?.authored) clip(id, act);
+    const has = a => !!(RZ.ANIM_META || {})[id+'_'+a]?.authored;
+    // Warm common body/attack trajectories first. Dedicated normals no longer
+    // compete against three enormous legacy atlases for an unused fallback.
+    const core = new Set(['idle','run','hurt','guard']);
+    for(const a of ['light1','light2','light3']) if(has(a)) core.add(a);
+    if (!['light1','light2','light3'].every(has) && id !== 'forge') {
+      const curated = curatedSources(id);
+      if (curated.size) for(const a of curated) core.add(a);
+      else {
+        core.add('atk');
+        const trim=(RZ.ANIM_TRIM||{})[id+'_atk'];
+        // The selector routes a repeated third hit to heavy instead.
+        if(trim?.light2 && trim?.light3 && trim.light2[1]===trim.light3[1]) core.add('heavy');
+      }
+    }
+    if(has('skill1')) core.add('skill1');
+    else core.add('skill');
+    // Warm only core requests unconditionally; preserve space for other fighters.
+    for(const a of core) clip(id,a);
+    for(const a of ['skill2','skill3','ult','ranged','sweep','dashAttack','dive','airHeavy','heavy','jump','launcher']) {
+      if(core.has(a)) continue;
+      if(!has(a) && a !== 'jump' && a !== 'launcher') continue;
+      const k=id+'_'+a, m=chosenMeta(k);
+      if(m && (images[k] || bytes+sizeOf(m) <= budget()*.75)) clip(id,a,true);
+    }
   }
 
-  function clip(id, act) {
+  function clip(id, act, prefetch = false) {
     const key = id + '_' + act;
-    const m = (RZ.ANIM_META || {})[key];
+    let img = images[key], m = loadedMeta.get(key) || chosenMeta(key);
     if (!m) return null;
-    const size = m.fw * m.fh * m.rows * m.cols * 4;
-    let img = images[key];
-    const budget = RZ.Perf ? RZ.Perf.cacheLimit : 192 * 1024 * 1024;
+    // If a standalone host omitted a compact resource, try the original once.
+    // Keep existing ready atlases through automatic quality changes; a new
+    // allocation uses the current tier, so the cache shrinks progressively.
+    if (img?._compactError) {
+      failedCompact.add(key);
+      release(key); img = null; m = chosenMeta(key);
+    }
+    const size = sizeOf(m);
+    if (!prefetch) optionalWarm.delete(key);
     if (!img) {
+      if(prefetch) optionalWarm.add(key);
       img = new Image();
       img.decoding = 'async';
+      if(m.src.startsWith('miniprogram/')) img.onerror = () => { img._compactError = true; };
       img.src = cacheUrl(m.src);
       images[key] = img;
+      loadedMeta.set(key,m);
       bytes += size;
       if (img.decode) img.decode().catch(() => {});
     }
+    // Test/preview integrations may supply a ready image directly. Track it too.
+    if(!recent.has(key) && !loadedMeta.has(key)) {loadedMeta.set(key,m);bytes+=size;}
     recent.delete(key);
     recent.set(key, size);
-    while (recent.size > 1 && bytes > budget) {
-      const oldest = recent.keys().next().value;
-      bytes -= recent.get(oldest);
-      recent.delete(oldest);
-      delete images[oldest];
-    }
-    if (!img.complete || !img.naturalWidth) return null;
+    trim();
+    if (!images[key] || !img.complete || !img.naturalWidth) return null;
     return { m, img, key };
   }
 
@@ -535,6 +585,6 @@ window.RZ = window.RZ || {};
     return true;
   }
 
-  RZ.Anim = { preload, tryDraw, clip, poseOf, _pose: poseOf, _select: selectClip, _frame: frameIndex, _images: images };
+  RZ.Anim = { preload, trim, get cacheBytes(){return bytes;}, tryDraw, clip, poseOf, _pose: poseOf, _select: selectClip, _frame: frameIndex, _images: images };
 
 })(window.RZ);
