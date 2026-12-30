@@ -1466,7 +1466,7 @@ RZ.CHIBI_META = {
 /* ==================== src/anim_meta.js ==================== */
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action6";
+RZ.ANIM_REV = "20261230_action7";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "packs/p_abyss/anim/abyss_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "packs/p_abyss/anim/abyss_down.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -1574,6 +1574,10 @@ RZ.ANIM_META = {
   "yalan_idle": {"src": "packs/p_yalan/anim/yalan_idle.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[0, 27]]},
   "yalan_jump": {"src": "packs/p_yalan/anim/yalan_jump.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 5, "count": 39, "fps": 24.0, "ch": 0.6211, "ay": 0.9766, "beats": [[7, 10], [21, 26]]},
   "yalan_run": {"src": "packs/p_yalan/anim/yalan_run.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[0, 4], [4, 7], [8, 12], [12, 13], [14, 20], [20, 24], [24, 26]]},
+  "yalan_skill1": {"src": "packs/p_yalan/anim/yalan_skill1.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [7, 3], [14, 4], [20, 5]], "timelineRecovery": true},
+  "yalan_skill2": {"src": "packs/p_yalan/anim/yalan_skill2.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "yalan_skill3": {"src": "packs/p_yalan/anim/yalan_skill3.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "yalan_ult": {"src": "packs/p_yalan/anim/yalan_ult.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [10, 3], [19, 2], [28, 3], [37, 2], [46, 3], [55, 2], [64, 3], [73, 4], [88, 5]]},
   "yalan_skill": {"src": "packs/p_yalan/anim/yalan_skill.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[2, 5], [12, 16], [16, 19]]},
   "yalan_win": {"src": "packs/p_yalan/anim/yalan_win.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[6, 12]]},
   "zero_atk": {"src": "packs/p_zero/anim/zero_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8301, "ay": 0.957, "beats": [[6, 13], [37, 43]]},
@@ -7357,14 +7361,14 @@ window.RZ = window.RZ || {};
       }
       // 独立多段奥义按实际有效帧事件分配姿势，而不是把一次挥击拉长到整个奥义。
       if (m.authored && Array.isArray(m.activeTimeline) && fr >= su) {
-        if (fr >= su+ac) return {fi:m.count-1,phase:'recovery'};
+        if (fr >= su+ac && !m.timelineRecovery) return {fi:m.count-1,phase:'recovery'};
         const elapsed = fr-su;
         let fi=m.activeTimeline[0][1];
         for (const key of m.activeTimeline) {
           if (key[0]>elapsed) break;
           fi=key[1];
         }
-        return {fi:clamp(fi,0,m.count-1),phase:'active'};
+        return {fi:clamp(fi,0,m.count-1),phase:fr>=su+ac?'recovery':'active'};
       }
       if (fr < su) {
         // 起手：缓入蓄势，最多推进 1.8 帧/游戏帧，避免多段区间跳帧
@@ -7490,7 +7494,8 @@ window.RZ = window.RZ || {};
       } else if (kind === 'projectile') {
         rot -= Math.max(0, sw) * 0.05; ox += Math.max(0, sw) * 3;
       } else if (kind === 'backstep_bomb') {
-        rot -= Math.max(0, sw) * 0.30; ox -= Math.max(0, sw) * 14;
+        if (c?.m.authored) { rot *= .2; ox *= .2; oy=0; sx=sy=1; }
+        else { rot -= Math.max(0, sw) * 0.30; ox -= Math.max(0, sw) * 14; }
       }
       if (A.impactFrame != null && A.type === 'attack') {
         const recoil = clamp(1 - (fr - A.impactFrame) / 4, 0, 1);

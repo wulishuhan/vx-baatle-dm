@@ -18,6 +18,7 @@ def main():
     p.add_argument('--body-height',type=int,default=240)
     p.add_argument('--airborne-frames',default='',help='Indices of airborne poses aligned to standing-equivalent body center; other frames retain feet anchor')
     p.add_argument('--wide',action='store_true',help='Use 9:8 cells for wide body poses without shrinking anatomy')
+    p.add_argument('--strict-magenta',action='store_true',help='Protect purple costume and hair; key only near the actual saturated magenta background')
     a=p.parse_args()
     if not a.name.replace('_','').isalnum(): raise ValueError('invalid name')
     im=np.array(Image.open(a.raw).convert('RGB'))
@@ -32,7 +33,10 @@ def main():
             if r*cols+c>=count: continue
             t=im[round(r*h/rows):round((r+1)*h/rows),round(c*w/cols):round((c+1)*w/cols)]
             R,G,B=np.moveaxis(t.astype(np.int16),-1,0)
-            key=(R>140)&(B>120)&(G<115)&(np.minimum(R,B)-G>65)&(np.abs(R-B)<125)
+            if a.strict_magenta:
+                key=(R>220)&(B>210)&(G<70)&(np.abs(R-B)<55)
+            else:
+                key=(R>140)&(B>120)&(G<115)&(np.minimum(R,B)-G>65)&(np.abs(R-B)<125)
             lab,n=label(~key); counts=np.bincount(lab.ravel())
             counts[0]=0
             idx=np.argmax(counts)

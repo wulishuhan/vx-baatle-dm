@@ -1,6 +1,6 @@
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action6";
+RZ.ANIM_REV = "20261230_action7";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "assets/anim/abyss_atk.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "assets/anim/abyss_down.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -108,6 +108,10 @@ RZ.ANIM_META = {
   "yalan_idle": {"src": "assets/anim/yalan_idle.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[0, 27]]},
   "yalan_jump": {"src": "assets/anim/yalan_jump.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 5, "count": 39, "fps": 24.0, "ch": 0.6211, "ay": 0.9766, "beats": [[7, 10], [21, 26]]},
   "yalan_run": {"src": "assets/anim/yalan_run.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[0, 4], [4, 7], [8, 12], [12, 13], [14, 20], [20, 24], [24, 26]]},
+  "yalan_skill1": {"src": "assets/anim/yalan_skill1.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [7, 3], [14, 4], [20, 5]], "timelineRecovery": true},
+  "yalan_skill2": {"src": "assets/anim/yalan_skill2.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "yalan_skill3": {"src": "assets/anim/yalan_skill3.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "yalan_ult": {"src": "assets/anim/yalan_ult.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [10, 3], [19, 2], [28, 3], [37, 2], [46, 3], [55, 2], [64, 3], [73, 4], [88, 5]]},
   "yalan_skill": {"src": "assets/anim/yalan_skill.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[2, 5], [12, 16], [16, 19]]},
   "yalan_win": {"src": "assets/anim/yalan_win.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[6, 12]]},
   "zero_atk": {"src": "assets/anim/zero_atk.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8301, "ay": 0.957, "beats": [[6, 13], [37, 43]]},

@@ -169,14 +169,14 @@ window.RZ = window.RZ || {};
       }
       // 独立多段奥义按实际有效帧事件分配姿势，而不是把一次挥击拉长到整个奥义。
       if (m.authored && Array.isArray(m.activeTimeline) && fr >= su) {
-        if (fr >= su+ac) return {fi:m.count-1,phase:'recovery'};
+        if (fr >= su+ac && !m.timelineRecovery) return {fi:m.count-1,phase:'recovery'};
         const elapsed = fr-su;
         let fi=m.activeTimeline[0][1];
         for (const key of m.activeTimeline) {
           if (key[0]>elapsed) break;
           fi=key[1];
         }
-        return {fi:clamp(fi,0,m.count-1),phase:'active'};
+        return {fi:clamp(fi,0,m.count-1),phase:fr>=su+ac?'recovery':'active'};
       }
       if (fr < su) {
         // 起手：缓入蓄势，最多推进 1.8 帧/游戏帧，避免多段区间跳帧
@@ -302,7 +302,8 @@ window.RZ = window.RZ || {};
       } else if (kind === 'projectile') {
         rot -= Math.max(0, sw) * 0.05; ox += Math.max(0, sw) * 3;
       } else if (kind === 'backstep_bomb') {
-        rot -= Math.max(0, sw) * 0.30; ox -= Math.max(0, sw) * 14;
+        if (c?.m.authored) { rot *= .2; ox *= .2; oy=0; sx=sy=1; }
+        else { rot -= Math.max(0, sw) * 0.30; ox -= Math.max(0, sw) * 14; }
       }
       if (A.impactFrame != null && A.type === 'attack') {
         const recoil = clamp(1 - (fr - A.impactFrame) / 4, 0, 1);
