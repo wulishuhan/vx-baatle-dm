@@ -82,6 +82,16 @@ def main():
    alpha=mask.astype(np.float32)
    alpha[border]=a
    clean[border]=foreground.astype(np.uint8)
+   if args.name.startswith('zero_') and max(bg)<50:
+    # The generator composites a faint gold halo over a near-black field.
+    # Un-premultiply only the measured dim orange rim outside the shield
+    # (right side, close to silhouette); keep solid navy armor and gold trim.
+    R,G,B=np.moveaxis(rgb,-1,0)
+    rim=mask & (np.arange(w)[None,:]>w*.60) & (distance_transform_edt(mask)<=12) & (R<100) & (R-G>12) & (G-B>6)
+    rel=np.maximum(0,rgb[rim]-bg)
+    fac=np.clip(rel[:,0]/170,0.01,1)
+    alpha[rim]=np.minimum(alpha[rim],fac)
+    clean[rim]=np.clip(rel/fac[:,None],0,255).astype(np.uint8)
    art=Image.fromarray(np.dstack([clean,np.round(alpha*255).astype(np.uint8)])).crop((l,u,r,b))
    frames.append((k,art,(int(l),int(u),int(r),int(b)),w,spread,bg.astype(int).tolist()))
  heights=np.array([a.height for k,a,*_ in frames if k in standing],dtype=float)

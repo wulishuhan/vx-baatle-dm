@@ -1,6 +1,6 @@
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action16";
+RZ.ANIM_REV = "20261230_action17";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "assets/anim/abyss_atk.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "assets/anim/abyss_down.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -141,8 +141,8 @@ RZ.ANIM_META = {
   "zero_guard": {"src": "assets/anim/zero_guard.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 3, "count": 20, "fps": 12.0, "ch": 0.8359, "ay": 0.957, "beats": [[5, 8], [8, 9]]},
   "zero_heavy": {"src": "assets/anim/zero_heavy.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[12, 15]]},
   "zero_hurt": {"src": "assets/anim/zero_hurt.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 5, "count": 39, "fps": 24.0, "ch": 0.8359, "ay": 0.957, "beats": [[2, 10]]},
-  "zero_skill1": {"src": "assets/anim/zero_skill1.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 5, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
-  "zero_skill2": {"src": "assets/anim/zero_skill2.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 5, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true},
+  "zero_skill1": {"src": "assets/anim/zero_skill1.webp", "fw": 360, "fh": 288, "cols": 5, "rows": 6, "count": 27, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[5, 19]], "authored": true, "sourceMotion": true},
+  "zero_skill2": {"src": "assets/anim/zero_skill2.webp", "fw": 360, "fh": 288, "cols": 5, "rows": 4, "count": 17, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[7, 11]], "authored": true, "sourceMotion": true},
   "zero_skill3": {"src": "assets/anim/zero_skill3.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [5, 3], [9, 4]]},
   "zero_ult": {"src": "assets/anim/zero_ult.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [8, 3], [22, 2], [29, 3], [38, 2], [45, 3], [54, 2], [61, 3], [72, 4], [85, 5]]},
   "zero_idle": {"src": "assets/anim/zero_idle.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[2, 6], [8, 14], [16, 27]]},

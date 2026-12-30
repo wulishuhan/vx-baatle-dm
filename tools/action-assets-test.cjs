@@ -128,14 +128,24 @@ const check=(RZ,dir,size)=>{
     console.log('PASS',key,dir,Array.from(new Set(seq)).join(','));
   }
   const zero=RZ.ROSTER.find(x=>x.id==='zero');
-  for(const [name,sk,count] of [['skill1',zero.skills[0],5],['skill2',zero.skills[1],5],['skill3',zero.skills[2],6],['ult',zero.ult,6]]){
-    const key='zero_'+name,m=RZ.ANIM_META[key];
-    assert(m.authored && m.cols===2 && m.rows===3 && m.count===count && m.fw===size && m.fh===size,key);
+  for(const [name,sk,count] of [['skill1',zero.skills[0],27],['skill2',zero.skills[1],17],['skill3',zero.skills[2],6],['ult',zero.ult,6]]){
+    const key='zero_'+name,m=RZ.ANIM_META[key],continuous=name==='skill1'||name==='skill2';
+    assert(m.authored && m.cols===(continuous?5:2) && m.rows===(continuous?Math.ceil(count/5):3) && m.count===count && m.fw===(continuous?size*5/4:size) && m.fh===size,key);
     assert(fs.existsSync(path.join(dir,m.src)),key+' missing asset');
     const f={...action(sk),char:zero},c=RZ.Anim._select(f);assert.equal(c.key,key);
+    if(continuous) f.currentAction.impactFrame=sk.startup+1;
     const seq=[];for(let i=0;i<sk.startup+sk.active+sk.recovery;i++){f.stateFrame=i;seq.push(RZ.Anim._frame(f,c,0).fi)}
-    assert.deepEqual([...new Set(seq)].sort(),Array.from({length:count},(_,i)=>i),key+' missing pose');
-    if(name==='skill1'){f.stateFrame=sk.startup+2;assert.equal(RZ.Anim._pose(f,0,c).sx,1,'shield keeps authored proportions')}
+    assert.deepEqual([...new Set(seq)].sort((a,b)=>a-b),Array.from({length:count},(_,i)=>i),key+' missing pose');
+    if(continuous){
+      const beats=name==='skill1'?[5,19]:[7,11];
+      assert(m.sourceMotion && !m.bakedTrail,'real shield motion without baked impact explosion');
+      assert.deepEqual(m.beats[0],beats);
+      assert.equal(seq[sk.startup],beats[0]);
+      assert.equal(seq[sk.startup+sk.active-1],beats[1]);
+      assert.equal(seq.at(-1),count-1);
+      assert(seq.every((v,i)=>!i||v>=seq[i-1]),key+' nonmonotonic on confirmed hit');
+      f.stateFrame=sk.startup+2;assert.equal(RZ.Anim._pose(f,0,c).sx,1,'shield keeps authored proportions');
+    }
     if(name==='skill3')assert.deepEqual([1,5,9].map(i=>seq[sk.startup+i]),[2,3,4],'three thunder casts');
     if(name==='ult')assert.deepEqual([17,33,49,65].map(i=>seq[sk.startup+i]),[3,3,3,3],'four heavenly lightning events');
     const img=RZ.Anim._images[key];RZ.Anim._images[key]={complete:false,naturalWidth:0};
