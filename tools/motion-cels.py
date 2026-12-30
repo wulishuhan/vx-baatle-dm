@@ -14,6 +14,8 @@ def main():
  p.add_argument('--frames',required=True,help='One-based native video cel numbers in temporal order')
  p.add_argument('--standing',required=True,help='Native cel numbers with same starting/ending standing pose')
  p.add_argument('--dust',default='',help='Optional measured rectangle x1,y1,x2,y2:frame numbers separated by commas; only use outside body')
+ p.add_argument('--mp-height',type=int,choices=[160,176],default=176)
+ p.add_argument('--mp-quality',type=int,choices=range(76,89),default=84)
  args=p.parse_args()
  assert args.name.replace('_','').isalnum()
  numbers=list(map(int,args.frames.split(','))); standing=set(map(int,args.standing.split(',')))
@@ -86,7 +88,8 @@ def main():
  if len(heights)<2 or heights.std()/heights.mean()>.08:raise ValueError('standing body scale drift')
  scale=240/np.median(heights)
  # Native cells share one camera, horizontal anchor and scale. Runtime supplies rush movement.
- fw,fh,mw,mh,cols=360,288,220,176,5
+ fw,fh,mh,cols=360,288,args.mp_height,5
+ mw=mh*5//4
  rows=(len(frames)+cols-1)//cols
  web=Image.new('RGBA',(fw*cols,fh*rows));mp=Image.new('RGBA',(mw*cols,mh*rows))
  preview=Image.new('RGB',web.size,(22,35,52));result=[];review=[];cels={}
@@ -113,10 +116,10 @@ def main():
    cel=cels[k];wimg.alpha_composite(cel,((i%gc)*fw,(i//gc)*fh))
    mimg.alpha_composite(cel.resize((mw,mh),Image.Resampling.LANCZOS),((i%gc)*mw,(i//gc)*mh))
   wimg.save(args.out/(name+'.webp'),quality=88,method=6)
-  mimg.save(args.out/(name+'_mp.webp'),quality=84,method=6)
+  mimg.save(args.out/(name+'_mp.webp'),quality=args.mp_quality,method=6)
   atlas_records[name]=dict(source_cels=group,cols=gc,rows=gr,web_bytes=(args.out/(name+'.webp')).stat().st_size,mp_bytes=(args.out/(name+'_mp.webp')).stat().st_size)
  preview.save(args.out/'qc-preview.png')
  review[0].save(args.out/'preview.gif',save_all=True,append_images=review[1:],duration=45,loop=0)
- (args.out/'qc.json').write_text(json.dumps(dict(source=args.source.name,scale=scale,frames=result,width=fw,height=fh,cols=cols,rows=rows,groups=atlas_records,requires_visual_review=True),indent=2))
+ (args.out/'qc.json').write_text(json.dumps(dict(source=args.source.name,scale=scale,frames=result,width=fw,height=fh,mp_width=mw,mp_height=mh,mp_quality=args.mp_quality,cols=cols,rows=rows,groups=atlas_records,requires_visual_review=True),indent=2))
  print('accepted',len(frames),'scale',scale,atlas_records)
 if __name__=='__main__':main()

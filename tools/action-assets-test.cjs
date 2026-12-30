@@ -245,7 +245,7 @@ const check=(RZ,dir,size)=>{
       }
     }
   }
-  assert.equal(clips,41);
+  assert.equal(clips,44);
   console.log('PASS',dir,clips,'authored clips,',drawChecks,'mirrored Canvas frames with no body warp or ghost duplication');
   // Actual dedicated jab, cross and uppercut cels must all survive the
   // timing map even on a hit-confirmed chained attack, with loading fallback.
@@ -267,10 +267,29 @@ const check=(RZ,dir,size)=>{
     RZ.Anim._images[key]=old;
   }
   console.log('PASS',dir,'Rengai three continuous unique punch clips, all cels on confirmed hit and chain');
-  // Three materially different, manually reviewed weapon trajectories.
+  // New dedicated Rin slashes use every selected cel during a linked,
+  // hit-confirmed attack; the curated clips below remain loading fallbacks.
+  const slashCounts=[12,10,13], slashBeats=[[4,7],[4,7],[3,7]];
+  for(let i=0;i<3;i++){
+    const name='light'+(i+1),key='rin_'+name,m=RZ.ANIM_META[key],A={...rin.normals.light[i],name,linked:i>0,impactFrame:rin.normals.light[i].startup+1};
+    assert(m.authored && m.sourceMotion && m.bakedTrail && m.count===slashCounts[i] && m.fw===(size===288?360:200) && m.fh===(size===288?288:160));
+    assert(fs.existsSync(path.join(dir,m.src)));
+    assert.deepEqual(m.beats[0],slashBeats[i]);
+    const f={char:rin,state:'attack',stateFrame:0,currentAction:A},c=RZ.Anim._select(f),seq=[];
+    assert.equal(c.key,key);
+    for(let fr=0;fr<A.startup+A.active+A.recovery;fr++){f.stateFrame=fr;seq.push(RZ.Anim._frame(f,c,0).fi)}
+    assert.deepEqual([...new Set(seq)],Array.from({length:m.count},(_,j)=>j),key+' missing motion cel on confirmed contact');
+    assert.equal(seq[A.startup],m.beats[0][0]);
+    assert.equal(seq[A.startup+A.active-1],m.beats[0][1]);
+    assert.equal(seq.at(-1),m.count-1);
+  }
+  console.log('PASS',dir,'Rin three continuous unique slash clips, all cels on confirmed hit and chain');
+  // Three materially different, manually reviewed fallback weapon trajectories.
   const wanted=[['rin_atk',[16,18,20,23]],['rin_heavy',[9,10,11,12]],['rin_launcher',[10,11,12,14,16,18]]];
   for(let n=0;n<3;n++) {
     const A={...rin.normals.light[n],name:'light'+(n+1)},f={char:rin,state:'attack',currentAction:A,x:400,y:500,stateFrame:A.startup};
+    const dedicated='rin_light'+(n+1),dedicatedImage=RZ.Anim._images[dedicated];
+    RZ.Anim._images[dedicated]={complete:false,naturalWidth:0};
     const hit=[];
     for(let j=0;j<A.active;j++){
       f.stateFrame=A.startup+j;
@@ -292,6 +311,7 @@ const check=(RZ,dir,size)=>{
     const fallback=RZ.Anim._select(f);
     assert(!fallback?.curated,'fallback must not claim baked arc');
     RZ.Anim._images[wanted[n][0]]=old;
+    RZ.Anim._images[dedicated]=dedicatedImage;
   }
   console.log('PASS',dir,'Rin J1 horizontal arc, J2 low crosscut, J3 ascending slash, actual attack cels and fallback');
   const legacy={m:RZ.ANIM_META.rin_skill,key:'rin_skill'};
