@@ -255,7 +255,7 @@ const check=(RZ,dir,size)=>{
       }
     }
   }
-  assert.equal(clips,48);
+  assert.equal(clips,51);
   console.log('PASS',dir,clips,'authored clips,',drawChecks,'mirrored Canvas frames with no body warp or ghost duplication');
   for(const char of [forge,RZ.makeEnemy('forge')]) {
     for(const [i,name] of ['light1','light2','light3','heavy'].entries()){
@@ -277,6 +277,23 @@ const check=(RZ,dir,size)=>{
     }
   }
   console.log('PASS',dir,'Forge fighter and boss four fist actions, all phases, no hammer fallback');
+  for(const char of [moon,RZ.makeEnemy('moon')]) {
+    for(const [i,base] of char.normals.light.entries()){
+      const name='light'+(i+1),key='moon_'+name,m=RZ.ANIM_META[key],A={...base,name,impactFrame:base.startup+1};
+      assert(m.authored && m.linearTiming && !m.bakedTrail && fs.existsSync(path.join(dir,m.src)));
+      const f={char,state:'attack',stateFrame:0,currentAction:A},c=RZ.Anim._select(f),seq=[];
+      assert.equal(c.key,key);
+      for(let fr=0;fr<A.startup+A.active+A.recovery;fr++){f.stateFrame=fr;seq.push(RZ.Anim._frame(f,c,0).fi)}
+      assert.deepEqual([...new Set(seq)],Array.from({length:m.count},(_,j)=>j),key+' complete moon gesture');
+      assert.equal(seq[A.startup],m.beats[0][0]);assert.equal(seq[A.startup+A.active-1],m.beats[0][1]);
+      assert.equal(seq.at(-1),m.count-1);
+      const old=RZ.Anim._images[key];RZ.Anim._images[key]={complete:false,naturalWidth:0};
+      assert.notEqual(RZ.Anim._select(f)?.key,key,'fallback when an authored clip is loading');
+      RZ.Anim._images[key]=old;
+    }
+  }
+  console.log('PASS',dir,'Moon fighter three unique body gestures, boss existing two actions, complete timeline');
+
   // Actual dedicated jab, cross and uppercut cels must all survive the
   // timing map even on a hit-confirmed chained attack, with loading fallback.
   const punchCounts=[13,14,20], punchBeats=[[4,7],[4,8],[7,13]];

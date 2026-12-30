@@ -687,6 +687,27 @@ RZ.ANIM_COMPACT = {
     "ch": 0.8333,
     "ay": 0.95486
   },
+  "moon_light1": {
+    "src": "miniprogram/packs/p_moon/anim/moon_light1.webp",
+    "fw": 198,
+    "fh": 176,
+    "ch": 0.83333,
+    "ay": 0.95486
+  },
+  "moon_light2": {
+    "src": "miniprogram/packs/p_moon/anim/moon_light2.webp",
+    "fw": 198,
+    "fh": 176,
+    "ch": 0.83333,
+    "ay": 0.95486
+  },
+  "moon_light3": {
+    "src": "miniprogram/packs/p_moon/anim/moon_light3.webp",
+    "fw": 198,
+    "fh": 176,
+    "ch": 0.83333,
+    "ay": 0.95486
+  },
   "moon_skill1": {
     "src": "miniprogram/packs/p_moon/anim/moon_skill1.webp",
     "fw": 198,

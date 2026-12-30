@@ -59,10 +59,11 @@ function makeCtx() {
 
 /* ---------------- 假主 canvas ---------------- */
 const ctx = makeCtx();
+const imageRequests = [];
 const fakeCanvas = {
   width: 1280,
   height: 720,
-  createImage() { return { width: 0, height: 0, src: '', onload: null, onerror: null }; },
+  createImage() { return { width: 0, height: 0, _src: '', get src(){return this._src}, set src(v){this._src=v;imageRequests.push(v)}, onload: null, onerror: null }; },
   getContext(type) { return type === '2d' ? ctx : null; }
 };
 
@@ -130,9 +131,14 @@ assert.deepStrictEqual(Object.keys(RZ.Anim._images), [], 'preload([]) 应释放�
 assert.strictEqual(RZ.Anim.clip('rin', 'idle'), null, '未 preload 时 clip() 应返回 null');
 assert.deepStrictEqual(Object.keys(RZ.Anim._images), [], 'clip() 不应在小程序端懒建图片');
 
+imageRequests.length=0;
 RZ.Anim.preload(['rin', 'zero', 'shade', 'forge', 'moon', 'abyss']);
 const rzKeys = Object.keys(RZ.Anim._images);
-assert.deepStrictEqual(rzKeys.sort(), [...warmRin,'zero_idle','zero_atk','zero_heavy','zero_skill1','zero_skill2','zero_skill3','zero_ult','shade_idle','shade_atk','shade_heavy','shade_skill1','shade_skill2','shade_skill3','shade_ult','forge_idle','forge_skill1','forge_skill2','forge_skill3','forge_ult','forge_light1','forge_light2','forge_light3','forge_heavy','moon_idle','moon_skill1','moon_skill2','moon_skill3','moon_ult','abyss_idle','abyss_skill1','abyss_skill2','abyss_skill3','abyss_ult'].sort());
+const requestedKeys = [...warmRin,'zero_idle','zero_atk','zero_heavy','zero_skill1','zero_skill2','zero_skill3','zero_ult','shade_idle','shade_atk','shade_heavy','shade_skill1','shade_skill2','shade_skill3','shade_ult','forge_idle','forge_skill1','forge_skill2','forge_skill3','forge_ult','forge_light1','forge_light2','forge_light3','forge_heavy','moon_idle','moon_skill1','moon_skill2','moon_skill3','moon_ult','moon_light1','moon_light2','moon_light3','abyss_idle','abyss_skill1','abyss_skill2','abyss_skill3','abyss_ult'].sort();
+assert.deepStrictEqual(imageRequests.map(src=>path.basename(src,'.webp')).sort(),requestedKeys,'所有预热请求都发出');
+assert(rzKeys.every(k=>requestedKeys.includes(k)), '缓存只保留预期角色动作');
+const decoded=rzKeys.reduce((a,k)=>{const m=RZ.ANIM_META[k];return a+m.fw*m.fh*m.cols*m.rows*4},0);
+assert(decoded<=RZ.Perf.cacheLimit,'多角色预热超预算时必须淘汰旧图集');
 RZ.Anim.clip('rin','run');
 RZ.Anim.preload(['rin']);
 assert.deepStrictEqual(Object.keys(RZ.Anim._images).sort(), [...warmRin,'rin_run'].sort(), '保留已使用的动作，释放离场角色');

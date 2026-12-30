@@ -1,0 +1,377 @@
+{
+  "moon_light1": {
+    "scale": 0.6986899563318777,
+    "frames": [
+      {
+        "frame": 0,
+        "source_cell": 0,
+        "source_image": "moon-light1-imagegen-raw.png",
+        "x": 83,
+        "y": 35,
+        "width": 166,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 1,
+        "source_cell": 1,
+        "source_image": "moon-light1-imagegen-raw.png",
+        "x": 73,
+        "y": 39,
+        "width": 166,
+        "height": 236,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 2,
+        "source_cell": 2,
+        "source_image": "moon-light1-imagegen-raw.png",
+        "x": 65,
+        "y": 42,
+        "width": 168,
+        "height": 233,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 3,
+        "source_cell": 3,
+        "source_image": "moon-light1-imagegen-raw.png",
+        "x": 65,
+        "y": 46,
+        "width": 183,
+        "height": 229,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 4,
+        "source_cell": 4,
+        "source_image": "moon-light1-imagegen-raw.png",
+        "x": 57,
+        "y": 45,
+        "width": 201,
+        "height": 230,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 5,
+        "source_cell": 5,
+        "source_image": "moon-light1-imagegen-raw.png",
+        "x": 53,
+        "y": 44,
+        "width": 193,
+        "height": 231,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 6,
+        "source_cell": 6,
+        "source_image": "moon-light1-imagegen-raw.png",
+        "x": 67,
+        "y": 42,
+        "width": 182,
+        "height": 233,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 7,
+        "source_cell": 7,
+        "source_image": "moon-light1-imagegen-raw.png",
+        "x": 62,
+        "y": 37,
+        "width": 177,
+        "height": 238,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 8,
+        "source_cell": 8,
+        "source_image": "moon-light1-imagegen-raw.png",
+        "x": 74,
+        "y": 35,
+        "width": 170,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      }
+    ],
+    "requires_visual_review": true,
+    "processing": {
+      "chroma": "red-magenta",
+      "standing_frames": [
+        0,
+        8
+      ],
+      "body_height": 240,
+      "wide": true
+    }
+  },
+  "moon_light2": {
+    "scale": 0.6442953020134228,
+    "frames": [
+      {
+        "frame": 0,
+        "source_cell": 0,
+        "source_image": "moon-light2-imagegen-raw.png",
+        "x": 86,
+        "y": 35,
+        "width": 150,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 1,
+        "source_cell": 1,
+        "source_image": "moon-light2-imagegen-raw.png",
+        "x": 85,
+        "y": 37,
+        "width": 137,
+        "height": 238,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 2,
+        "source_cell": 2,
+        "source_image": "moon-light2-imagegen-raw.png",
+        "x": 83,
+        "y": 38,
+        "width": 142,
+        "height": 237,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 3,
+        "source_cell": 3,
+        "source_image": "moon-light2-imagegen-raw.png",
+        "x": 81,
+        "y": 37,
+        "width": 143,
+        "height": 238,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 4,
+        "source_cell": 4,
+        "source_image": "moon-light2-imagegen-raw.png",
+        "x": 69,
+        "y": 40,
+        "width": 207,
+        "height": 235,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 5,
+        "source_cell": 5,
+        "source_image": "moon-light2-imagegen-raw.png",
+        "x": 66,
+        "y": 39,
+        "width": 214,
+        "height": 236,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 6,
+        "source_cell": 6,
+        "source_image": "moon-light2-imagegen-raw.png",
+        "x": 76,
+        "y": 40,
+        "width": 190,
+        "height": 235,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 7,
+        "source_cell": 7,
+        "source_image": "moon-light2-imagegen-raw.png",
+        "x": 81,
+        "y": 39,
+        "width": 155,
+        "height": 236,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 8,
+        "source_cell": 8,
+        "source_image": "moon-light2-imagegen-raw.png",
+        "x": 87,
+        "y": 35,
+        "width": 150,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      }
+    ],
+    "requires_visual_review": true,
+    "processing": {
+      "chroma": "red-magenta",
+      "standing_frames": [
+        0,
+        8
+      ],
+      "body_height": 240,
+      "wide": true
+    }
+  },
+  "moon_light3": {
+    "scale": 0.837696335078534,
+    "frames": [
+      {
+        "frame": 0,
+        "source_cell": 0,
+        "source_image": "moon-light3-imagegen-raw.png",
+        "x": 86,
+        "y": 34,
+        "width": 165,
+        "height": 241,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 1,
+        "source_cell": 1,
+        "source_image": "moon-light3-imagegen-raw.png",
+        "x": 74,
+        "y": 50,
+        "width": 173,
+        "height": 225,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 2,
+        "source_cell": 2,
+        "source_image": "moon-light3-imagegen-raw.png",
+        "x": 68,
+        "y": 67,
+        "width": 175,
+        "height": 208,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 3,
+        "source_cell": 3,
+        "source_image": "moon-light3-imagegen-raw.png",
+        "x": 62,
+        "y": 85,
+        "width": 183,
+        "height": 190,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 4,
+        "source_cell": 4,
+        "source_image": "moon-light3-imagegen-raw.png",
+        "x": 67,
+        "y": 79,
+        "width": 185,
+        "height": 196,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 5,
+        "source_cell": 5,
+        "source_image": "moon-light3-imagegen-raw.png",
+        "x": 77,
+        "y": 64,
+        "width": 173,
+        "height": 211,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 6,
+        "source_cell": 6,
+        "source_image": "moon-light3-imagegen-raw.png",
+        "x": 71,
+        "y": 48,
+        "width": 169,
+        "height": 227,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 7,
+        "source_cell": 7,
+        "source_image": "moon-light3-imagegen-raw.png",
+        "x": 67,
+        "y": 32,
+        "width": 166,
+        "height": 243,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 8,
+        "source_cell": 8,
+        "source_image": "moon-light3-imagegen-raw.png",
+        "x": 71,
+        "y": 35,
+        "width": 159,
+        "height": 240,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 9,
+        "source_cell": 9,
+        "source_image": "moon-light3-imagegen-raw.png",
+        "x": 74,
+        "y": 42,
+        "width": 168,
+        "height": 233,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 10,
+        "source_cell": 10,
+        "source_image": "moon-light3-imagegen-raw.png",
+        "x": 76,
+        "y": 49,
+        "width": 167,
+        "height": 226,
+        "baseline": 275,
+        "anchor": "feet"
+      },
+      {
+        "frame": 11,
+        "source_cell": 11,
+        "source_image": "moon-light3-imagegen-raw.png",
+        "x": 81,
+        "y": 36,
+        "width": 164,
+        "height": 239,
+        "baseline": 275,
+        "anchor": "feet"
+      }
+    ],
+    "requires_visual_review": true,
+    "processing": {
+      "chroma": "red-magenta",
+      "standing_frames": [
+        0,
+        11
+      ],
+      "body_height": 240,
+      "wide": true
+    }
+  }
+}
