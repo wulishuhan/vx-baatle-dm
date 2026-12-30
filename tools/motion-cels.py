@@ -8,11 +8,13 @@ from scipy.ndimage import label,binary_erosion,binary_fill_holes,distance_transf
 def main():
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument('--source',type=Path,required=True)
+ p.add_argument('--name',default='rin_skill1',help='Output atlas ID (only alphanumeric and underscore)')
  p.add_argument('--out',type=Path,required=True)
  p.add_argument('--frames',required=True,help='One-based native video cel numbers in temporal order')
  p.add_argument('--standing',required=True,help='Native cel numbers with same starting/ending standing pose')
  p.add_argument('--dust',default='',help='Optional measured rectangle x1,y1,x2,y2:frame numbers separated by commas; only use outside body')
  args=p.parse_args()
+ assert args.name.replace('_','').isalnum()
  numbers=list(map(int,args.frames.split(','))); standing=set(map(int,args.standing.split(',')))
  assert numbers==sorted(set(numbers)) and standing.issubset(numbers)
  rect=None; dust=set()
@@ -33,12 +35,20 @@ def main():
    purple=bg[0]>bg[1]+15
    threshold=max(43,spread*3+10) if purple else max(20,spread*2+7)
    mask=delta>threshold
-   if bg[0]>bg[1]+45:
+   if args.name.startswith('rin_') and bg[0]>bg[1]+45:
     # Rin has no saturated pink/purple design elements. Remove chroma
     # spill even in enclosed hair/leg gaps; skin does not meet blue excess.
     R,G,B=np.moveaxis(rgb,-1,0)
     mask &= ~((R-G>45)&(B-G>45)&(R>G*1.2)&(B>G*1.2))
 
+   if args.name.startswith('rengai_'):
+    # Warm red/gold/black character, with no cyan, blue or violet costume
+    # features. Suppress the generator's teal radial background spill while
+    # preserving orange flames, skin, dark red hair and gold armor.
+    R,G,B=np.moveaxis(rgb,-1,0)
+    cold=((B>110)&(B-R>18))|((G>110)&(B>110)&(G-R>12)&(B-R>12))
+    magenta=(R-G>50)&(B-G>50)&(B>R*.7)
+    mask &= ~(cold|magenta)
    if k in dust:
     x1,y1,x2,y2=rect
     assert 0<=x1<x2<=w and 0<=y1<y2<=h
@@ -90,10 +100,10 @@ def main():
   result.append(dict(source_cel=k,source_bbox=box,x=x,y=y,width=art.width,height=art.height,baseline=y+art.height,edge_color=bg,edge_variation=round(spread,2)))
   bg_img=Image.new('RGBA',cel.size,(22,35,52,255));bg_img.alpha_composite(cel);review.append(bg_img.convert('RGB'))
  args.out.mkdir(exist_ok=False,parents=True)
- web.save(args.out/'rin_skill1.webp',quality=88,method=6)
- mp.save(args.out/'rin_skill1_mp.webp',quality=84,method=6)
+ web.save(args.out/(args.name+'.webp'),quality=88,method=6)
+ mp.save(args.out/(args.name+'_mp.webp'),quality=84,method=6)
  preview.save(args.out/'qc-preview.png')
- review[0].save(args.out/'preview.gif',save_all=True,append_images=review[1:],duration=[55]*5+[35]*7+[75]*8,loop=0)
+ review[0].save(args.out/'preview.gif',save_all=True,append_images=review[1:],duration=45,loop=0)
  (args.out/'qc.json').write_text(json.dumps(dict(source=args.source.name,scale=scale,frames=result,width=fw,height=fh,cols=cols,rows=rows,requires_visual_review=True),indent=2))
- print('accepted',len(frames),'scale',scale,'Web', (args.out/'rin_skill1.webp').stat().st_size,'MP',(args.out/'rin_skill1_mp.webp').stat().st_size)
+ print('accepted',len(frames),'scale',scale,'Web', (args.out/(args.name+'.webp')).stat().st_size,'MP',(args.out/(args.name+'_mp.webp')).stat().st_size)
 if __name__=='__main__':main()

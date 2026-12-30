@@ -2,8 +2,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 global.wx={};
 const MP=require('../miniprogram/engine/rz-bundle.js');
-const win={RZ:{}};
-for(const name of ['config','fighter']) new Function('window','RZ',fs.readFileSync(path.join(__dirname,'..','js',name+'.js'),'utf8'))(win,win.RZ);
+const win={RZ:{Art:{drawFighter(){}}}};
+for(const name of ['config','fighter','chibi_render']) new Function('window','RZ',fs.readFileSync(path.join(__dirname,'..','js',name+'.js'),'utf8'))(win,win.RZ);
 for(const [label,RZ] of [['Web',win.RZ],['MP',MP]]){
   const fx=RZ.FX, events=[];
   RZ.FX=Object.fromEntries(['slash','ring','line','burst','dust','impact','directionalShake','zoom','flash'].map(name=>[name,(...args)=>events.push({name,args})]));
@@ -28,6 +28,15 @@ for(const [label,RZ] of [['Web',win.RZ],['MP',MP]]){
   }
   for (const ch of RZ.ROSTER) if(ch.weapon!=='twinblade'&&ch.weapon!=='claw') {
     assert(!move(ch.id,{name:'heavy',super:true}).some(e=>e.name==='slash'),ch.id);
+  }
+  // Verify the separate body-local crescent overlay cannot silently add a
+  // sword to fists, shields, magic users, projectiles or throws.
+  for(const ch of RZ.ROSTER) {
+    const blade=ch.weapon==='twinblade'||ch.weapon==='claw';
+    assert.equal(RZ.canDrawSlashArc({char:ch,state:'attack',currentAction:{name:'light1'}}),blade,ch.id);
+    assert.equal(RZ.canDrawSlashArc({char:ch,state:'attack',currentAction:{name:'throw'}}),false);
+    assert.equal(RZ.canDrawSlashArc({char:ch,state:'skill',currentAction:{kind:'projectile'}}),false);
+    assert.equal(RZ.canDrawSlashArc({char:ch,state:'skill',currentAction:{kind:'dash_slash'}}),blade);
   }
   RZ.FX=fx;
   console.log('PASS',label,'weapon-specific normal, mirrored punch, low sweep, launcher, whiff');

@@ -212,11 +212,21 @@ window.RZ = window.RZ || {};
     ctx.restore();
   }
 
+  // A sword arc is only appropriate for an actual blade/claw melee motion.
+  // Gauntlet, shield and magic attacks already have their own strikeTrail/FX;
+  // painting a crescent on every action made fists look like sword swings.
+  function canDrawSlashArc(f) {
+    const A=f.currentAction;
+    if (!A || !['twinblade','claw'].includes(f.char?.weapon)) return false;
+    if (f.state==='attack') return A.name!=='throw';
+    return f.state==='skill' && ['dash_slash','uppercut','slam'].includes(A.kind);
+  }
+  RZ.canDrawSlashArc=canDrawSlashArc;
   /* -------- 攻击刀光弧：角色局部坐标（原点脚底，面向 +x） -------- */
   function drawSlashArc(ctx, f, t, drawH) {
     const st = f.state;
     const A = f.currentAction;
-    if (!((st === 'attack' || st === 'skill') && A)) return;
+    if (!canDrawSlashArc(f)) return;
     const f0 = f.stateFrame || 0;
     const s0 = A.startup || 6, ac = A.active || 6;
     if (!(f0 > s0 && f0 <= s0 + ac)) return;

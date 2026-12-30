@@ -35,14 +35,21 @@ const check=(RZ,dir,size)=>{
     console.log('PASS',key,dir,Array.from(new Set(seq)).join(','));
   }
   const rengai=RZ.ROSTER.find(x=>x.id==='rengai');
-  for(const [name,sk,count,cols] of [['skill1',rengai.skills[0],6,2],['skill2',rengai.skills[1],6,2],['skill3',rengai.skills[2],6,2],['ult',rengai.ult,9,3]]){
+  for(const [name,sk,count,cols] of [['skill1',rengai.skills[0],24,5],['skill2',rengai.skills[1],6,2],['skill3',rengai.skills[2],6,2],['ult',rengai.ult,9,3]]){
     const key='rengai_'+name,m=RZ.ANIM_META[key];
-    assert(m.authored && m.cols===cols && m.rows===3 && m.count===count && m.fw===size && m.fh===size,key);
+    assert(m.authored && m.cols===cols && m.rows===(name==='skill1'?5:3) && m.count===count && m.fw===(name==='skill1'?size*5/4:size) && m.fh===size,key);
     assert(fs.existsSync(path.join(dir,m.src)),key+' missing asset');
     const f={...action(sk),char:rengai},c=RZ.Anim._select(f);
     assert.equal(c.key,key);
     const seq=[];for(let i=0;i<sk.startup+sk.active+sk.recovery;i++){f.stateFrame=i;seq.push(RZ.Anim._frame(f,c,0).fi)}
     assert.equal(new Set(seq).size,count,key+' missing pose');
+    if(name==='skill1'){
+      assert(m.sourceMotion && !m.bakedTrail,'punch remains free of baked hit flash');
+      assert.equal(seq[sk.startup],8,'extended fist starts active window');
+      assert.equal(seq[sk.startup+sk.active-1],13,'extended fist follows through');
+      assert.equal(seq.at(-1),23,'settled boxing stance');
+    }
+
     assert(seq.every(v=>v>=0&&v<count),key+' out of bounds');
     if(name==='ult'){
       const strikes=[3,4,5,3,4,5,3,7];

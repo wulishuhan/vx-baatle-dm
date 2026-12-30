@@ -1,0 +1,491 @@
+{
+  "source": "rengai-skill1-yuanbao-motion-source.mp4",
+  "scale": 0.5620608899297423,
+  "frames": [
+    {
+      "source_cel": 1,
+      "source_bbox": [
+        262,
+        170,
+        508,
+        597
+      ],
+      "x": 111,
+      "y": 35,
+      "width": 138,
+      "height": 240,
+      "baseline": 275,
+      "edge_color": [
+        251,
+        3,
+        248
+      ],
+      "edge_variation": 5.74
+    },
+    {
+      "source_cel": 17,
+      "source_bbox": [
+        262,
+        180,
+        512,
+        596
+      ],
+      "x": 111,
+      "y": 41,
+      "width": 141,
+      "height": 234,
+      "baseline": 275,
+      "edge_color": [
+        208,
+        112,
+        236
+      ],
+      "edge_variation": 4.36
+    },
+    {
+      "source_cel": 21,
+      "source_bbox": [
+        230,
+        194,
+        502,
+        594
+      ],
+      "x": 93,
+      "y": 50,
+      "width": 153,
+      "height": 225,
+      "baseline": 275,
+      "edge_color": [
+        184,
+        166,
+        232
+      ],
+      "edge_variation": 3.16
+    },
+    {
+      "source_cel": 25,
+      "source_bbox": [
+        232,
+        200,
+        502,
+        594
+      ],
+      "x": 95,
+      "y": 54,
+      "width": 152,
+      "height": 221,
+      "baseline": 275,
+      "edge_color": [
+        155,
+        212,
+        235
+      ],
+      "edge_variation": 4.12
+    },
+    {
+      "source_cel": 30,
+      "source_bbox": [
+        232,
+        202,
+        500,
+        595
+      ],
+      "x": 95,
+      "y": 54,
+      "width": 151,
+      "height": 221,
+      "baseline": 275,
+      "edge_color": [
+        144,
+        225,
+        234
+      ],
+      "edge_variation": 3.16
+    },
+    {
+      "source_cel": 34,
+      "source_bbox": [
+        232,
+        200,
+        502,
+        595
+      ],
+      "x": 95,
+      "y": 53,
+      "width": 152,
+      "height": 222,
+      "baseline": 275,
+      "edge_color": [
+        138,
+        232,
+        236
+      ],
+      "edge_variation": 3.46
+    },
+    {
+      "source_cel": 40,
+      "source_bbox": [
+        234,
+        202,
+        494,
+        594
+      ],
+      "x": 96,
+      "y": 55,
+      "width": 146,
+      "height": 220,
+      "baseline": 275,
+      "edge_color": [
+        138,
+        233,
+        236
+      ],
+      "edge_variation": 3.0
+    },
+    {
+      "source_cel": 45,
+      "source_bbox": [
+        266,
+        204,
+        532,
+        595
+      ],
+      "x": 114,
+      "y": 55,
+      "width": 150,
+      "height": 220,
+      "baseline": 275,
+      "edge_color": [
+        138,
+        234,
+        236
+      ],
+      "edge_variation": 3.61
+    },
+    {
+      "source_cel": 46,
+      "source_bbox": [
+        274,
+        202,
+        644,
+        598
+      ],
+      "x": 118,
+      "y": 52,
+      "width": 208,
+      "height": 223,
+      "baseline": 275,
+      "edge_color": [
+        138,
+        234,
+        236
+      ],
+      "edge_variation": 3.61
+    },
+    {
+      "source_cel": 51,
+      "source_bbox": [
+        274,
+        194,
+        640,
+        598
+      ],
+      "x": 118,
+      "y": 48,
+      "width": 206,
+      "height": 227,
+      "baseline": 275,
+      "edge_color": [
+        138,
+        234,
+        236
+      ],
+      "edge_variation": 5.0
+    },
+    {
+      "source_cel": 55,
+      "source_bbox": [
+        272,
+        194,
+        640,
+        598
+      ],
+      "x": 117,
+      "y": 48,
+      "width": 207,
+      "height": 227,
+      "baseline": 275,
+      "edge_color": [
+        163,
+        204,
+        231
+      ],
+      "edge_variation": 3.61
+    },
+    {
+      "source_cel": 64,
+      "source_bbox": [
+        272,
+        196,
+        640,
+        598
+      ],
+      "x": 117,
+      "y": 49,
+      "width": 207,
+      "height": 226,
+      "baseline": 275,
+      "edge_color": [
+        145,
+        225,
+        233
+      ],
+      "edge_variation": 3.46
+    },
+    {
+      "source_cel": 67,
+      "source_bbox": [
+        272,
+        196,
+        640,
+        598
+      ],
+      "x": 117,
+      "y": 49,
+      "width": 207,
+      "height": 226,
+      "baseline": 275,
+      "edge_color": [
+        140,
+        230,
+        234
+      ],
+      "edge_variation": 3.46
+    },
+    {
+      "source_cel": 72,
+      "source_bbox": [
+        272,
+        196,
+        640,
+        598
+      ],
+      "x": 117,
+      "y": 49,
+      "width": 207,
+      "height": 226,
+      "baseline": 275,
+      "edge_color": [
+        147,
+        221,
+        231
+      ],
+      "edge_variation": 3.61
+    },
+    {
+      "source_cel": 73,
+      "source_bbox": [
+        272,
+        196,
+        640,
+        598
+      ],
+      "x": 117,
+      "y": 49,
+      "width": 207,
+      "height": 226,
+      "baseline": 275,
+      "edge_color": [
+        143,
+        224,
+        233
+      ],
+      "edge_variation": 3.32
+    },
+    {
+      "source_cel": 75,
+      "source_bbox": [
+        272,
+        196,
+        600,
+        598
+      ],
+      "x": 117,
+      "y": 49,
+      "width": 184,
+      "height": 226,
+      "baseline": 275,
+      "edge_color": [
+        191,
+        165,
+        230
+      ],
+      "edge_variation": 8.77
+    },
+    {
+      "source_cel": 77,
+      "source_bbox": [
+        274,
+        198,
+        522,
+        596
+      ],
+      "x": 118,
+      "y": 51,
+      "width": 139,
+      "height": 224,
+      "baseline": 275,
+      "edge_color": [
+        146,
+        223,
+        231
+      ],
+      "edge_variation": 3.74
+    },
+    {
+      "source_cel": 79,
+      "source_bbox": [
+        272,
+        196,
+        516,
+        595
+      ],
+      "x": 117,
+      "y": 51,
+      "width": 137,
+      "height": 224,
+      "baseline": 275,
+      "edge_color": [
+        138,
+        232,
+        234
+      ],
+      "edge_variation": 3.0
+    },
+    {
+      "source_cel": 82,
+      "source_bbox": [
+        258,
+        188,
+        512,
+        593
+      ],
+      "x": 109,
+      "y": 47,
+      "width": 143,
+      "height": 228,
+      "baseline": 275,
+      "edge_color": [
+        136,
+        232,
+        234
+      ],
+      "edge_variation": 4.58
+    },
+    {
+      "source_cel": 85,
+      "source_bbox": [
+        258,
+        192,
+        512,
+        593
+      ],
+      "x": 109,
+      "y": 50,
+      "width": 143,
+      "height": 225,
+      "baseline": 275,
+      "edge_color": [
+        138,
+        232,
+        234
+      ],
+      "edge_variation": 3.0
+    },
+    {
+      "source_cel": 90,
+      "source_bbox": [
+        258,
+        190,
+        510,
+        593
+      ],
+      "x": 109,
+      "y": 48,
+      "width": 142,
+      "height": 227,
+      "baseline": 275,
+      "edge_color": [
+        138,
+        233,
+        236
+      ],
+      "edge_variation": 3.0
+    },
+    {
+      "source_cel": 97,
+      "source_bbox": [
+        260,
+        188,
+        512,
+        594
+      ],
+      "x": 110,
+      "y": 47,
+      "width": 142,
+      "height": 228,
+      "baseline": 275,
+      "edge_color": [
+        138,
+        233,
+        236
+      ],
+      "edge_variation": 3.0
+    },
+    {
+      "source_cel": 104,
+      "source_bbox": [
+        260,
+        170,
+        510,
+        596
+      ],
+      "x": 110,
+      "y": 36,
+      "width": 141,
+      "height": 239,
+      "baseline": 275,
+      "edge_color": [
+        138,
+        233,
+        236
+      ],
+      "edge_variation": 3.0
+    },
+    {
+      "source_cel": 112,
+      "source_bbox": [
+        260,
+        168,
+        510,
+        598
+      ],
+      "x": 110,
+      "y": 33,
+      "width": 141,
+      "height": 242,
+      "baseline": 275,
+      "edge_color": [
+        168,
+        187,
+        231
+      ],
+      "edge_variation": 3.0
+    }
+  ],
+  "width": 360,
+  "height": 288,
+  "cols": 5,
+  "rows": 5,
+  "requires_visual_review": true
+}
