@@ -307,7 +307,7 @@ window.RZ = window.RZ || {};
         else { rot -= Math.max(0, sw) * 0.20; oy -= Math.max(0, sw) * 8; sy += Math.max(0, sw) * 0.04; }
       } else if (nm === 'sweep' || kind === 'shockwave') {
         // 扫腿 / 震地：下沉、横向展开
-        if (nm === 'sweep' && c?.m.authored) {
+        if ((nm === 'sweep' || c?.m.noPoseWarp) && c?.m.authored) {
           // 美术已包含下蹲与伸腿，避免再次压扁身体或破坏脚底线。
           rot *= .25; ox *= .35; oy = 0; sy = sx = 1;
         } else { sy *= 0.85; sx *= 1.07; oy += 7 * Math.max(0, sw); rot += Math.max(0, sw) * 0.10; }
