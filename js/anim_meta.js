@@ -1,6 +1,6 @@
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action8";
+RZ.ANIM_REV = "20261230_action9";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "assets/anim/abyss_atk.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "assets/anim/abyss_down.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -87,6 +87,10 @@ RZ.ANIM_META = {
   "shade_guard": {"src": "assets/anim/shade_guard.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[2, 7]]},
   "shade_heavy": {"src": "assets/anim/shade_heavy.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.8438, "ay": 0.957, "beats": [[2, 4], [6, 8], [20, 21]]},
   "shade_hurt": {"src": "assets/anim/shade_hurt.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8359, "ay": 0.957, "beats": [[14, 18]]},
+  "shade_skill1": {"src": "assets/anim/shade_skill1.webp", "fw": 324, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "noPoseWarp": true},
+  "shade_skill2": {"src": "assets/anim/shade_skill2.webp", "fw": 324, "fh": 288, "cols": 2, "rows": 3, "count": 5, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[1, 2]], "authored": true},
+  "shade_skill3": {"src": "assets/anim/shade_skill3.webp", "fw": 288, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "noPoseWarp": true},
+  "shade_ult": {"src": "assets/anim/shade_ult.webp", "fw": 324, "fh": 288, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [10, 3], [19, 2], [28, 3], [37, 2], [46, 3], [55, 4], [70, 5]]},
   "shade_idle": {"src": "assets/anim/shade_idle.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.8359, "ay": 0.957, "beats": [[0, 3], [4, 10], [12, 18], [18, 24], [24, 27]]},
   "shade_jump": {"src": "assets/anim/shade_jump.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 5, "count": 39, "fps": 24.0, "ch": 0.6172, "ay": 0.9766, "beats": [[9, 12], [16, 18], [19, 22], [27, 30]]},
   "shade_run": {"src": "assets/anim/shade_run.webp", "fw": 288, "fh": 288, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.8477, "ay": 0.957, "beats": [[0, 27]]},

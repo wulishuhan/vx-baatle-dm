@@ -303,7 +303,8 @@ window.RZ = window.RZ || {};
         ox += 7 * drive; oy += (nm === 'airLight3' ? 8 : -4) * drive;
       } else if (kind === 'uppercut' || nm === 'launcher') {
         // 上挑 / 升龙：重心上提、身体后仰
-        rot -= Math.max(0, sw) * 0.20; oy -= Math.max(0, sw) * 8; sy += Math.max(0, sw) * 0.04;
+        if (c?.m.noPoseWarp) { rot *= .25; ox *= .4; oy = 0; sx = sy = 1; }
+        else { rot -= Math.max(0, sw) * 0.20; oy -= Math.max(0, sw) * 8; sy += Math.max(0, sw) * 0.04; }
       } else if (nm === 'sweep' || kind === 'shockwave') {
         // 扫腿 / 震地：下沉、横向展开
         if (nm === 'sweep' && c?.m.authored) {
@@ -316,7 +317,7 @@ window.RZ = window.RZ || {};
         else { rot += Math.max(0, sw) * 0.50; oy += 6 * Math.max(0, sw); }
       } else if (nm === 'dashAttack' || kind === 'dash_slash' || kind === 'charge_punch' || kind === 'shield_charge') {
         // 突进类：大幅前倾并横向拉伸
-        if ((nm === 'dashAttack' || kind === 'shield_charge') && c?.m.authored) { rot *= .3; ox *= .5; oy = 0; sx = sy = 1; }
+        if ((nm === 'dashAttack' || kind === 'shield_charge' || c?.m.noPoseWarp) && c?.m.authored) { rot *= .3; ox *= .5; oy = 0; sx = sy = 1; }
         else { rot += Math.max(0, sw) * 0.13; sx *= 1 + 0.055 * Math.max(0, sw); ox += Math.max(0, sw) * 5; }
       } else if (nm === 'throw') {
         // 投技：探身抓取

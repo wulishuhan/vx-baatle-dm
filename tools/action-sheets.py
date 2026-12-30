@@ -21,11 +21,19 @@ def main():
     p.add_argument('--body-height',type=int,default=240)
     p.add_argument('--airborne-frames',default='',help='Indices of airborne poses aligned to standing-equivalent body center; other frames retain feet anchor')
     p.add_argument('--wide',action='store_true',help='Use 9:8 cells for wide body poses without shrinking anatomy')
+    p.add_argument('--red-magenta',action='store_true',help='Selective hue threshold for measured red-biased saturated magenta backgrounds; protects dark purple costumes')
+    p.add_argument('--alternate-raw',type=Path,help='Optional same-size, same-grid reference sheet for replacing specific rejected source cells')
+    p.add_argument('--alternate-frames',default='',help='Source cell indices read from alternate sheet, retaining original sheets')
     p.add_argument('--strict-magenta',action='store_true',help='Protect purple costume and hair; key only near the actual saturated magenta background')
     a=p.parse_args()
     if not a.name.replace('_','').isalnum(): raise ValueError('invalid name')
     im=np.array(Image.open(a.raw).convert('RGB'))
     h,w=im.shape[:2]
+    if a.strict_magenta and a.red_magenta: raise ValueError('choose one chroma mode')
+    alt_indices=set(map(int,a.alternate_frames.split(','))) if a.alternate_frames else set()
+    if bool(a.alternate_raw)!=bool(alt_indices): raise ValueError('alternate source and cell indices must be supplied together')
+    alt=np.array(Image.open(a.alternate_raw).convert('RGB')) if a.alternate_raw else None
+    if alt is not None and alt.shape!=im.shape: raise ValueError('alternate sheet dimensions differ')
     rows,cols=a.rows,a.cols
     count=a.count if a.count is not None else rows*cols
     if not 1<=count<=rows*cols: raise ValueError('invalid accepted count')
@@ -38,13 +46,17 @@ def main():
     outrows=(len(selected)+outcols-1)//outcols if a.source_frames or a.output_cols else rows
     row_edges=list(map(int,a.row_edges.split(','))) if a.row_edges else [round(r*h/rows) for r in range(rows+1)]
     if len(row_edges)!=rows+1 or row_edges[0]!=0 or row_edges[-1]!=h or any(b-a<160 for a,b in zip(row_edges,row_edges[1:])): raise ValueError('invalid row edges')
+    if not alt_indices.issubset(selected): raise ValueError('alternate cells not selected')
     frames=[]; heights=[]
     for index in selected:
         r,c=divmod(index,cols)
-        t=im[row_edges[r]:row_edges[r+1],round(c*w/cols):round((c+1)*w/cols)]
+        source=alt if index in alt_indices else im
+        t=source[row_edges[r]:row_edges[r+1],round(c*w/cols):round((c+1)*w/cols)]
         R,G,B=np.moveaxis(t.astype(np.int16),-1,0)
         if a.strict_magenta:
             key=(R>220)&(B>210)&(G<70)&(np.abs(R-B)<55)
+        elif a.red_magenta:
+            key=(R>185)&(B>135)&(G<100)&(R-G>110)&(B-G>80)
         else:
             key=(R>140)&(B>120)&(G<115)&(np.minimum(R,B)-G>65)&(np.abs(R-B)<125)
         lab,n=label(~key); counts=np.bincount(lab.ravel())
@@ -55,7 +67,7 @@ def main():
         if min(bbox[0].start,bbox[1].start,t.shape[0]-bbox[0].stop,t.shape[1]-bbox[1].stop)<max(2,round(min(t.shape[:2])*.02)):
             raise ValueError(f'body touches source cell edge: {r},{c}')
         mask=lab==idx
-        inner=binary_erosion(mask,iterations=3)
+        inner=binary_erosion(mask,iterations=5 if a.red_magenta else 3)
         if not inner.any(): raise ValueError('empty interior')
         border=mask&~inner
         _,ind=distance_transform_edt(~inner,return_indices=True)
@@ -87,7 +99,7 @@ def main():
         web.alpha_composite(f,((k%outcols)*ww,(k//outcols)*288))
         mp.alpha_composite(f.resize((mw,176),Image.Resampling.LANCZOS),((k%outcols)*mw,(k//outcols)*176))
         preview.paste(f,((k%outcols)*ww,(k//outcols)*288),f)
-        report.append(dict(frame=k,source_cell=selected[k],x=x,y=y,width=art.width,height=art.height,baseline=y+art.height,anchor="air-center" if k in air else "feet"))
+        report.append(dict(frame=k,source_cell=selected[k],source_image=(a.alternate_raw if selected[k] in alt_indices else a.raw).name,x=x,y=y,width=art.width,height=art.height,baseline=y+art.height,anchor="air-center" if k in air else "feet"))
     a.out.mkdir(parents=True,exist_ok=True)
     paths=[a.out/(a.name+'.webp'),a.out/(a.name+'_mp.webp'),a.out/'qc-preview.png',a.out/'qc.json']
     if any(x.exists() for x in paths): raise FileExistsError('choose a fresh processing directory')

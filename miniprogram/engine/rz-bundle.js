@@ -1466,7 +1466,7 @@ RZ.CHIBI_META = {
 /* ==================== src/anim_meta.js ==================== */
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action8";
+RZ.ANIM_REV = "20261230_action9";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "packs/p_abyss/anim/abyss_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "packs/p_abyss/anim/abyss_down.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -1553,6 +1553,10 @@ RZ.ANIM_META = {
   "shade_guard": {"src": "packs/p_shade/anim/shade_guard.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[2, 7]]},
   "shade_heavy": {"src": "packs/p_shade/anim/shade_heavy.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.8438, "ay": 0.957, "beats": [[2, 4], [6, 8], [20, 21]]},
   "shade_hurt": {"src": "packs/p_shade/anim/shade_hurt.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8359, "ay": 0.957, "beats": [[14, 18]]},
+  "shade_skill1": {"src": "packs/p_shade/anim/shade_skill1.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "noPoseWarp": true},
+  "shade_skill2": {"src": "packs/p_shade/anim/shade_skill2.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 5, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[1, 2]], "authored": true},
+  "shade_skill3": {"src": "packs/p_shade/anim/shade_skill3.webp", "fw": 176, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "noPoseWarp": true},
+  "shade_ult": {"src": "packs/p_shade/anim/shade_ult.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [10, 3], [19, 2], [28, 3], [37, 2], [46, 3], [55, 4], [70, 5]]},
   "shade_idle": {"src": "packs/p_shade/anim/shade_idle.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.8359, "ay": 0.957, "beats": [[0, 3], [4, 10], [12, 18], [18, 24], [24, 27]]},
   "shade_jump": {"src": "packs/p_shade/anim/shade_jump.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 5, "count": 39, "fps": 24.0, "ch": 0.6172, "ay": 0.9766, "beats": [[9, 12], [16, 18], [19, 22], [27, 30]]},
   "shade_run": {"src": "packs/p_shade/anim/shade_run.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.8477, "ay": 0.957, "beats": [[0, 27]]},
@@ -7474,7 +7478,8 @@ window.RZ = window.RZ || {};
         ox += 7 * drive; oy += (nm === 'airLight3' ? 8 : -4) * drive;
       } else if (kind === 'uppercut' || nm === 'launcher') {
         // 上挑 / 升龙：重心上提、身体后仰
-        rot -= Math.max(0, sw) * 0.20; oy -= Math.max(0, sw) * 8; sy += Math.max(0, sw) * 0.04;
+        if (c?.m.noPoseWarp) { rot *= .25; ox *= .4; oy = 0; sx = sy = 1; }
+        else { rot -= Math.max(0, sw) * 0.20; oy -= Math.max(0, sw) * 8; sy += Math.max(0, sw) * 0.04; }
       } else if (nm === 'sweep' || kind === 'shockwave') {
         // 扫腿 / 震地：下沉、横向展开
         if (nm === 'sweep' && c?.m.authored) {
@@ -7487,7 +7492,7 @@ window.RZ = window.RZ || {};
         else { rot += Math.max(0, sw) * 0.50; oy += 6 * Math.max(0, sw); }
       } else if (nm === 'dashAttack' || kind === 'dash_slash' || kind === 'charge_punch' || kind === 'shield_charge') {
         // 突进类：大幅前倾并横向拉伸
-        if ((nm === 'dashAttack' || kind === 'shield_charge') && c?.m.authored) { rot *= .3; ox *= .5; oy = 0; sx = sy = 1; }
+        if ((nm === 'dashAttack' || kind === 'shield_charge' || c?.m.noPoseWarp) && c?.m.authored) { rot *= .3; ox *= .5; oy = 0; sx = sy = 1; }
         else { rot += Math.max(0, sw) * 0.13; sx *= 1 + 0.055 * Math.max(0, sw); ox += Math.max(0, sw) * 5; }
       } else if (nm === 'throw') {
         // 投技：探身抓取

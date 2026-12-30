@@ -12,7 +12,7 @@ for(const name of ['config','anim_meta','anim_loop','anim_trim','anim_render']){
 const Web=win.RZ;
 const check=(RZ,dir,size)=>{
   const ready=new FakeImage();
-  for(const k of Object.keys(RZ.ANIM_META))if(k.startsWith('rin_')||k.startsWith('rengai_')||k.startsWith('yalan_')||k.startsWith('zero_'))RZ.Anim._images[k]=ready;
+  for(const k of Object.keys(RZ.ANIM_META))if(k.startsWith('rin_')||k.startsWith('rengai_')||k.startsWith('yalan_')||k.startsWith('zero_')||k.startsWith('shade_'))RZ.Anim._images[k]=ready;
   const rin=RZ.ROSTER.find(x=>x.id==='rin');
   const action=(sk)=>({char:rin,state:sk.id.endsWith('_ult')?'ult':'skill',stateFrame:0,currentAction:{...sk,skillId:sk.id}});
   for(const [name,sk,count,cols] of [['skill1',rin.skills[0],6,2],['skill2',rin.skills[1],6,2],['skill3',rin.skills[2],6,2],['ult',rin.ult,8,3]]){
@@ -123,6 +123,23 @@ const check=(RZ,dir,size)=>{
     if(name==='skill1'){f.stateFrame=sk.startup+2;assert.equal(RZ.Anim._pose(f,0,c).sx,1,'shield keeps authored proportions')}
     if(name==='skill3')assert.deepEqual([1,5,9].map(i=>seq[sk.startup+i]),[2,3,4],'three thunder casts');
     if(name==='ult')assert.deepEqual([17,33,49,65].map(i=>seq[sk.startup+i]),[3,3,3,3],'four heavenly lightning events');
+    const img=RZ.Anim._images[key];RZ.Anim._images[key]={complete:false,naturalWidth:0};
+    if(name==='ult') assert(!RZ.Anim._select(f)?.m.authored,'ult legacy fallback');
+    else assert.notEqual(RZ.Anim._select(f)?.key,key,'loading fallback');
+    RZ.Anim._images[key]=img;
+    console.log('PASS',key,dir,Array.from(new Set(seq)).join(','));
+  }
+  const shade=RZ.ROSTER.find(x=>x.id==='shade');
+  for(const [name,sk,count,wide] of [['skill1',shade.skills[0],6,true],['skill2',shade.skills[1],5,true],['skill3',shade.skills[2],6,false],['ult',shade.ult,6,true]]){
+    const key='shade_'+name,m=RZ.ANIM_META[key];
+    assert(m.authored && m.cols===2 && m.rows===3 && m.count===count && m.fw===(wide?size*9/8:size) && m.fh===size,key);
+    assert(fs.existsSync(path.join(dir,m.src)),key+' missing asset');
+    const f={...action(sk),char:shade},c=RZ.Anim._select(f);assert.equal(c.key,key);
+    const seq=[];for(let i=0;i<sk.startup+sk.active+sk.recovery;i++){f.stateFrame=i;seq.push(RZ.Anim._frame(f,c,0).fi)}
+    assert.deepEqual([...new Set(seq)].sort(),Array.from({length:count},(_,i)=>i),key+' missing pose');
+    if(name==='skill1'||name==='skill3'){f.stateFrame=sk.startup+2;assert.equal(RZ.Anim._pose(f,0,c).sx,1,'authored charge or uppercut proportions')}
+    if(name==='skill2')assert.equal(seq[sk.startup],1,'paired blade release');
+    if(name==='ult')assert.deepEqual([1,10,19,28,37,46,55].map(i=>seq[sk.startup+i]),[2,3,2,3,2,3,4],'seven shadow slashes and finishing thrust');
     const img=RZ.Anim._images[key];RZ.Anim._images[key]={complete:false,naturalWidth:0};
     if(name==='ult') assert(!RZ.Anim._select(f)?.m.authored,'ult legacy fallback');
     else assert.notEqual(RZ.Anim._select(f)?.key,key,'loading fallback');
