@@ -1466,7 +1466,7 @@ RZ.CHIBI_META = {
 /* ==================== src/anim_meta.js ==================== */
 /* MiniMax H3 sprite atlas metadata */
 window.RZ = window.RZ || {};
-RZ.ANIM_REV = "20261230_action10";
+RZ.ANIM_REV = "20261230_action11";
 RZ.ANIM_META = {
   "abyss_atk": {"src": "packs/p_abyss/anim/abyss_atk.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8457, "ay": 0.957, "beats": [[9, 18], [44, 54]]},
   "abyss_down": {"src": "packs/p_abyss/anim/abyss_down.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 26, "fps": 12.0, "ch": 0.834, "ay": 0.957, "beats": [[15, 18]]},
@@ -1553,6 +1553,10 @@ RZ.ANIM_META = {
   "shade_guard": {"src": "packs/p_shade/anim/shade_guard.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.832, "ay": 0.957, "beats": [[2, 7]]},
   "shade_heavy": {"src": "packs/p_shade/anim/shade_heavy.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 4, "count": 28, "fps": 12.0, "ch": 0.8438, "ay": 0.957, "beats": [[2, 4], [6, 8], [20, 21]]},
   "shade_hurt": {"src": "packs/p_shade/anim/shade_hurt.webp", "fw": 176, "fh": 176, "cols": 8, "rows": 7, "count": 56, "fps": 24.0, "ch": 0.8359, "ay": 0.957, "beats": [[14, 18]]},
+  "moon_skill1": {"src": "packs/p_moon/anim/moon_skill1.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [7, 3], [14, 4], [20, 5]], "timelineRecovery": true},
+  "moon_skill2": {"src": "packs/p_moon/anim/moon_skill2.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [5, 3], [9, 4]]},
+  "moon_skill3": {"src": "packs/p_moon/anim/moon_skill3.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "noPoseWarp": true},
+  "moon_ult": {"src": "packs/p_moon/anim/moon_ult.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "activeTimeline": [[0, 2], [10, 3], [19, 2], [28, 3], [37, 2], [46, 3], [55, 2], [64, 3], [73, 4], [88, 5]]},
   "forge_skill1": {"src": "packs/p_forge/anim/forge_skill1.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "noPoseWarp": true},
   "forge_skill2": {"src": "packs/p_forge/anim/forge_skill2.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "noPoseWarp": true},
   "forge_skill3": {"src": "packs/p_forge/anim/forge_skill3.webp", "fw": 198, "fh": 176, "cols": 2, "rows": 3, "count": 6, "fps": 24.0, "ch": 0.8333, "ay": 0.95486, "beats": [[2, 3]], "authored": true, "noPoseWarp": true},

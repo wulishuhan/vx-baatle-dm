@@ -20,8 +20,10 @@ def main():
     p.add_argument('--standing-frames',default='0,4,5',help='Indices of equivalent standing poses for one shared scale')
     p.add_argument('--body-height',type=int,default=240)
     p.add_argument('--airborne-frames',default='',help='Indices of airborne poses aligned to standing-equivalent body center; other frames retain feet anchor')
+    p.add_argument('--trim-ground-line',action='store_true',help='Remove unintended thin colored floor strokes below feet, retaining vertically supported body pixels')
     p.add_argument('--wide',action='store_true',help='Use 9:8 cells for wide body poses without shrinking anatomy')
     p.add_argument('--red-magenta',action='store_true',help='Selective hue threshold for measured red-biased saturated magenta backgrounds; protects dark purple costumes')
+    p.add_argument('--deep-magenta',action='store_true',help='Red-dominant dark saturated magenta, measured from source edges; retains lavender costume hues')
     p.add_argument('--alternate-raw',type=Path,help='Optional same-size, same-grid reference sheet for replacing specific rejected source cells')
     p.add_argument('--alternate-frames',default='',help='Source cell indices read from alternate sheet, retaining original sheets')
     p.add_argument('--strict-magenta',action='store_true',help='Protect purple costume and hair; key only near the actual saturated magenta background')
@@ -29,7 +31,7 @@ def main():
     if not a.name.replace('_','').isalnum(): raise ValueError('invalid name')
     im=np.array(Image.open(a.raw).convert('RGB'))
     h,w=im.shape[:2]
-    if a.strict_magenta and a.red_magenta: raise ValueError('choose one chroma mode')
+    if sum([a.strict_magenta,a.red_magenta,a.deep_magenta])>1: raise ValueError('choose one chroma mode')
     alt_indices=set(map(int,a.alternate_frames.split(','))) if a.alternate_frames else set()
     if bool(a.alternate_raw)!=bool(alt_indices): raise ValueError('alternate source and cell indices must be supplied together')
     alt=np.array(Image.open(a.alternate_raw).convert('RGB')) if a.alternate_raw else None
@@ -55,6 +57,8 @@ def main():
         R,G,B=np.moveaxis(t.astype(np.int16),-1,0)
         if a.strict_magenta:
             key=(R>220)&(B>210)&(G<70)&(np.abs(R-B)<55)
+        elif a.deep_magenta:
+            key=(R>160)&(B>100)&(G<75)&(R-G>115)&(B-G>65)&(R-B>40)
         elif a.red_magenta:
             key=(R>185)&(B>135)&(G<100)&(R-G>110)&(B-G>80)
         else:
@@ -67,7 +71,20 @@ def main():
         if min(bbox[0].start,bbox[1].start,t.shape[0]-bbox[0].stop,t.shape[1]-bbox[1].stop)<max(2,round(min(t.shape[:2])*.02)):
             raise ValueError(f'body touches source cell edge: {r},{c}')
         mask=lab==idx
-        inner=binary_erosion(mask,iterations=5 if a.red_magenta else 3)
+        if a.trim_ground_line:
+            # Some rendered sheets put a thin floor stroke at the character's feet.
+            # Limit cleanup to the lowest 3% of the body, retaining columns supported by the feet.
+            stop=bbox[0].stop
+            band=max(4,round((stop-bbox[0].start)*.03))
+            start=stop-band
+            support=mask[max(bbox[0].start,start-band):start].sum(axis=0)>=max(2,band//3)
+            # Allow slight taper/antialiasing of toes. Remove unsupported horizontal strokes only.
+            support=np.convolve(support.astype(int),np.ones(5,dtype=int),mode='same')>0
+            mask[start:stop]&=support[None,:]
+            # The residual saturated floor hue is outside the lavender costume range.
+            floor=(G<35)&(R>80)&(B>90)&(np.minimum(R,B)-G>60)
+            mask[start:stop]&=~floor[start:stop]
+        inner=binary_erosion(mask,iterations=5 if (a.red_magenta or a.deep_magenta) else 3)
         if not inner.any(): raise ValueError('empty interior')
         border=mask&~inner
         _,ind=distance_transform_edt(~inner,return_indices=True)
