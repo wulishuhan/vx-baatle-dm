@@ -132,7 +132,7 @@ assert.deepStrictEqual(Object.keys(RZ.Anim._images), [], 'clip() 不应在小程
 
 RZ.Anim.preload(['rin', 'zero']);
 const rzKeys = Object.keys(RZ.Anim._images);
-assert.deepStrictEqual(rzKeys.sort(), [...warmRin,'zero_idle'].sort());
+assert.deepStrictEqual(rzKeys.sort(), [...warmRin,'zero_idle','zero_skill1','zero_skill2','zero_skill3','zero_ult'].sort());
 RZ.Anim.clip('rin','run');
 RZ.Anim.preload(['rin']);
 assert.deepStrictEqual(Object.keys(RZ.Anim._images).sort(), [...warmRin,'rin_run'].sort(), '保留已使用的动作，释放离场角色');

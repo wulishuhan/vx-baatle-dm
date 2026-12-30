@@ -13,6 +13,9 @@ def main():
     p.add_argument('--name',required=True)
     p.add_argument('--rows',type=int,default=3)
     p.add_argument('--cols',type=int,default=2)
+    p.add_argument('--row-edges',help='Optional measured source row boundaries in pixels, including 0 and image height; retain strict body edge checks')
+    p.add_argument('--source-frames',help='Comma-separated accepted source cell indices, in playback order; rejected cells stay in the original sheet')
+    p.add_argument('--output-cols',type=int,help='Columns in compact output when using explicit source frames')
     p.add_argument('--count',type=int,help='Number of accepted leading frames (leave remainder unused)')
     p.add_argument('--standing-frames',default='0,4,5',help='Indices of equivalent standing poses for one shared scale')
     p.add_argument('--body-height',type=int,default=240)
@@ -27,33 +30,40 @@ def main():
     count=a.count if a.count is not None else rows*cols
     if not 1<=count<=rows*cols: raise ValueError('invalid accepted count')
     if rows<2 or cols<2 or min(h//rows,w//cols)<160: raise ValueError('invalid grid')
+    if a.source_frames and a.count is not None: raise ValueError('choose --count or --source-frames')
+    selected=list(map(int,a.source_frames.split(','))) if a.source_frames else list(range(count))
+    if not selected or len(set(selected))!=len(selected) or min(selected)<0 or max(selected)>=rows*cols: raise ValueError('invalid source frame indices')
+    outcols=a.output_cols if a.output_cols is not None else cols
+    if not 1<=outcols<=len(selected): raise ValueError('invalid output columns')
+    outrows=(len(selected)+outcols-1)//outcols if a.source_frames or a.output_cols else rows
+    row_edges=list(map(int,a.row_edges.split(','))) if a.row_edges else [round(r*h/rows) for r in range(rows+1)]
+    if len(row_edges)!=rows+1 or row_edges[0]!=0 or row_edges[-1]!=h or any(b-a<160 for a,b in zip(row_edges,row_edges[1:])): raise ValueError('invalid row edges')
     frames=[]; heights=[]
-    for r in range(rows):
-        for c in range(cols):
-            if r*cols+c>=count: continue
-            t=im[round(r*h/rows):round((r+1)*h/rows),round(c*w/cols):round((c+1)*w/cols)]
-            R,G,B=np.moveaxis(t.astype(np.int16),-1,0)
-            if a.strict_magenta:
-                key=(R>220)&(B>210)&(G<70)&(np.abs(R-B)<55)
-            else:
-                key=(R>140)&(B>120)&(G<115)&(np.minimum(R,B)-G>65)&(np.abs(R-B)<125)
-            lab,n=label(~key); counts=np.bincount(lab.ravel())
-            counts[0]=0
-            idx=np.argmax(counts)
-            if counts[idx]<t.shape[0]*t.shape[1]*.04: raise ValueError(f'empty cell {r},{c}')
-            bbox=find_objects(lab)[idx-1]
-            if min(bbox[0].start,bbox[1].start,t.shape[0]-bbox[0].stop,t.shape[1]-bbox[1].stop)<max(2,round(min(t.shape[:2])*.02)):
-                raise ValueError(f'body touches source cell edge: {r},{c}')
-            mask=lab==idx
-            inner=binary_erosion(mask,iterations=3)
-            if not inner.any(): raise ValueError('empty interior')
-            border=mask&~inner
-            _,ind=distance_transform_edt(~inner,return_indices=True)
-            rgb=t.copy()
-            rgb[border]=t[ind[0][border],ind[1][border]]
-            rgba=np.dstack([rgb,mask.astype(np.uint8)*255])
-            crop=Image.fromarray(rgba[bbox])
-            frames.append((crop,bbox,t.shape)); heights.append(crop.height)
+    for index in selected:
+        r,c=divmod(index,cols)
+        t=im[row_edges[r]:row_edges[r+1],round(c*w/cols):round((c+1)*w/cols)]
+        R,G,B=np.moveaxis(t.astype(np.int16),-1,0)
+        if a.strict_magenta:
+            key=(R>220)&(B>210)&(G<70)&(np.abs(R-B)<55)
+        else:
+            key=(R>140)&(B>120)&(G<115)&(np.minimum(R,B)-G>65)&(np.abs(R-B)<125)
+        lab,n=label(~key); counts=np.bincount(lab.ravel())
+        counts[0]=0
+        idx=np.argmax(counts)
+        if counts[idx]<t.shape[0]*t.shape[1]*.04: raise ValueError(f'empty cell {r},{c}')
+        bbox=find_objects(lab)[idx-1]
+        if min(bbox[0].start,bbox[1].start,t.shape[0]-bbox[0].stop,t.shape[1]-bbox[1].stop)<max(2,round(min(t.shape[:2])*.02)):
+            raise ValueError(f'body touches source cell edge: {r},{c}')
+        mask=lab==idx
+        inner=binary_erosion(mask,iterations=3)
+        if not inner.any(): raise ValueError('empty interior')
+        border=mask&~inner
+        _,ind=distance_transform_edt(~inner,return_indices=True)
+        rgb=t.copy()
+        rgb[border]=t[ind[0][border],ind[1][border]]
+        rgba=np.dstack([rgb,mask.astype(np.uint8)*255])
+        crop=Image.fromarray(rgba[bbox])
+        frames.append((crop,bbox,t.shape)); heights.append(crop.height)
     stand=list(map(int,a.standing_frames.split(',')))
     if not stand or min(stand)<0 or max(stand)>=len(frames):raise ValueError('invalid standing indices')
     standing=np.array([heights[i] for i in stand],dtype=float)
@@ -62,9 +72,9 @@ def main():
     air=set(map(int,a.airborne_frames.split(','))) if a.airborne_frames else set()
     if not air.issubset(range(len(frames))): raise ValueError('invalid airborne indices')
     ww,mw=(324,198) if a.wide else (288,176)
-    web=Image.new('RGBA',(ww*cols,288*rows))
-    mp=Image.new('RGBA',(mw*cols,176*rows))
-    preview=Image.new('RGB',(ww*cols,288*rows),(22,35,52))
+    web=Image.new('RGBA',(ww*outcols,288*outrows))
+    mp=Image.new('RGBA',(mw*outcols,176*outrows))
+    preview=Image.new('RGB',(ww*outcols,288*outrows),(22,35,52))
     report=[]
     for k,(crop,bbox,shape) in enumerate(frames):
         art=crop.resize((round(crop.width*scale),round(crop.height*scale)),Image.Resampling.LANCZOS)
@@ -74,10 +84,10 @@ def main():
         if min(x,y,ww-x-art.width,288-y-art.height)<5:
             raise ValueError(f'frame {k} does not fit shared scale/anchor')
         f=Image.new('RGBA',(ww,288)); f.alpha_composite(art,(x,y))
-        web.alpha_composite(f,((k%cols)*ww,(k//cols)*288))
-        mp.alpha_composite(f.resize((mw,176),Image.Resampling.LANCZOS),((k%cols)*mw,(k//cols)*176))
-        preview.paste(f,((k%cols)*ww,(k//cols)*288),f)
-        report.append(dict(frame=k,x=x,y=y,width=art.width,height=art.height,baseline=y+art.height,anchor="air-center" if k in air else "feet"))
+        web.alpha_composite(f,((k%outcols)*ww,(k//outcols)*288))
+        mp.alpha_composite(f.resize((mw,176),Image.Resampling.LANCZOS),((k%outcols)*mw,(k//outcols)*176))
+        preview.paste(f,((k%outcols)*ww,(k//outcols)*288),f)
+        report.append(dict(frame=k,source_cell=selected[k],x=x,y=y,width=art.width,height=art.height,baseline=y+art.height,anchor="air-center" if k in air else "feet"))
     a.out.mkdir(parents=True,exist_ok=True)
     paths=[a.out/(a.name+'.webp'),a.out/(a.name+'_mp.webp'),a.out/'qc-preview.png',a.out/'qc.json']
     if any(x.exists() for x in paths): raise FileExistsError('choose a fresh processing directory')
