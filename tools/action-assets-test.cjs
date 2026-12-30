@@ -198,6 +198,37 @@ const check=(RZ,dir,size)=>{
     RZ.Anim._images[key]=img;
     console.log('PASS',key,dir,Array.from(new Set(seq)).join(','));
   }
+  // Run the actual Canvas rendering path for every authored action, not merely
+  // the frame lookup: dedicated body cels must draw exactly once at original
+  // proportions and keep their anticipation out of the active interval.
+  let drawChecks=0, clips=0;
+  for(const char of RZ.ROSTER) {
+    const actions=[...char.skills.map((a,i)=>['skill'+(i+1),'skill',{...a,skillId:a.id}]),
+      ['ult','ult',{...char.ult,skillId:char.ult.id}],
+      ...['sweep','dashAttack','dive'].map(n=>[n,'attack',{...char.normals[n],name:n}])];
+    for(const [name,state,A] of actions) {
+      const key=char.id+'_'+name, meta=RZ.ANIM_META[key];
+      if(!meta?.authored) continue;
+      clips++;
+      for(let fr=0;fr<A.startup+A.active+A.recovery;fr++){
+        const f={char,state,stateFrame:fr,currentAction:A,x:400,y:500,onGround:name!=='dive',battle:{hitstop:fr===A.startup?3:0}};
+        const c=RZ.Anim._select(f), r=RZ.Anim._frame(f,c,fr);
+        assert.equal(c.key,key);
+        assert.deepEqual(RZ.Anim._pose(f,fr,c),{rot:0,sx:1,sy:1,ox:0,oy:0,spin:0},key+' authored pose warped');
+        if(fr<A.startup) assert(r.fi<meta.beats[0][0],key+' attack cel during anticipation');
+        for(const facing of [1,-1]) {
+          const calls=[];
+          const ctx={globalAlpha:1,save(){},restore(){},translate(){},rotate(){},scale(x,y){calls.push(['scale',x,y])},drawImage(...a){calls.push(['draw',...a])}};
+          assert(RZ.Anim.tryDraw(ctx,f,fr,{}, {drawH:128,facing,alpha:1}));
+          assert.equal(calls.filter(v=>v[0]==='draw').length,1,key+' duplicated body sprite');
+          assert.deepEqual(calls.filter(v=>v[0]==='scale'),[['scale',facing,1]],key+' stretched body sprite');
+          drawChecks++;
+        }
+      }
+    }
+  }
+  assert.equal(clips,38);
+  console.log('PASS',dir,clips,'authored clips,',drawChecks,'mirrored Canvas frames with no body warp or ghost duplication');
   const legacy={m:RZ.ANIM_META.rin_skill,key:'rin_skill'};
   const f1=action(rin.skills[0]);f1.stateFrame=6;
   const f2=action(rin.skills[1]);f2.stateFrame=9;

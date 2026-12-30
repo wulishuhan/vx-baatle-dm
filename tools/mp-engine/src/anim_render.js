@@ -194,14 +194,26 @@ window.RZ = window.RZ || {};
       }
       // 独立多段奥义按实际有效帧事件分配姿势，而不是把一次挥击拉长到整个奥义。
       if (m.authored && Array.isArray(m.activeTimeline) && fr >= su) {
-        if (fr >= su+ac && !m.timelineRecovery) return {fi:m.count-1,phase:'recovery'};
-        const elapsed = fr-su;
+        const recovering = fr >= su + ac;
+        const elapsed = recovering && !m.timelineRecovery ? ac - 1 : fr - su;
         let fi=m.activeTimeline[0][1];
         for (const key of m.activeTimeline) {
           if (key[0]>elapsed) break;
           fi=key[1];
         }
-        return {fi:clamp(fi,0,m.count-1),phase:fr>=su+ac?'recovery':'active'};
+        // Keep the last actual attack pose, then progress through the authored
+        // follow-through instead of hard-cutting to the last cel on recovery.
+        if (recovering && !m.timelineRecovery) {
+          const p = clamp((fr - su - ac + 1) / Math.max(1, rec), 0, 1);
+          fi = Math.round(fi + (last - fi) * (1 - (1-p)*(1-p)));
+        }
+        return {fi:clamp(fi,0,last),phase:recovering?'recovery':'active'};
+      }
+      if (m.authored && fr < su) {
+        // Anticipation cels must not already show the strike before its active window.
+        const end = Math.max(r.s, r.bs - 1);
+        const p = su > 1 ? fr / (su - 1) : 0;
+        return {fi:Math.round(r.s + (end-r.s)*p),phase:'startup'};
       }
       if (fr < su) {
         // 起手：缓入蓄势，最多推进 1.8 帧/游戏帧，避免多段区间跳帧
@@ -220,7 +232,7 @@ window.RZ = window.RZ || {};
       }
       if (fr < total) {
         // 收招：缓出跟随，限制推进速率，杜绝把整张图集跳着放成频闪
-        const p = (fr - su - ac) / Math.max(1, rec);
+        const p = (fr - su - ac + (m.authored ? 1 : 0)) / Math.max(1, rec);
         const e = 1 - (1 - p) * (1 - p);
         const span = Math.min(Math.max(0, r.e - r.be), Math.ceil(rec * 1.6));
         return { fi: Math.round(r.be + span * e), phase: 'recovery' };
@@ -235,6 +247,11 @@ window.RZ = window.RZ || {};
     const st = f.state;
     const fr = f.stateFrame || 0;
     const uid = f.uid || 1;
+    // Dedicated art already encodes body lean, crouch, weapon extension and
+    // follow-through. Applying the fallback rig on top makes it rubbery and
+    // slides the feet; real fighter physics, hitstop and weapon FX supply impact.
+    if (c?.m.authored && (st === 'attack' || st === 'skill' || st === 'ult' || c.m.diveLanding && st === 'idle'))
+      return {rot:0,sx:1,sy:1,ox:0,oy:0,spin:0};
     let rot = 0, sx = 1, sy = 1, ox = 0, oy = 0;
     const breathe = Math.sin(t * 0.07 + uid * 1.3);
 
@@ -438,9 +455,10 @@ window.RZ = window.RZ || {};
     const alpha = geo.alpha;
     const pose = poseOf(f, t, c);
     const facing = geo.facing;
-    const fr = f.stateFrame || 0;
-
-    const smears = !ghost && !flash && (r.phase === 'active' || (r.phase === 'startup' && fr > 0));
+    // A second whole-body copy is not a weapon trail. Only legacy fast
+    // attack cels get a single brief, subtle smear; never during hitstop.
+    const smears = !m.authored && !ghost && !flash && r.phase === 'active' &&
+      r.impact && !f.battle?.hitstop && f.state === 'attack';
     const blit = (dx, sxMul, mul, additive) => {
       ctx.save();
       ctx.translate(f.x + facing * pose.ox + facing * dx, f.y + pose.oy);
@@ -463,14 +481,11 @@ window.RZ = window.RZ || {};
     };
     ctx.save();
     ctx.globalAlpha *= alpha;
-    // 有效帧动态残影：沿出招方向横向拉伸的两层半透明叠影，补足 Q 版图集缺失的速度线
-    if (smears) {
-      blit(-9, 1.12, 0.16, false);
-      if (!f.battle || !f.battle.hitstop) blit(-19, 1.24, 0.09, false);
-    }
+    if (smears) blit(-6, 1.03, 0.08, false);
     blit(0, 1, 1, false);
-    // 击出瞬间一次加法高光，让命中帧更「亮」
-    if (!ghost && !flash && r.impact) blit(0, 1.02, 0.10, true);
+    // Dedicated cels stay crisp; the actual contact effect is emitted by combat.
+    if (!m.authored && !ghost && !flash && r.impact && !f.battle?.hitstop)
+      blit(0, 1, 0.06, true);
     ctx.restore();
     return true;
   }

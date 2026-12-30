@@ -475,7 +475,7 @@ function readyFight(b) {
   });
   ok(!syntaxBad, 'Web 端 js/*.js 全部语法正确' + (syntaxBad ? '（' + syntaxBad + '）' : ''));
   const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  ok(/js\/controls\.js\?v=54/.test(indexHtml) && !/\?v=36/.test(indexHtml), 'index.html 引入 controls.js 且缓存版本升级到 v=54');
+  ok(/js\/controls\.js\?v=55/.test(indexHtml) && !/\?v=36/.test(indexHtml), 'index.html 引入 controls.js 且缓存版本升级到 v=55');
   const webBattleSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'battle.js'), 'utf8');
   ok(!webBattleSrc.includes('A/D 移动  W 跳/受身') && webBattleSrc.includes(' 受身') && webBattleSrc.includes(' 推防'),
     '对战只给出受身和推防时机，不常驻整张按键表');
@@ -846,7 +846,7 @@ function freezeMobs(b, x0, gap) {
   const idxHtml2 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   ok(idxHtml2.indexOf('id="assist-row"') >= 0 && idxHtml2.indexOf('撞墙反弹') >= 0 && idxHtml2.indexOf('H</kbd> <b>援护</b>') >= 0,
     'Web 选人页含援护选择，帮助含方向技 / 撞墙 / 援护');
-  ok(/\?v=54/.test(idxHtml2) && !/\?v=36/.test(idxHtml2), 'index.html 资源缓存版本升到 v=54');
+  ok(/\?v=55/.test(idxHtml2) && !/\?v=36/.test(idxHtml2), 'index.html 资源缓存版本升到 v=55');
   const mpCtl = require(path.join(ROOT, 'utils', 'mp-controls.js')).create(RZ, {});
   ok(!!mpCtl.BTN.find(b => b.act === 'assist') && !!RZ.Input.MAP.assist && RZ.Input.MAP.assist.indexOf('KeyH') >= 0,
     '小程序：虚拟按键含「援护」键，输入映射含 H 键');
@@ -973,8 +973,8 @@ function freezeMobs(b, x0, gap) {
 
   // 11.6 两端文案与引擎产物
   const idxHtml3 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  ok(idxHtml3.indexOf('浮空追击') >= 0 && idxHtml3.indexOf('空中受身') >= 0 && idxHtml3.indexOf('参考连段') >= 0 && idxHtml3.indexOf('破招') >= 0 && /\?v=54/.test(idxHtml3) && !/\?v=36/.test(idxHtml3),
-    'Web 帮助含浮空追击 / 空中受身 / 参考连段 / 破招，资源版本升到 v=54');
+  ok(idxHtml3.indexOf('浮空追击') >= 0 && idxHtml3.indexOf('空中受身') >= 0 && idxHtml3.indexOf('参考连段') >= 0 && idxHtml3.indexOf('破招') >= 0 && /\?v=55/.test(idxHtml3) && !/\?v=36/.test(idxHtml3),
+    'Web 帮助含浮空追击 / 空中受身 / 参考连段 / 破招，资源版本升到 v=55');
   const wxml2 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.wxml'), 'utf8');
   ok(wxml2.indexOf('浮空追击') >= 0 && wxml2.indexOf('空中受身') >= 0 && wxml2.indexOf('弹地') >= 0, '小程序帮助含浮空追击 / 空中受身 / 弹地');
   const bundleSrc = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');
@@ -1921,8 +1921,8 @@ function freezeMobs(b, x0, gap) {
     const wxml6 = fs.readFileSync(path.join(ROOT, 'pages', 'game', 'game.wxml'), 'utf8');
     const wjs6 = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
     const mui6 = fs.readFileSync(path.join(ROOT, 'utils', 'mp-ui.js'), 'utf8');
-    ok(html6.indexOf('破招') >= 0 && html6.indexOf('二阶段') >= 0 && html6.indexOf('提前按下一招') >= 0 && /js\/controls\.js\?v=54/.test(html6) && !/\?v=36/.test(html6),
-      'Web 帮助文案补充破招 / 收招预输入 / Boss 二阶段（资源 v=54）');
+    ok(html6.indexOf('破招') >= 0 && html6.indexOf('二阶段') >= 0 && html6.indexOf('提前按下一招') >= 0 && /js\/controls\.js\?v=55/.test(html6) && !/\?v=36/.test(html6),
+      'Web 帮助文案补充破招 / 收招预输入 / Boss 二阶段（资源 v=55）');
     ok(wxml6.indexOf('破招') >= 0 && wxml6.indexOf('二阶段') >= 0 && wxml6.indexOf('提前按下一招') >= 0, '小程序帮助文案同步破招 / 收招预输入 / Boss 二阶段');
     ok(/counters/.test(wjs6) && /counters/.test(mui6), '两端结算文案读取破招次数（破招 n 次）');
     const bundle6 = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');
@@ -2015,9 +2015,9 @@ function freezeMobs(b, x0, gap) {
     const cWeb = fs.readFileSync(path.join(__dirname, '..', 'js', 'chibi_render.js'), 'utf8');
     const bWeb = fs.readFileSync(path.join(__dirname, '..', 'js', 'battle.js'), 'utf8');
     ok([aWeb,aMP].every(src => /const smears =/.test(src) && /r\.impact/.test(src) &&
-      /blit\(-9,/.test(src) && /hitstop\) blit\(-19,/.test(src) &&
+      /blit\(-6, 1\.03, 0\.08, false\)/.test(src) && !/blit\(-19,/.test(src) &&
       !src.includes("brightness(0) invert(1)")),
-      '两端动作渲染层接入有效帧双层动态残影与命中高光');
+      '两端旧动作仅保留短促弱残影，取消大幅整身重影');
     ok(/外层宽幅刀气/.test(cWeb) && /尾随速度线/.test(cWeb) && /刃尖亮点/.test(cWeb),
       '刀光升级为收尖月牙刃 + 尾随速度线 + 重招刃尖亮点');
     ok(/en\.hudDelayHp/.test(bWeb) && /f\.hudDelayHp/.test(bWeb) && /this\.hudDelayHp/.test(bWeb),
@@ -2098,7 +2098,7 @@ function freezeMobs(b, x0, gap) {
 
   function runTryDrawMatrix(Anim, tag) {
     const ctx = makeDrawCtx();
-    let frames = 0, drawn = 0, startSmearFrames = 0, err = null;
+    let frames = 0, drawn = 0, startCleanFrames = 0, startSmearFrames = 0, err = null;
     for (let ci = 0; ci < chars17.length && !err; ci++) {
       for (let si = 0; si < states17.length && !err; si++) {
         const st = states17[si];
@@ -2119,20 +2119,23 @@ function freezeMobs(b, x0, gap) {
             const r = Anim.tryDraw(ctx, f, fr * 0.5 + ci, opt, geo);
             frames++;
             if (r) drawn++;
-            // 原崩溃路径 r.phase === 'startup' && fr > 0：应画 2 层残影 + 1 层本体
+            // 起手必须只绘制一次本体；不允许为准备姿势叠加整身重影。
             const c = Anim._select(f), pr = c && Anim._frame(f, c, fr * 0.5 + ci);
-            if (r && pr && pr.phase === 'startup' && fr > 0 && !opt.ghost && !opt.flash && ctx._stats.drawImage - before >= 3) startSmearFrames++;
+            if (r && pr && pr.phase === 'startup' && fr > 0 && !opt.ghost && !opt.flash) {
+              if (ctx._stats.drawImage - before === 1) startCleanFrames++;
+              else startSmearFrames++;
+            }
           } catch (e) { err = tag + ' ' + chars17[ci] + '/' + st + '/fr=' + fr + ': ' + e.message; }
         }
       }
     }
-    return { frames, drawn, startSmearFrames, drawImage: ctx._stats.drawImage, err };
+    return { frames, drawn, startCleanFrames, startSmearFrames, drawImage: ctx._stats.drawImage, err };
   }
   const wr = runTryDrawMatrix(win17.RZ.Anim, 'web');
   ok(!wr.err && wr.frames === 8 * states17.length * 41 && wr.drawImage > 0,
     'Web 端 RZ.Anim.tryDraw 逐帧实调 ' + wr.frames + ' 帧零异常（drawImage ' + wr.drawImage + ' 次）' + (wr.err ? ' → ' + wr.err : ''));
-  ok(wr.drawn >= wr.frames * 0.9 && wr.startSmearFrames > 80,
-    'Web 端实际走到绘制路径：返回 true ' + wr.drawn + '/' + wr.frames + '，起手残影分支 ' + wr.startSmearFrames + ' 帧');
+  ok(wr.drawn >= wr.frames * 0.9 && wr.startCleanFrames > 80 && wr.startSmearFrames === 0,
+    'Web 端实际走到绘制路径：返回 true ' + wr.drawn + '/' + wr.frames + '，起手单次绘制 ' + wr.startCleanFrames + ' 帧，异常重影 ' + wr.startSmearFrames);
   // bundle 的 _images 由小程序 createImage() 注入；逐帧实调前临时补齐已就绪的图集，结束后原样恢复
   const images17 = RZ.Anim._images;
   const savedImages17 = Object.assign({}, images17);
@@ -2141,19 +2144,18 @@ function freezeMobs(b, x0, gap) {
   const mpr = runTryDrawMatrix(RZ.Anim, 'bundle');
   Object.keys(images17).forEach(k => { delete images17[k]; });
   Object.assign(images17, savedImages17);
-  ok(!mpr.err && mpr.frames === 8 * states17.length * 41 && mpr.drawn >= mpr.frames * 0.9,
+  ok(!mpr.err && mpr.frames === 8 * states17.length * 41 && mpr.drawn >= mpr.frames * 0.9 && mpr.startCleanFrames > 80 && mpr.startSmearFrames === 0,
     '小程序 bundle RZ.Anim.tryDraw 同样 ' + mpr.frames + ' 帧零异常且实际绘制（true ' + mpr.drawn + '，drawImage ' + mpr.drawImage + '）' + (mpr.err ? ' → ' + mpr.err : ''));
 
-  // 17.2 根因修复：两端源码与 bundle 的 fr 声明断言
+  // 17.2 原起手残影崩溃分支已完全移除，Web 与小程序同样只在旧攻击有效帧叠影。
   const aWeb17 = fs.readFileSync(path.join(__dirname, '..', 'js', 'anim_render.js'), 'utf8');
   const aMP17 = fs.readFileSync(path.join(__dirname, 'mp-engine', 'src', 'anim_render.js'), 'utf8');
   const bundle17 = fs.readFileSync(path.join(ROOT, 'engine', 'rz-bundle.js'), 'utf8');
-  const needle17 = 'const fr = f.stateFrame || 0;';
-  ok(aWeb17.indexOf(needle17) >= 0 && aMP17.indexOf(needle17) >= 0 &&
-     /r\.phase === 'startup' && fr > 0/.test(aWeb17) && /r\.phase === 'startup' && fr > 0/.test(aMP17),
-    '两端 anim_render.js 的 tryDraw 均补齐 const fr = f.stateFrame || 0;（消除 startup 分支 ReferenceError）');
-  ok(bundle17.indexOf(needle17) >= 0 && /r\.phase === 'startup' && fr > 0/.test(bundle17),
-    '小程序 rz-bundle.js 包含 const fr = f.stateFrame || 0; 修复片段');
+  const clean17 = src => src.includes("const smears = !m.authored && !ghost && !flash && r.phase === 'active'") &&
+    src.includes("r.impact && !f.battle?.hitstop && f.state === 'attack'") &&
+    !src.includes("r.phase === 'startup' && fr > 0");
+  ok(clean17(aWeb17) && clean17(aMP17), '两端旧动作仅有效帧短残影，彻底移除起手重影分支');
+  ok(clean17(bundle17), '小程序 rz-bundle.js 已同步清晰动作绘制路径');
 }
 
 // ---- 打完 5 关：走 1..5 全部关卡（顺带验证分包按关卡按需加载） ----
