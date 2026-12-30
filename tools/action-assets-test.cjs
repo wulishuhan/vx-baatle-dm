@@ -229,6 +229,33 @@ const check=(RZ,dir,size)=>{
   }
   assert.equal(clips,38);
   console.log('PASS',dir,clips,'authored clips,',drawChecks,'mirrored Canvas frames with no body warp or ghost duplication');
+  // Three materially different, manually reviewed weapon trajectories.
+  const wanted=[['rin_atk',[16,18,20,23]],['rin_heavy',[9,10,11,12]],['rin_launcher',[10,11,12,14,16,18]]];
+  for(let n=0;n<3;n++) {
+    const A={...rin.normals.light[n],name:'light'+(n+1)},f={char:rin,state:'attack',currentAction:A,x:400,y:500,stateFrame:A.startup};
+    const hit=[];
+    for(let j=0;j<A.active;j++){
+      f.stateFrame=A.startup+j;
+      const c=RZ.Anim._select(f);
+      assert.equal(c.key,wanted[n][0]);
+      const r=RZ.Anim._frame(f,c,0);
+      assert.equal(r.phase,'active');
+      hit.push(r.fi);
+      assert.equal(RZ.Anim._pose(f,0,c).sx,1);
+      const geo={drawH:128,facing:1,alpha:1},ctx={globalAlpha:1,save(){},restore(){},translate(){},rotate(){},scale(){},drawImage(){this.draws=(this.draws||0)+1}};
+      assert(RZ.Anim.tryDraw(ctx,f,0,{},geo));
+      assert.equal(geo.bakedTrail,true);
+      assert.equal(ctx.draws,1);
+    }
+    assert.deepEqual(hit,wanted[n][1]);
+    f.stateFrame=A.startup;
+    const old=RZ.Anim._images[wanted[n][0]];
+    RZ.Anim._images[wanted[n][0]]={complete:false,naturalWidth:0};
+    const fallback=RZ.Anim._select(f);
+    assert(!fallback?.curated,'fallback must not claim baked arc');
+    RZ.Anim._images[wanted[n][0]]=old;
+  }
+  console.log('PASS',dir,'Rin J1 horizontal arc, J2 low crosscut, J3 ascending slash, actual attack cels and fallback');
   const legacy={m:RZ.ANIM_META.rin_skill,key:'rin_skill'};
   const f1=action(rin.skills[0]);f1.stateFrame=6;
   const f2=action(rin.skills[1]);f2.stateFrame=9;

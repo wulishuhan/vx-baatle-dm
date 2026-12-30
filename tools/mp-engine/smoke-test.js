@@ -102,8 +102,8 @@ assert.deepStrictEqual(Object.keys(RZ.Anim._images), [], '模块加载时不应�
 const rinMetaKeys = Object.keys(RZ.ANIM_META).filter((k) => k.indexOf('rin_') === 0);
 RZ.Anim.preload(['rin']);
 let clipKeys = Object.keys(RZ.Anim._images);
-const warmRin = rinMetaKeys.filter(k=>k==='rin_idle'||RZ.ANIM_META[k].authored).sort();
-assert.deepStrictEqual(clipKeys.sort(), warmRin, '只预热待机和紧凑独立动作');
+const warmRin = rinMetaKeys.filter(k=>['rin_idle','rin_atk','rin_heavy','rin_launcher'].includes(k)||RZ.ANIM_META[k].authored).sort();
+assert.deepStrictEqual(clipKeys.sort(), warmRin, '只预热待机、紧凑独立动作和凛的三套连击源');
 for (const key of rinMetaKeys) RZ.Anim.clip('rin', key.slice(4));
 clipKeys = Object.keys(RZ.Anim._images);
 assert.deepStrictEqual(clipKeys.sort(), rinMetaKeys.sort(), '请求后可加载全部凛的图集');

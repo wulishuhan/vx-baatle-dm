@@ -23,6 +23,7 @@ window.RZ = window.RZ || {};
   function preload(id) {
     if (!id) return;
     for (const act of ['idle', 'run', 'atk', 'hurt', 'launcher']) clip(id, act);
+    if (id === 'rin') clip(id, 'heavy');
     // Authored compact clips are small enough to warm before their first attack.
     for (const act of ['skill1','skill2','skill3','ult','ranged','sweep','dashAttack','dive','airHeavy'])
       if ((RZ.ANIM_META || {})[id + '_' + act]?.authored) clip(id, act);
@@ -89,6 +90,28 @@ window.RZ = window.RZ || {};
     return { s: 0, e: c.m.count - 1 };
   }
 
+  // Curated source cels: the old energy-only trim cut three punches/slashes
+  // from one swipe and sometimes played its recovery as the next impact.
+  // Each phase now follows a visibly different, complete weapon trajectory.
+  const rinNormals = {
+    light1: { atlas:'atk', startup:[9,11,13,15], active:[16,18,20,23], recovery:[24,26,28,32,37,40,42,45,47] },
+    light2: { atlas:'heavy', startup:[0,2,4,8], linked:[2,4,6,8], active:[9,10,11,12], recovery:[13,14,15,16,17,['atk',41],['atk',43],['atk',45],['atk',47]] },
+    light3: { atlas:'launcher', startup:[0,3,5,7,8,9], linked:[4,5,6,7,8,9], active:[10,11,12,14,16,18], recovery:[19,20,22,24,25,26,27,28,29,30,31,32,33,34,35,36] }
+  };
+  function curatedNormal(f) {
+    if (f.char?.id !== 'rin' || f.state !== 'attack') return null;
+    const A = f.currentAction || {}, spec = rinNormals[A.name];
+    if (!spec) return null;
+    const fr = f.stateFrame || 0, su = A.startup || 4, ac = A.active || 4, rec = A.recovery || 9;
+    const phase = fr < su ? 'startup' : fr < su+ac ? 'active' : 'recovery';
+    const ticks = phase === 'startup' ? su : phase === 'active' ? ac : rec;
+    const elapsed = phase === 'startup' ? fr : phase === 'active' ? fr-su : fr-su-ac;
+    const cels = phase === 'startup' && A.linked && spec.linked ? spec.linked : spec[phase];
+    const i = Math.round(clamp(elapsed / Math.max(1,ticks-1),0,1)*(cels.length-1));
+    const cel = cels[i];
+    return { atlas:Array.isArray(cel)?cel[0]:spec.atlas, fi:Array.isArray(cel)?cel[1]:cel, phase };
+  }
+
   /* -------- 计算当前应显示的帧号 -------- */
   // 每套图集只取一次腾空，依次为离地、滞空、收腿结束、触地。
   const jumpFrames = {
@@ -98,6 +121,7 @@ window.RZ = window.RZ || {};
     yalan:[9,15,19,23], zero:[10,17,21,26]
   };
   function frameIndex(f, c, t) {
+    if (c.curated) return {fi:clamp(c.curated.fi,0,c.m.count-1),phase:c.curated.phase};
     const m = c.m, id = f.char.id;
     const st = f.state;
     const fr = f.stateFrame || 0;
@@ -225,7 +249,7 @@ window.RZ = window.RZ || {};
     // Dedicated art already encodes body lean, crouch, weapon extension and
     // follow-through. Applying the fallback rig on top makes it rubbery and
     // slides the feet; real fighter physics, hitstop and weapon FX supply impact.
-    if (c?.m.authored && (st === 'attack' || st === 'skill' || st === 'ult' || c.m.diveLanding && st === 'idle'))
+    if (c?.curated || c?.m.authored && (st === 'attack' || st === 'skill' || st === 'ult' || c.m.diveLanding && st === 'idle'))
       return {rot:0,sx:1,sy:1,ox:0,oy:0,spin:0};
     let rot = 0, sx = 1, sy = 1, ox = 0, oy = 0;
     const breathe = Math.sin(t * 0.07 + uid * 1.3);
@@ -381,6 +405,11 @@ window.RZ = window.RZ || {};
       if ((RZ.ANIM_META || {})[id + '_' + nm]?.authored) {
         const dedicated = clip(id, nm); if (dedicated) return dedicated;
       }
+      const curated = curatedNormal(f);
+      if (curated) {
+        const source = clip(id,curated.atlas);
+        if (source) return {...source,curated};
+      }
       // 部分角色的二、三段原本指向完全相同的帧区间，末击改用重击。
       if (nm === 'light3') {
         const trim = (RZ.ANIM_TRIM || {})[id + '_atk'];
@@ -418,6 +447,9 @@ window.RZ = window.RZ || {};
     if (!r) return false;
     const m = c.m;
     const fi = clamp(r.fi | 0, 0, m.count - 1);
+    // These cels already have the weapon arc painted in; avoid overlaying
+    // a second, unrelated arc. Fallback frames keep their usual trail.
+    geo.bakedTrail = !!c.curated;
     const sx = (fi % m.cols) * m.fw;
     const sy = Math.floor(fi / m.cols) * m.fh;
     const ch = m.ch || 0.82;
@@ -433,7 +465,7 @@ window.RZ = window.RZ || {};
     // A second whole-body copy is not a weapon trail. Only legacy fast
     // attack cels get a single brief, subtle smear; never during hitstop.
     const smears = !m.authored && !ghost && !flash && r.phase === 'active' &&
-      r.impact && !f.battle?.hitstop && f.state === 'attack';
+      r.impact && !f.battle?.hitstop && f.state === 'attack' && !c.curated;
     const blit = (dx, sxMul, mul, additive) => {
       ctx.save();
       ctx.translate(f.x + facing * pose.ox + facing * dx, f.y + pose.oy);

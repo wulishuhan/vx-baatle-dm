@@ -339,14 +339,15 @@ window.RZ = window.RZ || {};
     if (!ghost && f.awakenT > 0) drawAwakenForm(ctx, f, t, drawH, scale);
 
     // -------- 本体：优先使用 H3 生成的动作序列帧 --------
+    const animGeo = { drawH, scale, facing, alpha, ghost };
     if (RZ.Anim && RZ.Anim.tryDraw &&
-        RZ.Anim.tryDraw(ctx, f, t, opt, { drawH, scale, facing, alpha, ghost })) {
+        RZ.Anim.tryDraw(ctx, f, t, opt, animGeo)) {
       if (!ghost) {
         if (f.awakenT > 0) drawAwakenGlow(ctx, f, t, drawH);
         ctx.save();
         ctx.translate(f.x, f.y);
         ctx.scale(facing, 1);
-        drawSlashArc(ctx, f, t, drawH);
+        if (!animGeo.bakedTrail) drawSlashArc(ctx, f, t, drawH);
         drawGuardOverlay(ctx, f, t, drawH * 0.78, drawH);
         drawArmorOverlay(ctx, f, t, drawH * 0.78, drawH);
         ctx.restore();

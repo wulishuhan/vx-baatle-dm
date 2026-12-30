@@ -26,7 +26,11 @@ for(let i=0;i<600;i++) Perf.sample(16);
 assert.equal(Perf.tier,2,'manual mode remains stable');
 const ids=RZ.ROSTER.map(c=>c.id);
 Anim.preload(ids);
-assert(Object.keys(Anim._images).every(k=>k.endsWith('_idle')||RZ.ANIM_META[k]?.authored),'preload only idle and compact authored clips');
+const curated=['rin_atk','rin_heavy','rin_launcher'];
+assert(Object.keys(Anim._images).every(k=>k.endsWith('_idle')||RZ.ANIM_META[k]?.authored||curated.includes(k)),'preload only idle, compact authored clips and Rin curated sources');
+Anim.preload(['rin']);
+assert(curated.every(k=>Anim._images[k]),'all three curated Rin attack sources must warm');
+Anim.preload(ids);
 function estimate() {
   return Object.keys(Anim._images).reduce((sum,k)=>{
     const m=RZ.ANIM_META[k];
